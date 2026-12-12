@@ -2,7 +2,7 @@
 
 Bastion is a Windows 11 system tweaker built with WinUI 3 and the Windows App SDK. It reads the state of a machine, explains it and applies reversible tweaks that are described as data, not code.
 
-> Status: **0.1.0, milestone 1.** The agent can scan storage and report what uses disk space; it changes nothing. The app opens an empty navigation shell. There are no tweaks and no visual design yet; the design will come from Figma.
+> Status: **0.1.0, milestone 2.** The agent can scan storage, report what uses disk space, and clean the safe findings (build output, the NuGet HTTP cache, the current user's temporary files) from a plan the user reviews first. The app opens an empty navigation shell. There are no tweaks and no visual design yet; the design will come from Figma.
 
 ## Requirements
 
@@ -19,7 +19,7 @@ Bastion is a Windows 11 system tweaker built with WinUI 3 and the Windows App SD
 | `src/Bastion.App` | WinUI 3, Windows App SDK 2.x | Desktop app. MVVM with CommunityToolkit.Mvvm, dependency injection, English strings in `.resw` resources. |
 | `src/Bastion.Core` | `net10.0` | Domain model and interfaces. No Windows dependencies. |
 | `src/Bastion.Windows` | `net10.0-windows` | Windows interop, generated with CsWin32 from `NativeMethods.txt`. |
-| `src/Bastion.Agent` | `net10.0-windows` console | Headless host. Starts with the caller's rights; a command that needs administrator rights relaunches it elevated. Commands: `scan storage`. |
+| `src/Bastion.Agent` | `net10.0-windows` console | Headless host. Starts with the caller's rights; a command that needs administrator rights relaunches it elevated. Commands: `scan storage`, `clean storage`, `journal list`. |
 | `src/Bastion.Catalog` | `net10.0` | Tweak and item definitions as JSON, validated by a JSON schema. |
 | `tests/Bastion.Tests` | xUnit v3 | Workflow-level tests. |
 
@@ -63,6 +63,31 @@ Bastion.Agent.exe scan storage [--build-root <folder>]...
 Each finding has a path, size on disk (allocated) and logical size, a safety level (`safe`, `review`, `protected`), an explanation key with English text in the app resources, and the action a later milestone may offer (`delete`, `move`, `compact`, `settingsChange`, `none`). Any finding that is, lies inside or contains a protected folder is forced to `protected` with no action. The folder walk never follows junctions or symbolic links and records folders it cannot read.
 
 The agent starts with the caller's rights (`asInvoker`). A command that declares it needs administrator rights relaunches the agent elevated, in its own window, and returns that run's exit code; other commands run as is. `scan storage` does not need elevation: run from a normal prompt, it reports the component store and other accounts' folders as issues; run from an elevated prompt, it includes them.
+
+## Storage clean
+
+Cleaning touches only three kinds of safe finding: `bin` and `obj` folders beside a project file under the build roots, entries of the NuGet HTTP cache, and entries of the temporary folder of the account running Bastion. Anything marked `review` or `protected`, other accounts' temporary folders and `Windows\Temp` are never touched.
+
+```powershell
+Bastion.Agent.exe clean storage [--plan] [--build-root <folder>]...   # the default: plan only
+Bastion.Agent.exe clean storage --apply [<plan id>]                   # apply the latest or named plan
+Bastion.Agent.exe journal list                                        # past runs, newest first
+```
+
+`clean storage --plan` lists exactly what would be deleted, with sizes and the total, prints it as JSON and saves it under `%LOCALAPPDATA%\Bastion\plans`. It deletes nothing. Temporary entries are planned only for files neither created nor written in the last 24 hours.
+
+`clean storage --apply` deletes what the plan lists, under rules checked again at deletion time:
+
+- A plan older than 10 minutes is refused (exit code 4) and nothing is deleted.
+- Each item must sit directly in a root a clean may touch, worked out again on this machine, and that root must still resolve where it did when the plan was made. An edited plan cannot reach further than a fresh one.
+- Every file, folder and link is opened by handle without following reparse points. Its final path must lie inside the allowed root, and it is deleted through that same handle.
+- Junctions and symbolic links are removed as links; they are never entered and their targets are never touched.
+- A `bin` or `obj` folder is deleted only while a project file still sits beside it.
+- Temporary files and links created or written in the last 24 hours stay.
+- Nothing inside `Windows\Installer`, `ProgramData\Package Cache` or the component store is deleted, whatever the plan says.
+- Files in use, access denied or already gone are skipped, recorded with the reason, and the rest continues.
+
+Every run, planned, applied or refused, writes one record to `%LOCALAPPDATA%\Bastion\journal`: its time, the plan, what was deleted, what was skipped and why, and the bytes freed. `journal list` prints a summary of each.
 
 ## Conventions
 
