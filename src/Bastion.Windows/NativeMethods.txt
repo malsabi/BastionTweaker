@@ -2,3 +2,9 @@ GetCurrentProcess
 OpenProcessToken
 GetTokenInformation
 TOKEN_ELEVATION
+CreateFile
+GetFileInformationByHandleEx
+FILE_FULL_DIR_INFO
+FILE_INFO_BY_HANDLE_CLASS
+FILE_ACCESS_RIGHTS
+WIN32_ERROR
