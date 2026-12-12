@@ -124,7 +124,8 @@ public sealed class TemporaryFolder : IDisposable
 
         // A recursive delete cannot remove a junction without administrator rights, so
         // each link is removed on its own first; removing a link leaves its target alone.
-        foreach (string junction in junctions)
+        // A test may already have removed it.
+        foreach (string junction in junctions.Where(junction => new DirectoryInfo(junction).Exists))
         {
             Directory.Delete(junction, false);
         }

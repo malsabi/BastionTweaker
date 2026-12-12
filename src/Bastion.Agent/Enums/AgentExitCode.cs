@@ -25,5 +25,11 @@ public enum AgentExitCode
     /// The command needs administrator rights and elevation was declined or did not
     /// take effect.
     /// </summary>
-    NotElevated = 3
+    NotElevated = 3,
+
+    /// <summary>
+    /// A clean was asked to apply a plan that is missing or older than ten minutes, so
+    /// nothing was deleted.
+    /// </summary>
+    PlanRejected = 4
 }
