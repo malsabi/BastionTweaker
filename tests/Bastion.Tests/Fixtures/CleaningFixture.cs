@@ -57,6 +57,11 @@ public sealed class CleaningFixture : IDisposable
     public FixedAppDataFolder AppData { get; }
 
     public string AppDataRoot { get; }
+
+    /// <summary>
+    /// Where the .NET tooling says the NuGet folders are. Tests may point it elsewhere.
+    /// </summary>
+    public FixedNuGetLocator NuGetLocator { get; set; }
     #endregion
 
     public CleaningFixture()
@@ -64,6 +69,7 @@ public sealed class CleaningFixture : IDisposable
         Time = new FixedTimeProvider(DateTimeOffset.UtcNow);
         AppDataRoot = Folder.CreateFolder("BastionData");
         AppData = new FixedAppDataFolder(AppDataRoot);
+        NuGetLocator = machine.CreateNuGetLocator();
 
         string bobProfile = Folder.CreateFolder(@"Users\bob");
         Folder.CreateFile($@"{BobTempFolder}\old.tmp", 5_000);
@@ -116,6 +122,7 @@ public sealed class CleaningFixture : IDisposable
         builder.Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Time));
         builder.Services.Replace(ServiceDescriptor.Singleton<IAppDataFolder>(AppData));
         machine.ReplaceAgentServices(builder.Services, Locations);
+        builder.Services.Replace(ServiceDescriptor.Singleton<INuGetLocator>(NuGetLocator));
 
         using IHost host = builder.Build();
         AgentApplication application = host.Services.GetRequiredService<AgentApplication>();

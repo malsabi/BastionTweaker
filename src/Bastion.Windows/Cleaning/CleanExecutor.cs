@@ -53,7 +53,7 @@ public sealed class CleanExecutor : ICleanExecutor
         }
 
         AllowedRoots roots = await GetAllowedRootsAsync(plan, cancellationToken);
-        HandleDeleter deleter = new HandleDeleter();
+        HandleDeleter deleter = new HandleDeleter(roots.ProtectedFolders);
         List<CleanDeletion> deleted = [];
         List<CleanSkip> skipped = [];
 
@@ -108,7 +108,7 @@ public sealed class CleanExecutor : ICleanExecutor
         IReadOnlyList<NuGetCacheLocation> cacheLocations = await nuGetLocator.GetLocationsAsync(cancellationToken);
         List<string> httpCaches = cacheLocations.Where(location => string.Equals(location.Name, HttpCacheName, StringComparison.OrdinalIgnoreCase)).Select(location => StoragePath.Normalize(location.Path)).ToList();
 
-        return new AllowedRoots(CleanRules.GetCurrentUserTempFolder(locations), httpCaches, locations.BuildRoots);
+        return new AllowedRoots(CleanRules.GetCurrentUserTempFolder(locations), httpCaches, locations.BuildRoots, new ProtectedStoragePolicy(locations).Folders);
     }
     #endregion
 
@@ -171,5 +171,5 @@ public sealed class CleanExecutor : ICleanExecutor
     }
     #endregion
 
-    private sealed record AllowedRoots(string? CurrentUserTemp, IReadOnlyList<string> HttpCaches, IReadOnlyList<string> BuildRoots);
+    private sealed record AllowedRoots(string? CurrentUserTemp, IReadOnlyList<string> HttpCaches, IReadOnlyList<string> BuildRoots, IReadOnlyList<ProtectedFolder> ProtectedFolders);
 }

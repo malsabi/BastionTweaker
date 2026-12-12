@@ -19,6 +19,12 @@ public enum CleanSkipReason
     OutsideAllowedRoot,
 
     /// <summary>
+    /// The entry is, or is inside, a protected folder: Windows\Installer,
+    /// ProgramData\Package Cache or the component store. These are never deleted.
+    /// </summary>
+    Protected,
+
+    /// <summary>
     /// The item no longer exists.
     /// </summary>
     Missing,

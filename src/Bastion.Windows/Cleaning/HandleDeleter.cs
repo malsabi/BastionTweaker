@@ -36,6 +36,15 @@ public sealed unsafe class HandleDeleter
     private static readonly string[] projectExtensions = [".csproj", ".fsproj", ".vbproj", ".vcxproj", ".wapproj", ".sqlproj"];
     #endregion
 
+    #region Fields
+    private readonly IReadOnlyList<ProtectedFolder> protectedFolders;
+    #endregion
+
+    public HandleDeleter(IEnumerable<ProtectedFolder> protectedFolders)
+    {
+        this.protectedFolders = protectedFolders.ToList();
+    }
+
     #region Public Methods
     /// <summary>
     /// Deletes what it may of the target, adds a skip for everything left in place, and
