@@ -22,6 +22,12 @@ public sealed class DiskMapFile
     public long AllocatedSize { get; init; }
 
     /// <summary>
+    /// When the file was created at its current location. Copying or extracting a file
+    /// can give it a creation time later than its last write.
+    /// </summary>
+    public DateTimeOffset CreationTime { get; init; }
+
+    /// <summary>
     /// When the file was last written.
     /// </summary>
     public DateTimeOffset LastWriteTime { get; init; }

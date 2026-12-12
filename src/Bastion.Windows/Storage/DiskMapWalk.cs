@@ -212,6 +212,7 @@ internal sealed class DiskMapWalk
             Path = path,
             LogicalSize = entry.LogicalSize,
             AllocatedSize = entry.AllocatedSize,
+            CreationTime = DiskMapAccumulator.ToDateTimeOffset(entry.CreationFileTime) ?? DateTimeOffset.MinValue,
             LastWriteTime = DiskMapAccumulator.ToDateTimeOffset(entry.LastWriteFileTime) ?? DateTimeOffset.MinValue
         };
     }

@@ -1,7 +1,5 @@
 using System.Globalization;
 using System.Text;
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using Bastion.Agent.Enums;
 using Bastion.Agent.Interfaces;
 using Bastion.Agent.Serialization;
@@ -126,20 +124,9 @@ public sealed class ScanCommand : IAgentCommand
     #endregion
 
     #region Static Methods
-    /// <summary>
-    /// Writes the report with relaxed escaping, so paths and names stay readable
-    /// instead of turning non-ASCII characters into \u escapes.
-    /// </summary>
     public static string Serialize(StorageScanReport report)
     {
-        using MemoryStream stream = new MemoryStream();
-
-        using (Utf8JsonWriter writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
-        {
-            JsonSerializer.Serialize(writer, report, AgentJsonContext.Default.StorageScanReport);
-        }
-
-        return Encoding.UTF8.GetString(stream.ToArray());
+        return AgentJson.Serialize(report, AgentJsonContext.Default.StorageScanReport);
     }
     #endregion
 

@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Bastion.Core\Bastion.Core.csproj" />
+    <ProjectReference Include="..\Bastion.Catalog\Bastion.Catalog.csproj" />
   </ItemGroup>
 
 </Project>

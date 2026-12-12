@@ -39,6 +39,7 @@ public sealed class WindowsStorageLocationsProvider : IStorageLocationsProvider
             ProgramFiles = programFiles,
             ProgramFilesX86 = programFilesX86,
             ProgramData = programData,
+            CurrentUserProfilePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             UserProfiles = profiles,
             BuildRoots = request.BuildRoots.Count > 0 ? StoragePath.DistinctPaths(request.BuildRoots) : Existing(profiles.Select(profile => Path.Join(profile.ProfilePath, "source"))),
             DotNetRoots = Existing([Environment.GetEnvironmentVariable("DOTNET_ROOT"), Path.Join(programFiles, "dotnet"), Path.Join(programFilesX86, "dotnet")]),

@@ -12,8 +12,9 @@ namespace Bastion.Agent.Serialization;
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     WriteIndented = true,
-    Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<StorageSafety>), typeof(CamelCaseEnumConverter<StorageAction>)])]
+    Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<StorageSafety>), typeof(CamelCaseEnumConverter<StorageAction>), typeof(CamelCaseEnumConverter<CleanItemKind>)])]
 [JsonSerializable(typeof(StorageScanReport))]
+[JsonSerializable(typeof(CleanPlan))]
 internal sealed partial class AgentJsonContext : JsonSerializerContext
 {
 }

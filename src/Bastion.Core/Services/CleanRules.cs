@@ -1,0 +1,64 @@
+using Bastion.Core.Models;
+
+namespace Bastion.Core.Services;
+
+/// <summary>
+/// The rules shared by planning and deleting: which temporary folder belongs to the
+/// account running Bastion, how old a temporary file must be, and how long a plan stays
+/// valid. Both sides read them from here so a plan never promises what deleting refuses.
+/// </summary>
+public static class CleanRules
+{
+    #region Constants
+    private const string TempFolderName = "Temp";
+    private const string DefaultLocalAppData = @"AppData\Local";
+    #endregion
+
+    #region Static Fields
+    /// <summary>
+    /// Temporary files created or written more recently than this are left alone.
+    /// </summary>
+    public static readonly TimeSpan TemporaryFileMinimumAge = TimeSpan.FromHours(24);
+
+    /// <summary>
+    /// A plan older than this is refused instead of applied.
+    /// </summary>
+    public static readonly TimeSpan PlanLifetime = TimeSpan.FromMinutes(10);
+    #endregion
+
+    #region Static Methods
+    /// <summary>
+    /// The temporary folder of the account running Bastion, or null when that account's
+    /// profile is unknown.
+    /// </summary>
+    public static string? GetCurrentUserTempFolder(StorageLocations locations)
+    {
+        if (string.IsNullOrEmpty(locations.CurrentUserProfilePath))
+            return null;
+
+        string profilePath = StoragePath.Normalize(locations.CurrentUserProfilePath);
+        UserProfileLocation? profile = locations.UserProfiles.FirstOrDefault(candidate => string.Equals(StoragePath.Normalize(candidate.ProfilePath), profilePath, StringComparison.OrdinalIgnoreCase));
+        string localAppData = profile != null ? profile.LocalAppDataPath : Path.Join(profilePath, DefaultLocalAppData);
+        return StoragePath.Normalize(Path.Join(localAppData, TempFolderName));
+    }
+
+    /// <summary>
+    /// True when a temporary file was neither created nor written in the last 24 hours.
+    /// Both times count, because copying or extracting a file keeps its old write time.
+    /// </summary>
+    public static bool IsOldEnough(DateTimeOffset creationTime, DateTimeOffset lastWriteTime, DateTimeOffset now)
+    {
+        DateTimeOffset latest = creationTime > lastWriteTime ? creationTime : lastWriteTime;
+        return latest <= now - TemporaryFileMinimumAge;
+    }
+
+    /// <summary>
+    /// True when the plan was made less than ten minutes ago and not in the future.
+    /// </summary>
+    public static bool IsPlanFresh(CleanPlan plan, DateTimeOffset now)
+    {
+        TimeSpan age = now - plan.CreatedAt;
+        return age >= TimeSpan.Zero && age <= PlanLifetime;
+    }
+    #endregion
+}

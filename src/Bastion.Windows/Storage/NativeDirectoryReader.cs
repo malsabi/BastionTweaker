@@ -85,7 +85,7 @@ internal static unsafe class NativeDirectoryReader
             {
                 FileAttributes attributes = (FileAttributes)information->FileAttributes;
                 uint reparseTag = (attributes & FileAttributes.ReparsePoint) != 0 ? information->EaSize : 0;
-                entries.Add(new NativeDirectoryEntry(name, attributes, information->EndOfFile, information->AllocationSize, information->LastWriteTime, reparseTag));
+                entries.Add(new NativeDirectoryEntry(name, attributes, information->EndOfFile, information->AllocationSize, information->CreationTime, information->LastWriteTime, reparseTag));
             }
 
             if (information->NextEntryOffset == 0)
