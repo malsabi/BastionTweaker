@@ -1,0 +1,24 @@
+{
+  "$schema": "../Schema/catalog.schema.json",
+  "schemaVersion": 1,
+  "tweaks": [
+    {
+      "id": "gaming.game-mode",
+      "name": "Game Mode",
+      "description": "Lets Windows give the game in the foreground priority and hold back background work, such as installing updates, while you play.",
+      "category": "gaming",
+      "risk": "low",
+      "requiresElevation": false,
+      "requiresRestart": false
+    },
+    {
+      "id": "graphics.hardware-gpu-scheduling",
+      "name": "Hardware-accelerated GPU scheduling",
+      "description": "Lets the graphics card schedule its own work and manage its memory, which can lower latency. Needs a supported graphics card and driver.",
+      "category": "graphics",
+      "risk": "medium",
+      "requiresElevation": true,
+      "requiresRestart": true
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bastion:catalog:1",
+  "title": "Bastion catalog document",
+  "description": "One file of tweak and item definitions. Bastion merges every document in the Definitions folder into one catalog, and identifiers must be unique across all of them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [ "schemaVersion" ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "description": "Version of this schema the document was written against.",
+      "const": 1
+    },
+    "tweaks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/tweak" }
+    },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/item" }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "description": "Stable dotted lowercase identifier, such as gaming.game-mode. Never change one after release.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*)+$",
+      "maxLength": 100
+    },
+    "category": {
+      "description": "Lowercase category identifier, such as gaming or storage.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 40
+    },
+    "name": {
+      "description": "Short English name shown in lists.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "description": {
+      "description": "One or two English sentences.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+    },
+    "tweak": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "id", "name", "description", "category", "risk", "requiresElevation", "requiresRestart" ],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "name": { "$ref": "#/$defs/name" },
+        "description": { "$ref": "#/$defs/description" },
+        "category": { "$ref": "#/$defs/category" },
+        "risk": {
+          "description": "How much the tweak can disturb the system.",
+          "enum": [ "low", "medium", "high" ]
+        },
+        "requiresElevation": {
+          "description": "True when applying or reverting needs administrator rights.",
+          "type": "boolean"
+        },
+        "requiresRestart": {
+          "description": "True when the change takes effect only after a restart.",
+          "type": "boolean"
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "id", "name", "description", "kind", "target" ],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "name": { "$ref": "#/$defs/name" },
+        "description": { "$ref": "#/$defs/description" },
+        "kind": {
+          "description": "The kind of system object the target refers to.",
+          "enum": [ "folder", "file", "service", "startupEntry", "scheduledTask" ]
+        },
+        "target": {
+          "description": "A path (environment variables allowed), a service name or a full scheduled task path, depending on kind.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 260
+        }
+      }
+    }
+  }
+}
