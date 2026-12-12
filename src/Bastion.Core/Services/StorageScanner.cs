@@ -1,0 +1,163 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using Bastion.Core.Enums;
+using Bastion.Core.Interfaces;
+using Bastion.Core.Models;
+
+namespace Bastion.Core.Services;
+
+/// <summary>
+/// Runs every storage detector over the same locations and turns their results into
+/// one report. The scan only reads.
+///
+/// Flow: resolve locations, run the detectors side by side, pass every finding through
+/// the protected-folder policy, drop duplicates, then total per category. A detector
+/// that throws becomes an issue in the report instead of failing the scan.
+/// </summary>
+public sealed class StorageScanner
+{
+    #region Static Fields
+    private static readonly CompositeFormat detectorFailedFormat = CompositeFormat.Parse("The detector stopped before finishing: {0}");
+    #endregion
+
+    #region Fields
+    private readonly List<IStorageDetector> detectors;
+    private readonly IStorageLocationsProvider locationsProvider;
+    private readonly IElevationService elevationService;
+    #endregion
+
+    public StorageScanner(IEnumerable<IStorageDetector> detectors, IStorageLocationsProvider locationsProvider, IElevationService elevationService)
+    {
+        this.detectors = detectors.OrderBy(detector => detector.Category).ToList();
+        this.locationsProvider = locationsProvider;
+        this.elevationService = elevationService;
+    }
+
+    #region Public Methods
+    /// <summary>
+    /// Scans the machine and returns the report. Progress is reported once per detector
+    /// as it finishes. Cancelling stops the detectors and throws.
+    /// </summary>
+    public async Task<StorageScanReport> ScanAsync(StorageScanRequest request, IProgress<StorageScanProgress>? progress, CancellationToken cancellationToken)
+    {
+        DateTimeOffset startedAt = DateTimeOffset.Now;
+        Stopwatch stopwatch = Stopwatch.StartNew();
+        StorageLocations locations = locationsProvider.GetLocations(request);
+        ProtectedStoragePolicy policy = new ProtectedStoragePolicy(locations);
+        ProgressCounter counter = new ProgressCounter(detectors.Count, progress);
+
+        List<Task<DetectorOutcome>> runs = detectors.Select(detector => RunDetectorAsync(detector, locations, counter, cancellationToken)).ToList();
+        DetectorOutcome[] outcomes = await Task.WhenAll(runs);
+
+        List<StorageFinding> findings = CollectFindings(outcomes, policy);
+        List<StorageScanIssue> issues = outcomes.SelectMany(outcome => outcome.Issues).ToList();
+
+        return new StorageScanReport
+        {
+            StartedAt = startedAt,
+            Elapsed = stopwatch.Elapsed,
+            IsElevated = elevationService.IsProcessElevated(),
+            Totals = BuildTotals(findings),
+            Findings = findings,
+            Issues = issues
+        };
+    }
+    #endregion
+
+    #region Private Methods
+    private static async Task<DetectorOutcome> RunDetectorAsync(IStorageDetector detector, StorageLocations locations, ProgressCounter counter, CancellationToken cancellationToken)
+    {
+        DetectorOutcome outcome;
+
+        try
+        {
+            StorageDetectorResult result = await Task.Run(() => detector.DetectAsync(locations, cancellationToken), cancellationToken);
+            List<StorageScanIssue> issues = result.Issues.Select(message => new StorageScanIssue { Category = detector.Category, Message = message }).ToList();
+            List<StorageFinding> findings = result.Findings.Where(finding => finding.Category == detector.Category).ToList();
+            outcome = new DetectorOutcome(detector.Category, findings, issues);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            StorageScanIssue issue = new StorageScanIssue { Category = detector.Category, Message = string.Format(CultureInfo.InvariantCulture, detectorFailedFormat, exception.Message) };
+            outcome = new DetectorOutcome(detector.Category, [], [issue]);
+        }
+
+        counter.Complete(detector.Category);
+        return outcome;
+    }
+
+    private static List<StorageFinding> CollectFindings(IEnumerable<DetectorOutcome> outcomes, ProtectedStoragePolicy policy)
+    {
+        HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        List<StorageFinding> findings = [];
+
+        foreach (StorageFinding finding in outcomes.SelectMany(outcome => outcome.Findings))
+        {
+            StorageFinding enforced = policy.Enforce(finding);
+            string identity = $"{enforced.Category}|{StoragePath.Normalize(enforced.Path)}";
+
+            if (seen.Add(identity))
+                findings.Add(enforced);
+        }
+
+        return findings
+            .OrderBy(finding => finding.Category)
+            .ThenByDescending(finding => finding.SizeOnDisk)
+            .ThenBy(finding => finding.Path, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private List<StorageCategoryTotal> BuildTotals(List<StorageFinding> findings)
+    {
+        return detectors
+            .Select(detector => detector.Category)
+            .Distinct()
+            .Select(category => BuildTotal(category, findings.Where(finding => finding.Category == category).ToList()))
+            .ToList();
+    }
+
+    private static StorageCategoryTotal BuildTotal(StorageCategory category, List<StorageFinding> findings)
+    {
+        return new StorageCategoryTotal
+        {
+            Category = category,
+            FindingCount = findings.Count,
+            SizeOnDisk = findings.Sum(finding => finding.SizeOnDisk),
+            LogicalSize = findings.Sum(finding => finding.LogicalSize),
+            SafeSizeOnDisk = findings.Where(finding => finding.Safety == StorageSafety.Safe).Sum(finding => finding.SizeOnDisk),
+            ReviewSizeOnDisk = findings.Where(finding => finding.Safety == StorageSafety.Review).Sum(finding => finding.SizeOnDisk),
+            ProtectedSizeOnDisk = findings.Where(finding => finding.Safety == StorageSafety.Protected).Sum(finding => finding.SizeOnDisk)
+        };
+    }
+    #endregion
+
+    private sealed record DetectorOutcome(StorageCategory Category, List<StorageFinding> Findings, List<StorageScanIssue> Issues);
+
+    private sealed class ProgressCounter
+    {
+        #region Fields
+        private readonly int totalCount;
+        private readonly IProgress<StorageScanProgress>? progress;
+        private int completedCount;
+        #endregion
+
+        public ProgressCounter(int totalCount, IProgress<StorageScanProgress>? progress)
+        {
+            this.totalCount = totalCount;
+            this.progress = progress;
+        }
+
+        #region Public Methods
+        public void Complete(StorageCategory category)
+        {
+            int completed = Interlocked.Increment(ref completedCount);
+            progress?.Report(new StorageScanProgress { Category = category, CompletedCount = completed, TotalCount = totalCount });
+        }
+        #endregion
+    }
+}

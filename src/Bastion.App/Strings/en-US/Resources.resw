@@ -66,4 +66,96 @@
     <value>Main navigation</value>
     <comment>Name of the navigation pane read by screen readers.</comment>
   </data>
+  <data name="Storage_NuGet_GlobalPackages" xml:space="preserve">
+    <value>Every NuGet package your projects have restored, kept so builds do not download them again. Removing it is safe, but the next restore downloads everything again and offline builds fail until it does.</value>
+    <comment>Explanation for the NuGet global packages folder.</comment>
+  </data>
+  <data name="Storage_NuGet_HttpCache" xml:space="preserve">
+    <value>Copies of NuGet feed responses and package downloads. NuGet downloads them again when needed.</value>
+    <comment>Explanation for the NuGet HTTP cache.</comment>
+  </data>
+  <data name="Storage_NuGet_Temp" xml:space="preserve">
+    <value>Temporary files NuGet creates while it restores packages. Nothing keeps them once a restore has finished.</value>
+    <comment>Explanation for the NuGet temporary folder.</comment>
+  </data>
+  <data name="Storage_NuGet_PluginsCache" xml:space="preserve">
+    <value>Cached answers from NuGet credential and feed plug-ins. NuGet recreates them on demand.</value>
+    <comment>Explanation for the NuGet plug-ins cache.</comment>
+  </data>
+  <data name="Storage_NuGet_Other" xml:space="preserve">
+    <value>A NuGet folder reported by the .NET tooling. NuGet recreates its contents on demand.</value>
+    <comment>Explanation for a NuGet location without a dedicated explanation.</comment>
+  </data>
+  <data name="Storage_Build_Output" xml:space="preserve">
+    <value>Build output (bin) or intermediate files (obj) of a project. The next build recreates them, so removing them costs only build time.</value>
+    <comment>Explanation for a bin or obj folder beside a project file.</comment>
+  </data>
+  <data name="Storage_Android_Device" xml:space="preserve">
+    <value>An Android emulator device with its disk images and snapshots. Removing it deletes the device and everything installed on it.</value>
+    <comment>Explanation for an Android emulator device.</comment>
+  </data>
+  <data name="Storage_Android_SystemImage" xml:space="preserve">
+    <value>An Android system image that emulator devices boot from. The Android SDK Manager can download it again; devices that use it stop working until it is back.</value>
+    <comment>Explanation for an Android system image.</comment>
+  </data>
+  <data name="Storage_Kit_DotNetSdk" xml:space="preserve">
+    <value>A .NET SDK version older than the newest one installed. Projects pinned to it by global.json still need it. Remove it through Installed apps, not by deleting the folder.</value>
+    <comment>Explanation for an older .NET SDK version.</comment>
+  </data>
+  <data name="Storage_Kit_DotNetPack" xml:space="preserve">
+    <value>A version of a .NET workload or targeting pack older than the newest installed. Projects that target the older version may still need it. Remove it with the dotnet workload commands or Installed apps.</value>
+    <comment>Explanation for an older .NET pack version.</comment>
+  </data>
+  <data name="Storage_Kit_WindowsKit" xml:space="preserve">
+    <value>Files of a Windows SDK version older than the newest installed. Projects that target that version still need it. Remove it through Installed apps.</value>
+    <comment>Explanation for an older Windows SDK version.</comment>
+  </data>
+  <data name="Storage_Temp_User" xml:space="preserve">
+    <value>Temporary files of a user account. Programs are meant to delete them when done; files still in use are skipped when cleaning.</value>
+    <comment>Explanation for a user's temporary folder.</comment>
+  </data>
+  <data name="Storage_Temp_Windows" xml:space="preserve">
+    <value>Temporary files of Windows and of services. Files still in use are skipped when cleaning.</value>
+    <comment>Explanation for the Windows temporary folder.</comment>
+  </data>
+  <data name="Storage_ComponentStore_Reclaimable" xml:space="preserve">
+    <value>Backups of replaced Windows components and files of disabled features, as reported by DISM. Only Windows component cleanup may shrink it; part of this size is kept for features you can still turn on.</value>
+    <comment>Explanation for the reclaimable part of the Windows component store.</comment>
+  </data>
+  <data name="Storage_System_PageFile" xml:space="preserve">
+    <value>The page file, which Windows uses to extend memory. Its size can be changed in the virtual memory settings; making it too small can make programs fail when memory runs low.</value>
+    <comment>Explanation for the page file.</comment>
+  </data>
+  <data name="Storage_System_HibernationFile" xml:space="preserve">
+    <value>The hibernation file, which holds memory while the PC hibernates and is used by fast startup. It is removed only by turning hibernation off.</value>
+    <comment>Explanation for the hibernation file.</comment>
+  </data>
+  <data name="Storage_VirtualMachine_Disk" xml:space="preserve">
+    <value>The virtual hard disk of a virtual machine. It holds the machine's whole drive; it can be moved to another drive with the machine's own tools.</value>
+    <comment>Explanation for a virtual machine disk.</comment>
+  </data>
+  <data name="Storage_VirtualMachine_Checkpoint" xml:space="preserve">
+    <value>A checkpoint or snapshot of a virtual machine. Delete it from Hyper-V Manager or VMware so the changes merge correctly; deleting the file directly corrupts the machine.</value>
+    <comment>Explanation for a virtual machine checkpoint or snapshot.</comment>
+  </data>
+  <data name="Storage_Game_Install" xml:space="preserve">
+    <value>A large game installed on the system drive. Its launcher can usually move it to another drive.</value>
+    <comment>Explanation for a large game install on the system drive.</comment>
+  </data>
+  <data name="Storage_Protected_Installer" xml:space="preserve">
+    <value>Windows Installer keeps a copy of every installed MSI package and patch here. Programs need these copies to repair, update and uninstall, so Bastion never cleans this folder.</value>
+    <comment>Explanation for the protected Windows Installer folder.</comment>
+  </data>
+  <data name="Storage_Protected_PackageCache" xml:space="preserve">
+    <value>Installers cached by Visual Studio, .NET and other setup programs. They are needed to repair, modify and uninstall those programs, so Bastion never cleans this folder.</value>
+    <comment>Explanation for the protected ProgramData Package Cache folder.</comment>
+  </data>
+  <data name="Storage_Protected_ComponentStore" xml:space="preserve">
+    <value>The Windows component store (WinSxS). Windows uses it to service and repair itself, and many of its files are shared with the rest of Windows. Bastion never cleans its contents.</value>
+    <comment>Explanation for the protected component store folder.</comment>
+  </data>
+  <data name="Storage_Protected_Overlap" xml:space="preserve">
+    <value>This location is inside, or contains, a folder Windows needs. Bastion will not clean it.</value>
+    <comment>Explanation for a finding the protected-folder rule blocked.</comment>
+  </data>
 </root>
