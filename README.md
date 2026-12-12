@@ -19,7 +19,7 @@ Bastion is a Windows 11 system tweaker built with WinUI 3 and the Windows App SD
 | `src/Bastion.App` | WinUI 3, Windows App SDK 2.x | Desktop app. MVVM with CommunityToolkit.Mvvm, dependency injection, English strings in `.resw` resources. |
 | `src/Bastion.Core` | `net10.0` | Domain model and interfaces. No Windows dependencies. |
 | `src/Bastion.Windows` | `net10.0-windows` | Windows interop, generated with CsWin32 from `NativeMethods.txt`. |
-| `src/Bastion.Agent` | `net10.0-windows` console | Headless host for work that needs administrator rights. Commands: `scan storage`. |
+| `src/Bastion.Agent` | `net10.0-windows` console | Headless host. Starts with the caller's rights; a command that needs administrator rights relaunches it elevated. Commands: `scan storage`. |
 | `src/Bastion.Catalog` | `net10.0` | Tweak and item definitions as JSON, validated by a JSON schema. |
 | `tests/Bastion.Tests` | xUnit v3 | Workflow-level tests. |
 
@@ -62,7 +62,7 @@ Bastion.Agent.exe scan storage [--build-root <folder>]...
 
 Each finding has a path, size on disk (allocated) and logical size, a safety level (`safe`, `review`, `protected`), an explanation key with English text in the app resources, and the action a later milestone may offer (`delete`, `move`, `compact`, `settingsChange`, `none`). Any finding that is, lies inside or contains a protected folder is forced to `protected` with no action. The folder walk never follows junctions or symbolic links and records folders it cannot read.
 
-The agent executable asks for elevation. Without it (for example `dotnet Bastion.Agent.dll scan storage`), the component store and other accounts' folders are reported as issues instead of findings.
+The agent starts with the caller's rights (`asInvoker`). A command that declares it needs administrator rights relaunches the agent elevated, in its own window, and returns that run's exit code; other commands run as is. `scan storage` does not need elevation: run from a normal prompt, it reports the component store and other accounts' folders as issues; run from an elevated prompt, it includes them.
 
 ## Conventions
 

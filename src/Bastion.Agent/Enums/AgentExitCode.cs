@@ -22,7 +22,8 @@ public enum AgentExitCode
     UsageError = 2,
 
     /// <summary>
-    /// The command needs administrator rights and the agent is not elevated.
+    /// The command needs administrator rights and elevation was declined or did not
+    /// take effect.
     /// </summary>
     NotElevated = 3
 }

@@ -19,18 +19,23 @@ public sealed class RecordingAgentCommand : IAgentCommand
 
     public string Description { get; } = "Test command.";
 
-    public bool RequiresElevation { get; } = true;
+    public bool RequiresElevation { get; }
 
     public int ExecutionCount { get; private set; }
 
     public IReadOnlyList<string> ReceivedArguments { get; private set; } = [];
     #endregion
 
-    public RecordingAgentCommand(string name, AgentExitCode exitCode, Exception? failure)
+    public RecordingAgentCommand(string name, AgentExitCode exitCode, Exception? failure) : this(name, exitCode, failure, true)
+    {
+    }
+
+    public RecordingAgentCommand(string name, AgentExitCode exitCode, Exception? failure, bool requiresElevation)
     {
         Name = name;
         this.exitCode = exitCode;
         this.failure = failure;
+        RequiresElevation = requiresElevation;
     }
 
     #region Public Methods

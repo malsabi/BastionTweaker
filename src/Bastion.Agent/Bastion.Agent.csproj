@@ -7,7 +7,7 @@
     <SupportedOSPlatformVersion>$(BastionMinimumWindowsVersion)</SupportedOSPlatformVersion>
     <RootNamespace>Bastion.Agent</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Description>Headless Bastion host that performs work needing administrator rights.</Description>
+    <Description>Headless Bastion host. It starts with the caller's rights and relaunches itself elevated for commands that need administrator rights.</Description>
   </PropertyGroup>
 
   <ItemGroup>

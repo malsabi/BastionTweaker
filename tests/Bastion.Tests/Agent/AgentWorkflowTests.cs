@@ -11,7 +11,8 @@ namespace Bastion.Tests.Agent;
 
 /// <summary>
 /// The agent workflow, run through the same host composition as the real process:
-/// parse the command line, pick a command, check elevation, run it, report an exit code.
+/// parse the command line, pick a command, relaunch elevated when the command needs it,
+/// run it, report an exit code.
 /// </summary>
 public sealed class AgentWorkflowTests
 {
@@ -44,15 +45,71 @@ public sealed class AgentWorkflowTests
     }
 
     [Fact]
-    public async Task RunningACommandWithoutElevationRefusesAndDoesNotExecuteItAsync()
+    public async Task ACommandThatNeedsElevationIsRelaunchedElevatedAndNotRunInProcessAsync()
+    {
+        using StringAgentConsole console = new StringAgentConsole();
+        RecordingAgentCommand command = new RecordingAgentCommand(TestCommandName, AgentExitCode.Success, null);
+        RecordingRelauncher relauncher = new RecordingRelauncher((int)AgentExitCode.CommandFailed);
+
+        AgentExitCode exitCode = await RunAgentAsync([TestCommandName, "first"], console, new FixedElevationService(false), command, relauncher);
+
+        Assert.Equal(AgentExitCode.CommandFailed, exitCode);
+        Assert.Equal(0, command.ExecutionCount);
+        Assert.Equal(1, relauncher.RelaunchCount);
+        Assert.Equal([AgentApplication.RelaunchedMarker, TestCommandName, "first"], relauncher.ReceivedArguments);
+    }
+
+    [Fact]
+    public async Task DecliningElevationReportsNotElevatedAsync()
     {
         using StringAgentConsole console = new StringAgentConsole();
         RecordingAgentCommand command = new RecordingAgentCommand(TestCommandName, AgentExitCode.Success, null);
 
-        AgentExitCode exitCode = await RunAgentAsync([TestCommandName], console, new FixedElevationService(false), command);
+        AgentExitCode exitCode = await RunAgentAsync([TestCommandName], console, new FixedElevationService(false), command, new RecordingRelauncher(null));
 
         Assert.Equal(AgentExitCode.NotElevated, exitCode);
         Assert.Equal(0, command.ExecutionCount);
+        Assert.Contains("declined", console.ErrorText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnElevatedCopyThatIsStillNotElevatedRefusesInsteadOfRelaunchingAgainAsync()
+    {
+        using StringAgentConsole console = new StringAgentConsole();
+        RecordingAgentCommand command = new RecordingAgentCommand(TestCommandName, AgentExitCode.Success, null);
+        RecordingRelauncher relauncher = new RecordingRelauncher(0);
+
+        AgentExitCode exitCode = await RunAgentAsync([AgentApplication.RelaunchedMarker, TestCommandName], console, new FixedElevationService(false), command, relauncher);
+
+        Assert.Equal(AgentExitCode.NotElevated, exitCode);
+        Assert.Equal(0, relauncher.RelaunchCount);
+        Assert.Equal(0, command.ExecutionCount);
+    }
+
+    [Fact]
+    public async Task AnElevatedCopyRunsTheCommandWithoutTheMarkerAsync()
+    {
+        using StringAgentConsole console = new StringAgentConsole();
+        RecordingAgentCommand command = new RecordingAgentCommand(TestCommandName, AgentExitCode.Success, null);
+
+        AgentExitCode exitCode = await RunAgentAsync([AgentApplication.RelaunchedMarker, TestCommandName, "first"], console, new FixedElevationService(true), command, new RecordingRelauncher(0));
+
+        Assert.Equal(AgentExitCode.Success, exitCode);
+        Assert.Equal(["first"], command.ReceivedArguments);
+    }
+
+    [Fact]
+    public async Task ACommandThatDoesNotNeedElevationRunsAsIsAsync()
+    {
+        using StringAgentConsole console = new StringAgentConsole();
+        RecordingAgentCommand command = new RecordingAgentCommand(TestCommandName, AgentExitCode.Success, null, false);
+        RecordingRelauncher relauncher = new RecordingRelauncher(0);
+
+        AgentExitCode exitCode = await RunAgentAsync([TestCommandName], console, new FixedElevationService(false), command, relauncher);
+
+        Assert.Equal(AgentExitCode.Success, exitCode);
+        Assert.Equal(1, command.ExecutionCount);
+        Assert.Equal(0, relauncher.RelaunchCount);
     }
 
     [Fact]
@@ -84,9 +141,15 @@ public sealed class AgentWorkflowTests
     #region Private Methods
     private static async Task<AgentExitCode> RunAgentAsync(string[] arguments, IAgentConsole console, IElevationService elevationService, IAgentCommand? command)
     {
+        return await RunAgentAsync(arguments, console, elevationService, command, new RecordingRelauncher(null));
+    }
+
+    private static async Task<AgentExitCode> RunAgentAsync(string[] arguments, IAgentConsole console, IElevationService elevationService, IAgentCommand? command, IElevatedRelauncher relauncher)
+    {
         HostApplicationBuilder builder = AgentHostBuilder.Create(arguments);
         builder.Services.Replace(ServiceDescriptor.Singleton(console));
         builder.Services.Replace(ServiceDescriptor.Singleton(elevationService));
+        builder.Services.Replace(ServiceDescriptor.Singleton(relauncher));
 
         if (command != null)
             builder.Services.AddSingleton(command);

@@ -32,6 +32,7 @@ public static class AgentHostBuilder
         HostApplicationBuilder builder = Host.CreateApplicationBuilder(settings);
         builder.Services.AddSingleton<IElevationService, ElevationService>();
         builder.Services.AddSingleton<IAgentConsole, SystemAgentConsole>();
+        builder.Services.AddSingleton<IElevatedRelauncher, ProcessElevatedRelauncher>();
         builder.Services.AddSingleton<AgentApplication>();
         AddStorageScan(builder.Services);
         builder.Services.AddSingleton<IAgentCommand, ScanCommand>();
