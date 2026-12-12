@@ -21,6 +21,10 @@ namespace Bastion.Windows.Cleaning;
 /// through its handle, its entries are handled the same way, and it is removed only once
 /// it is empty. Anything that fails a rule or cannot be deleted is recorded as a skip and
 /// the rest continues.
+///
+/// Protected folders (Windows\Installer, ProgramData\Package Cache, the component store)
+/// are checked here too, by the path as listed and by the final path, so nothing inside
+/// one is deleted whatever plan or target the deleter is handed.
 /// </summary>
 public sealed unsafe class HandleDeleter
 {
@@ -37,12 +41,23 @@ public sealed unsafe class HandleDeleter
     #endregion
 
     #region Fields
-    private readonly IReadOnlyList<ProtectedFolder> protectedFolders;
+    private readonly List<string> protectedPaths = [];
     #endregion
 
+    /// <summary>
+    /// Creates a deleter that refuses everything inside the protected folders, both as
+    /// named and as Windows resolves them.
+    /// </summary>
     public HandleDeleter(IEnumerable<ProtectedFolder> protectedFolders)
     {
-        this.protectedFolders = protectedFolders.ToList();
+        foreach (ProtectedFolder folder in protectedFolders)
+        {
+            protectedPaths.Add(StoragePath.Normalize(folder.Path));
+            string? resolved = FinalPath.TryResolve(folder.Path);
+
+            if (resolved != null)
+                protectedPaths.Add(resolved);
+        }
     }
 
     #region Public Methods
@@ -75,6 +90,14 @@ public sealed unsafe class HandleDeleter
     /// </summary>
     private bool DeleteEntry(DeleteRun run, string path, bool expectFolder, bool isItem)
     {
+        string? protectedPath = FindProtectedFolder(path);
+
+        if (protectedPath != null)
+        {
+            run.Skip(path, CleanSkipReason.Protected, $"Inside the protected folder '{protectedPath}'.");
+            return false;
+        }
+
         uint access = DeleteAccess | ReadAttributesAccess | SynchronizeAccess | (expectFolder ? ListDirectoryAccess : 0);
         using SafeFileHandle handle = PInvoke.CreateFile(NativeDirectoryReader.ToExtendedPath(path), access, FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE | FILE_SHARE_MODE.FILE_SHARE_DELETE, null, FILE_CREATION_DISPOSITION.OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES.FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAGS_AND_ATTRIBUTES.FILE_FLAG_OPEN_REPARSE_POINT, null);
 
@@ -99,6 +122,14 @@ public sealed unsafe class HandleDeleter
         catch (IOException exception)
         {
             run.Skip(path, CleanSkipReason.Failed, exception.Message);
+            return false;
+        }
+
+        protectedPath = FindProtectedFolder(information.FinalPath);
+
+        if (protectedPath != null)
+        {
+            run.Skip(path, CleanSkipReason.Protected, $"Resolves to '{information.FinalPath}', inside the protected folder '{protectedPath}'.");
             return false;
         }
 
@@ -174,6 +205,14 @@ public sealed unsafe class HandleDeleter
 
         run.FolderCount++;
         return true;
+    }
+
+    /// <summary>
+    /// Returns the protected folder the path is, or is inside, or null.
+    /// </summary>
+    private string? FindProtectedFolder(string path)
+    {
+        return protectedPaths.FirstOrDefault(protectedPath => StoragePath.IsSameOrInside(path, protectedPath));
     }
     #endregion
 
