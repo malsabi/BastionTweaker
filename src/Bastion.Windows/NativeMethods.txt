@@ -1,0 +1,4 @@
+GetCurrentProcess
+OpenProcessToken
+GetTokenInformation
+TOKEN_ELEVATION
