@@ -6,7 +6,7 @@ namespace Bastion.Core.Models;
 /// temporary folder instead. Lists hold only folders worth checking and contain no
 /// duplicates, but a listed folder may not exist.
 /// </summary>
-public sealed class StorageLocations
+public sealed record StorageLocations
 {
     #region Properties
     /// <summary>

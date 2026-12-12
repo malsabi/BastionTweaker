@@ -7,8 +7,8 @@ using Bastion.Core.Services;
 namespace Bastion.Windows.Storage.Detectors;
 
 /// <summary>
-/// Reports games of at least <see cref="LargeGameThreshold"/> bytes installed on the
-/// system drive, gathered from every game source. When one reported folder contains
+/// Reports games of at least <see cref="LargeGameThreshold"/> bytes (or a chosen minimum)
+/// installed on the system drive, gathered from every game source. When one reported folder contains
 /// another (a launcher folder holding its games), only the inner folders are kept.
 /// </summary>
 public sealed class GameInstallDetector : IStorageDetector
@@ -23,6 +23,7 @@ public sealed class GameInstallDetector : IStorageDetector
     #region Fields
     private readonly List<IInstalledGameSource> sources;
     private readonly FolderMeasurer measurer;
+    private readonly long minimumSize;
     #endregion
 
     #region Properties
@@ -35,10 +36,15 @@ public sealed class GameInstallDetector : IStorageDetector
     }
     #endregion
 
-    public GameInstallDetector(IEnumerable<IInstalledGameSource> sources, FolderMeasurer measurer)
+    public GameInstallDetector(IEnumerable<IInstalledGameSource> sources, FolderMeasurer measurer) : this(sources, measurer, LargeGameThreshold)
+    {
+    }
+
+    public GameInstallDetector(IEnumerable<IInstalledGameSource> sources, FolderMeasurer measurer, long minimumSize)
     {
         this.sources = sources.ToList();
         this.measurer = measurer;
+        this.minimumSize = minimumSize;
     }
 
     #region Public Methods
@@ -66,7 +72,7 @@ public sealed class GameInstallDetector : IStorageDetector
         {
             FolderMeasurement measurement = await measurer.MeasureAsync(game.InstallPath, cancellationToken);
 
-            if (measurement.Node == null || measurement.Node.AllocatedSize < LargeGameThreshold)
+            if (measurement.Node == null || measurement.Node.AllocatedSize < minimumSize)
                 continue;
 
             findings.Add(new StorageFinding
