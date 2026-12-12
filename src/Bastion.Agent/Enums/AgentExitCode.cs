@@ -1,0 +1,28 @@
+namespace Bastion.Agent.Enums;
+
+/// <summary>
+/// Process exit codes returned by the agent. The app reads these to decide what to
+/// tell the user, so existing values never change meaning.
+/// </summary>
+public enum AgentExitCode
+{
+    /// <summary>
+    /// The command finished, or usage was printed on request.
+    /// </summary>
+    Success = 0,
+
+    /// <summary>
+    /// The command started but failed.
+    /// </summary>
+    CommandFailed = 1,
+
+    /// <summary>
+    /// The command line named no known command.
+    /// </summary>
+    UsageError = 2,
+
+    /// <summary>
+    /// The command needs administrator rights and the agent is not elevated.
+    /// </summary>
+    NotElevated = 3
+}
