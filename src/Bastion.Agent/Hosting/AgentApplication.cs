@@ -8,8 +8,8 @@ namespace Bastion.Agent.Hosting;
 
 /// <summary>
 /// Runs one agent invocation: picks the command named by the first argument,
-/// confirms the process is elevated, and runs the command with the remaining
-/// arguments. With no arguments, or a help switch, it prints the usage text.
+/// confirms the process is elevated when the command needs it, and runs the command
+/// with the remaining arguments. With no arguments, or a help switch, it prints the usage text.
 /// </summary>
 public sealed class AgentApplication
 {
@@ -63,7 +63,7 @@ public sealed class AgentApplication
             return AgentExitCode.UsageError;
         }
 
-        if (!elevationService.IsProcessElevated())
+        if (command.RequiresElevation && !elevationService.IsProcessElevated())
         {
             console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, notElevatedFormat, command.Name));
             return AgentExitCode.NotElevated;

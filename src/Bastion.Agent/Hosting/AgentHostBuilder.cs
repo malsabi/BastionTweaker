@@ -1,6 +1,12 @@
+using Bastion.Agent.Commands;
 using Bastion.Agent.Interfaces;
 using Bastion.Core.Interfaces;
+using Bastion.Core.Services;
+using Bastion.Windows.Processes;
 using Bastion.Windows.Security;
+using Bastion.Windows.Storage;
+using Bastion.Windows.Storage.Detectors;
+using Bastion.Windows.Storage.Sources;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -8,7 +14,8 @@ namespace Bastion.Agent.Hosting;
 
 /// <summary>
 /// Composes the agent's services. Commands are registered here as
-/// <see cref="IAgentCommand"/> singletons when they are added.
+/// <see cref="IAgentCommand"/> singletons, and the storage scan as one
+/// <see cref="IStorageDetector"/> per category over replaceable sources.
 /// Tests call <see cref="Create"/> and replace services before building.
 /// </summary>
 public static class AgentHostBuilder
@@ -26,7 +33,36 @@ public static class AgentHostBuilder
         builder.Services.AddSingleton<IElevationService, ElevationService>();
         builder.Services.AddSingleton<IAgentConsole, SystemAgentConsole>();
         builder.Services.AddSingleton<AgentApplication>();
+        AddStorageScan(builder.Services);
+        builder.Services.AddSingleton<IAgentCommand, ScanCommand>();
         return builder;
+    }
+
+    private static void AddStorageScan(IServiceCollection services)
+    {
+        services.AddSingleton<IDiskMap, DiskMap>();
+        services.AddSingleton<FolderMeasurer>();
+        services.AddSingleton<IProcessRunner, ProcessRunner>();
+        services.AddSingleton<IStorageLocationsProvider, WindowsStorageLocationsProvider>();
+        services.AddSingleton<INuGetLocator, NuGetLocalsLocator>();
+        services.AddSingleton<IComponentStoreAnalyzer, DismComponentStoreAnalyzer>();
+        services.AddSingleton<ISystemFileSettings, WindowsSystemFileSettings>();
+        services.AddSingleton<IVirtualMachineInventory, HypervisorInventory>();
+        services.AddSingleton<IInstalledGameSource, SteamGameSource>();
+        services.AddSingleton<IInstalledGameSource, EpicGameSource>();
+        services.AddSingleton<IInstalledGameSource, XboxGameSource>();
+        services.AddSingleton<IInstalledGameSource, UninstallRegistryGameSource>();
+        services.AddSingleton<IStorageDetector, NuGetCacheDetector>();
+        services.AddSingleton<IStorageDetector, BuildOutputDetector>();
+        services.AddSingleton<IStorageDetector, AndroidEmulatorDetector>();
+        services.AddSingleton<IStorageDetector, DeveloperKitDetector>();
+        services.AddSingleton<IStorageDetector, TemporaryFilesDetector>();
+        services.AddSingleton<IStorageDetector, ComponentStoreDetector>();
+        services.AddSingleton<IStorageDetector, SystemFileDetector>();
+        services.AddSingleton<IStorageDetector, VirtualMachineDetector>();
+        services.AddSingleton<IStorageDetector, GameInstallDetector>();
+        services.AddSingleton<IStorageDetector, ProtectedFolderDetector>();
+        services.AddSingleton<StorageScanner>();
     }
     #endregion
 }

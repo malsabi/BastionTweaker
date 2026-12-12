@@ -19,6 +19,8 @@ public sealed class RecordingAgentCommand : IAgentCommand
 
     public string Description { get; } = "Test command.";
 
+    public bool RequiresElevation { get; } = true;
+
     public int ExecutionCount { get; private set; }
 
     public IReadOnlyList<string> ReceivedArguments { get; private set; } = [];

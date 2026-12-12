@@ -1,0 +1,19 @@
+using System.Text.Json.Serialization;
+using Bastion.Catalog.Serialization;
+using Bastion.Core.Enums;
+using Bastion.Core.Models;
+
+namespace Bastion.Agent.Serialization;
+
+/// <summary>
+/// Source-generated serializer metadata for what the agent prints: camelCase property
+/// names and camelCase enum values, matching the catalog JSON.
+/// </summary>
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    WriteIndented = true,
+    Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<StorageSafety>), typeof(CamelCaseEnumConverter<StorageAction>)])]
+[JsonSerializable(typeof(StorageScanReport))]
+internal sealed partial class AgentJsonContext : JsonSerializerContext
+{
+}
