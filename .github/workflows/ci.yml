@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: Build and test (${{ matrix.platform }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [x64, ARM64]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Bastion.sln -p:Platform=${{ matrix.platform }}
+
+      - name: Build
+        run: dotnet build Bastion.sln -c Release -p:Platform=${{ matrix.platform }} --no-restore
+
+      # Hosted runners are x64, so ARM64 is built but not executed.
+      - name: Test
+        if: matrix.platform == 'x64'
+        run: dotnet test Bastion.sln -c Release -p:Platform=x64 --no-build --logger trx --results-directory TestResults
+
+      - name: Upload test results
+        if: always() && matrix.platform == 'x64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: TestResults
+          if-no-files-found: ignore
+
+  package:
+    name: Package (${{ matrix.platform }})
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - platform: x64
+            rid: win-x64
+          - platform: ARM64
+            rid: win-arm64
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Check tag against Directory.Build.props
+        id: version
+        shell: pwsh
+        run: |
+          $tag = '${{ github.ref_name }}'
+          if ($tag -notmatch '^v(\d+\.\d+\.\d+)$') { throw "Tag '$tag' is not in the form vX.Y.Z." }
+          $tagVersion = $Matches[1]
+          [xml]$props = Get-Content Directory.Build.props
+          $propsVersion = ($props.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          if ($tagVersion -ne $propsVersion) { throw "Tag version $tagVersion does not match Version $propsVersion in Directory.Build.props." }
+          "version=$tagVersion" >> $env:GITHUB_OUTPUT
+
+      - name: Publish app and agent
+        shell: pwsh
+        run: |
+          $out = "publish/Bastion-${{ steps.version.outputs.version }}-${{ matrix.rid }}"
+          dotnet publish src/Bastion.App/Bastion.App.csproj -c Release -p:Platform=${{ matrix.platform }} -r ${{ matrix.rid }} --self-contained true -o $out
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet publish src/Bastion.Agent/Bastion.Agent.csproj -c Release -p:Platform=${{ matrix.platform }} -r ${{ matrix.rid }} --self-contained true -o $out
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item LICENSE, README.md $out
+          Compress-Archive -Path "$out/*" -DestinationPath "$out.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.rid }}
+          path: publish/*.zip
+          if-no-files-found: error
+
+  release:
+    name: Create release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: dist
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/*.zip --repo "${{ github.repository }}" --title "Bastion ${{ github.ref_name }}" --generate-notes
