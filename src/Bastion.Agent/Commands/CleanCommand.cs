@@ -18,6 +18,8 @@ namespace Bastion.Agent.Commands;
 /// "clean storage --apply [&lt;plan id&gt;]": applies the latest plan, or the one named,
 /// if it is less than ten minutes old, and prints the record of the run as JSON. Every
 /// item is checked again as it is deleted; what fails a check is skipped and recorded.
+///
+/// Every run, planned, applied or refused, is written to the journal.
 /// </summary>
 public sealed class CleanCommand : IAgentCommand
 {
@@ -40,6 +42,7 @@ public sealed class CleanCommand : IAgentCommand
     private static readonly CompositeFormat noPlanWithIdFormat = CompositeFormat.Parse("There is no plan with the id {0}. Make one with \"clean storage --plan\".");
     private static readonly CompositeFormat plannedFormat = CompositeFormat.Parse("Plan {0}: {1} items, {2} files, {3:0.00} GiB on disk. Nothing was deleted. Apply it within 10 minutes with \"clean storage --apply\".");
     private static readonly CompositeFormat appliedFormat = CompositeFormat.Parse("Applied plan {0}: {1} files, {2} folders and {3} links deleted, {4:0.00} GiB freed, {5} skipped.");
+    private static readonly CompositeFormat journalFailedFormat = CompositeFormat.Parse("The journal record could not be written: {0}");
     private static readonly CompositeFormat refusedFormat = CompositeFormat.Parse("Refused: {0}");
     #endregion
 
@@ -47,6 +50,7 @@ public sealed class CleanCommand : IAgentCommand
     private readonly ICleanPlanner planner;
     private readonly ICleanPlanStore planStore;
     private readonly ICleanExecutor executor;
+    private readonly ICleanJournal journal;
     private readonly TimeProvider timeProvider;
     private readonly IAgentConsole console;
     #endregion
@@ -78,11 +82,12 @@ public sealed class CleanCommand : IAgentCommand
     }
     #endregion
 
-    public CleanCommand(ICleanPlanner planner, ICleanPlanStore planStore, ICleanExecutor executor, TimeProvider timeProvider, IAgentConsole console)
+    public CleanCommand(ICleanPlanner planner, ICleanPlanStore planStore, ICleanExecutor executor, ICleanJournal journal, TimeProvider timeProvider, IAgentConsole console)
     {
         this.planner = planner;
         this.planStore = planStore;
         this.executor = executor;
+        this.journal = journal;
         this.timeProvider = timeProvider;
         this.console = console;
     }
@@ -111,12 +116,14 @@ public sealed class CleanCommand : IAgentCommand
     #region Private Methods
     private async Task<AgentExitCode> PlanAsync(StorageScanRequest request, CancellationToken cancellationToken)
     {
+        DateTimeOffset startedAt = timeProvider.GetUtcNow();
         CleanPlan plan = await planner.CreatePlanAsync(request, cancellationToken);
         planStore.Save(plan);
+        CleanRun run = new CleanRun { Id = NewRunId(), Mode = CleanMode.Plan, Outcome = CleanOutcome.Planned, StartedAt = startedAt, FinishedAt = timeProvider.GetUtcNow(), PlanId = plan.Id, Plan = plan };
 
         console.Output.WriteLine(AgentJson.Serialize(plan, AgentJsonContext.Default.CleanPlan));
         console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, plannedFormat, plan.Id, plan.Items.Count, plan.TotalFileCount, plan.TotalSizeOnDisk / BytesPerGibibyte));
-        return AgentExitCode.Success;
+        return WriteJournal(run) ? AgentExitCode.Success : AgentExitCode.CommandFailed;
     }
 
     private async Task<AgentExitCode> ApplyAsync(string? planId, CancellationToken cancellationToken)
@@ -128,7 +135,7 @@ public sealed class CleanCommand : IAgentCommand
         {
             DateTimeOffset now = timeProvider.GetUtcNow();
             string message = planId != null ? string.Format(CultureInfo.InvariantCulture, noPlanWithIdFormat, planId) : NoPlanMessage;
-            run = new CleanRun { Id = Guid.NewGuid().ToString("N"), Mode = CleanMode.Apply, Outcome = CleanOutcome.Refused, StartedAt = now, FinishedAt = now, PlanId = planId, Message = message };
+            run = new CleanRun { Id = NewRunId(), Mode = CleanMode.Apply, Outcome = CleanOutcome.Refused, StartedAt = now, FinishedAt = now, PlanId = planId, Message = message };
         }
         else
         {
@@ -136,6 +143,7 @@ public sealed class CleanCommand : IAgentCommand
         }
 
         console.Output.WriteLine(AgentJson.Serialize(run, AgentJsonContext.Default.CleanRun));
+        bool recorded = WriteJournal(run);
 
         if (run.Outcome == CleanOutcome.Refused)
         {
@@ -147,7 +155,30 @@ public sealed class CleanCommand : IAgentCommand
         long folders = run.Deleted.Sum(deletion => deletion.FolderCount);
         long links = run.Deleted.Sum(deletion => deletion.LinkCount);
         console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, appliedFormat, run.PlanId, files, folders, links, run.BytesFreed / BytesPerGibibyte, run.Skipped.Count));
-        return AgentExitCode.Success;
+        return recorded ? AgentExitCode.Success : AgentExitCode.CommandFailed;
+    }
+
+    /// <summary>
+    /// Writes the run to the journal. A failure is reported but does not hide the run,
+    /// which has already been printed.
+    /// </summary>
+    private bool WriteJournal(CleanRun run)
+    {
+        try
+        {
+            journal.Write(run);
+            return true;
+        }
+        catch (IOException exception)
+        {
+            console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, journalFailedFormat, exception.Message));
+            return false;
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, journalFailedFormat, exception.Message));
+            return false;
+        }
     }
 
     private CleanRequest? ParseRequest(List<string> options)
@@ -212,6 +243,13 @@ public sealed class CleanCommand : IAgentCommand
         }
 
         return new CleanRequest(apply, planId, buildRoots);
+    }
+    #endregion
+
+    #region Static Methods
+    private static string NewRunId()
+    {
+        return Guid.NewGuid().ToString("N");
     }
     #endregion
 

@@ -12,8 +12,9 @@ namespace Bastion.Windows.Serialization;
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     WriteIndented = true,
-    Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<CleanItemKind>)])]
+    Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<CleanItemKind>), typeof(CamelCaseEnumConverter<CleanMode>), typeof(CamelCaseEnumConverter<CleanOutcome>), typeof(CamelCaseEnumConverter<CleanSkipReason>)])]
 [JsonSerializable(typeof(CleanPlan))]
+[JsonSerializable(typeof(CleanRun))]
 internal sealed partial class CleaningJsonContext : JsonSerializerContext
 {
 }
