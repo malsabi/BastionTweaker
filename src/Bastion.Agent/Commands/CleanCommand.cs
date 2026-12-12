@@ -3,36 +3,51 @@ using System.Text;
 using Bastion.Agent.Enums;
 using Bastion.Agent.Interfaces;
 using Bastion.Agent.Serialization;
+using Bastion.Core.Enums;
 using Bastion.Core.Interfaces;
 using Bastion.Core.Models;
+using Bastion.Windows.Cleaning;
 
 namespace Bastion.Agent.Commands;
 
 /// <summary>
 /// "clean storage [--plan] [--build-root &lt;folder&gt;]...": lists exactly what a clean
-/// would delete, from the safe findings only, prints it as JSON and saves it so it can
-/// be applied later. Planning deletes nothing and is the default.
+/// would delete, from the safe findings only, prints it as JSON and saves it. Planning
+/// deletes nothing and is the default.
+///
+/// "clean storage --apply [&lt;plan id&gt;]": applies the latest plan, or the one named,
+/// if it is less than ten minutes old, and prints the record of the run as JSON. Every
+/// item is checked again as it is deleted; what fails a check is skipped and recorded.
 /// </summary>
 public sealed class CleanCommand : IAgentCommand
 {
     #region Constants
     private const string StorageSubject = "storage";
     private const string PlanOption = "--plan";
+    private const string ApplyOption = "--apply";
     private const string BuildRootOption = "--build-root";
+    private const string OptionPrefix = "--";
+    private const string NoPlanMessage = "There is no plan to apply. Make one with \"clean storage --plan\".";
     private const double BytesPerGibibyte = 1024d * 1024d * 1024d;
     #endregion
 
     #region Static Fields
-    private static readonly CompositeFormat unknownSubjectFormat = CompositeFormat.Parse("Unknown clean subject '{0}'. Use: clean storage [--plan] [--build-root <folder>]...");
+    private static readonly CompositeFormat unknownSubjectFormat = CompositeFormat.Parse("Unknown clean subject '{0}'. Use: clean storage [--plan] [--build-root <folder>]... or clean storage --apply [<plan id>]");
     private static readonly CompositeFormat missingValueFormat = CompositeFormat.Parse("The option '{0}' needs a folder after it.");
-    private static readonly CompositeFormat repeatedOptionFormat = CompositeFormat.Parse("The option '{0}' is given more than once.");
+    private static readonly CompositeFormat repeatedOptionFormat = CompositeFormat.Parse("The option '{0}' is given more than once, or together with '{1}'.");
     private static readonly CompositeFormat unknownOptionFormat = CompositeFormat.Parse("Unknown option '{0}'.");
-    private static readonly CompositeFormat plannedFormat = CompositeFormat.Parse("Plan {0}: {1} items, {2} files, {3:0.00} GiB on disk. Nothing was deleted.");
+    private static readonly CompositeFormat invalidPlanIdFormat = CompositeFormat.Parse("'{0}' is not a plan id: a plan id is 32 lowercase hexadecimal characters.");
+    private static readonly CompositeFormat noPlanWithIdFormat = CompositeFormat.Parse("There is no plan with the id {0}. Make one with \"clean storage --plan\".");
+    private static readonly CompositeFormat plannedFormat = CompositeFormat.Parse("Plan {0}: {1} items, {2} files, {3:0.00} GiB on disk. Nothing was deleted. Apply it within 10 minutes with \"clean storage --apply\".");
+    private static readonly CompositeFormat appliedFormat = CompositeFormat.Parse("Applied plan {0}: {1} files, {2} folders and {3} links deleted, {4:0.00} GiB freed, {5} skipped.");
+    private static readonly CompositeFormat refusedFormat = CompositeFormat.Parse("Refused: {0}");
     #endregion
 
     #region Fields
     private readonly ICleanPlanner planner;
     private readonly ICleanPlanStore planStore;
+    private readonly ICleanExecutor executor;
+    private readonly TimeProvider timeProvider;
     private readonly IAgentConsole console;
     #endregion
 
@@ -49,7 +64,8 @@ public sealed class CleanCommand : IAgentCommand
     {
         get
         {
-            return "storage [--plan] [--build-root <folder>]...  List what a clean would delete (safe findings only), as JSON. Deletes nothing.";
+            return "storage [--plan] [--build-root <folder>]...  List what a clean would delete (safe findings only), as JSON. Deletes nothing.\n"
+                + "                          storage --apply [<plan id>]  Delete what the latest (or named) plan lists, if it is under 10 minutes old.";
         }
     }
 
@@ -62,10 +78,12 @@ public sealed class CleanCommand : IAgentCommand
     }
     #endregion
 
-    public CleanCommand(ICleanPlanner planner, ICleanPlanStore planStore, IAgentConsole console)
+    public CleanCommand(ICleanPlanner planner, ICleanPlanStore planStore, ICleanExecutor executor, TimeProvider timeProvider, IAgentConsole console)
     {
         this.planner = planner;
         this.planStore = planStore;
+        this.executor = executor;
+        this.timeProvider = timeProvider;
         this.console = console;
     }
 
@@ -78,11 +96,21 @@ public sealed class CleanCommand : IAgentCommand
             return AgentExitCode.UsageError;
         }
 
-        StorageScanRequest? request = ParseRequest(arguments.Skip(1).ToList());
+        CleanRequest? request = ParseRequest(arguments.Skip(1).ToList());
 
         if (request == null)
             return AgentExitCode.UsageError;
 
+        if (request.Apply)
+            return await ApplyAsync(request.PlanId, cancellationToken);
+
+        return await PlanAsync(new StorageScanRequest { BuildRoots = request.BuildRoots }, cancellationToken);
+    }
+    #endregion
+
+    #region Private Methods
+    private async Task<AgentExitCode> PlanAsync(StorageScanRequest request, CancellationToken cancellationToken)
+    {
         CleanPlan plan = await planner.CreatePlanAsync(request, cancellationToken);
         planStore.Save(plan);
 
@@ -90,27 +118,71 @@ public sealed class CleanCommand : IAgentCommand
         console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, plannedFormat, plan.Id, plan.Items.Count, plan.TotalFileCount, plan.TotalSizeOnDisk / BytesPerGibibyte));
         return AgentExitCode.Success;
     }
-    #endregion
 
-    #region Private Methods
-    private StorageScanRequest? ParseRequest(List<string> options)
+    private async Task<AgentExitCode> ApplyAsync(string? planId, CancellationToken cancellationToken)
+    {
+        CleanPlan? plan = planId != null ? planStore.Load(planId) : planStore.LoadLatest();
+        CleanRun run;
+
+        if (plan == null)
+        {
+            DateTimeOffset now = timeProvider.GetUtcNow();
+            string message = planId != null ? string.Format(CultureInfo.InvariantCulture, noPlanWithIdFormat, planId) : NoPlanMessage;
+            run = new CleanRun { Id = Guid.NewGuid().ToString("N"), Mode = CleanMode.Apply, Outcome = CleanOutcome.Refused, StartedAt = now, FinishedAt = now, PlanId = planId, Message = message };
+        }
+        else
+        {
+            run = await executor.ApplyAsync(plan, cancellationToken);
+        }
+
+        console.Output.WriteLine(AgentJson.Serialize(run, AgentJsonContext.Default.CleanRun));
+
+        if (run.Outcome == CleanOutcome.Refused)
+        {
+            console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, refusedFormat, run.Message));
+            return AgentExitCode.PlanRejected;
+        }
+
+        long files = run.Deleted.Sum(deletion => deletion.FileCount);
+        long folders = run.Deleted.Sum(deletion => deletion.FolderCount);
+        long links = run.Deleted.Sum(deletion => deletion.LinkCount);
+        console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, appliedFormat, run.PlanId, files, folders, links, run.BytesFreed / BytesPerGibibyte, run.Skipped.Count));
+        return AgentExitCode.Success;
+    }
+
+    private CleanRequest? ParseRequest(List<string> options)
     {
         List<string> buildRoots = [];
-        bool planSeen = false;
+        string? modeOption = null;
+        string? planId = null;
 
         for (int index = 0; index < options.Count; index++)
         {
             string option = options[index];
 
-            if (string.Equals(option, PlanOption, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(option, PlanOption, StringComparison.OrdinalIgnoreCase) || string.Equals(option, ApplyOption, StringComparison.OrdinalIgnoreCase))
             {
-                if (planSeen)
+                if (modeOption != null)
                 {
-                    console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, repeatedOptionFormat, option));
+                    console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, repeatedOptionFormat, option, modeOption));
                     return null;
                 }
 
-                planSeen = true;
+                modeOption = option;
+                bool isApply = string.Equals(option, ApplyOption, StringComparison.OrdinalIgnoreCase);
+
+                if (isApply && index + 1 < options.Count && !options[index + 1].StartsWith(OptionPrefix, StringComparison.Ordinal))
+                {
+                    index++;
+                    planId = options[index];
+
+                    if (!CleanPlanStore.IsValidId(planId))
+                    {
+                        console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, invalidPlanIdFormat, planId));
+                        return null;
+                    }
+                }
+
                 continue;
             }
 
@@ -130,7 +202,18 @@ public sealed class CleanCommand : IAgentCommand
             buildRoots.Add(options[index]);
         }
 
-        return new StorageScanRequest { BuildRoots = buildRoots };
+        bool apply = string.Equals(modeOption, ApplyOption, StringComparison.OrdinalIgnoreCase);
+
+        // An applied plan keeps the build roots it was made with.
+        if (apply && buildRoots.Count > 0)
+        {
+            console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, unknownOptionFormat, BuildRootOption));
+            return null;
+        }
+
+        return new CleanRequest(apply, planId, buildRoots);
     }
     #endregion
+
+    private sealed record CleanRequest(bool Apply, string? PlanId, IReadOnlyList<string> BuildRoots);
 }

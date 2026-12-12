@@ -37,8 +37,19 @@ internal static unsafe class NativeDirectoryReader
         if (handle.IsInvalid)
             return Marshal.GetLastWin32Error();
 
-        // The SafeFileHandle stays open until the using statement ends, so the raw handle
-        // is valid for every call below.
+        return ReadEntries(handle, entries, buffer);
+    }
+
+    /// <summary>
+    /// Reads every entry of a folder that is already open with FILE_LIST_DIRECTORY access,
+    /// so the listing comes from exactly the folder the handle refers to.
+    /// </summary>
+    public static int ReadEntries(SafeFileHandle handle, List<NativeDirectoryEntry> entries, byte[] buffer)
+    {
+        entries.Clear();
+
+        // The caller keeps the SafeFileHandle open for the duration of this call, so the
+        // raw handle is valid for every call below.
         HANDLE rawHandle = (HANDLE)handle.DangerousGetHandle();
         FILE_INFO_BY_HANDLE_CLASS informationClass = FILE_INFO_BY_HANDLE_CLASS.FileFullDirectoryRestartInfo;
 

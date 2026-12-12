@@ -75,6 +75,7 @@ public static class AgentHostBuilder
         services.AddSingleton<IAppDataFolder, LocalAppDataFolder>();
         services.AddSingleton<ICleanPlanStore, CleanPlanStore>();
         services.AddSingleton<ICleanPlanner, CleanPlanner>();
+        services.AddSingleton<ICleanExecutor, CleanExecutor>();
     }
     #endregion
 }
