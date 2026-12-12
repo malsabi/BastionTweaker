@@ -32,6 +32,21 @@
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
 
+  <!--
+    The unpackaged MRT Core build generates Bastion.pri (compiled XAML and .resw strings) but
+    does not publish it, and the app fails to start without it. The MSIX tooling has the same
+    step for packaged apps (AddProjectPriToResolvedFileToPublish); this mirrors it.
+  -->
+  <Target Name="BastionPublishProjectPri" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(ProjectPriFullPath)" Condition="Exists('$(ProjectPriFullPath)')">
+        <RelativePath>$(ProjectPriFileName)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+    <Error Condition="!Exists('$(ProjectPriFullPath)')" Text="Expected the resource index '$(ProjectPriFullPath)' to exist before publishing." />
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
