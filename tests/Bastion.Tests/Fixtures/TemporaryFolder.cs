@@ -11,6 +11,11 @@ namespace Bastion.Tests.Fixtures;
 /// </summary>
 public sealed class TemporaryFolder : IDisposable
 {
+    #region Constants
+    private const int DeleteAttempts = 10;
+    private const int DeleteRetryDelayMilliseconds = 100;
+    #endregion
+
     #region Fields
     private readonly List<string> deniedFolders = [];
     private readonly List<string> junctions = [];
@@ -94,6 +99,31 @@ public sealed class TemporaryFolder : IDisposable
     #endregion
 
     #region Private Methods
+    /// <summary>
+    /// Deletes the fixture, retrying for a moment: the search indexer or an antivirus
+    /// scanner briefly opening a just-created folder makes a recursive delete fail now
+    /// and then, which would leave an empty folder behind. A delete that still fails
+    /// after a second throws, so a leftover never goes unnoticed.
+    /// </summary>
+    private void DeleteRoot()
+    {
+        for (int attempt = 1; attempt <= DeleteAttempts && Directory.Exists(Root); attempt++)
+        {
+            try
+            {
+                Directory.Delete(Root, true);
+            }
+            catch (IOException) when (attempt < DeleteAttempts)
+            {
+                Thread.Sleep(DeleteRetryDelayMilliseconds);
+            }
+            catch (UnauthorizedAccessException) when (attempt < DeleteAttempts)
+            {
+                Thread.Sleep(DeleteRetryDelayMilliseconds);
+            }
+        }
+    }
+
     private static void ChangeListingRule(string path, bool deny)
     {
         DirectoryInfo folder = new DirectoryInfo(path);
@@ -130,9 +160,10 @@ public sealed class TemporaryFolder : IDisposable
             Directory.Delete(junction, false);
         }
 
+        DeleteRoot();
+
         try
         {
-            Directory.Delete(Root, true);
             string parent = Path.GetDirectoryName(Root)!;
 
             if (!Directory.EnumerateFileSystemEntries(parent).Any())
@@ -140,7 +171,7 @@ public sealed class TemporaryFolder : IDisposable
         }
         catch (IOException)
         {
-            // A file still open elsewhere, or another test's folder appeared meanwhile.
+            // Another test's folder appeared meanwhile; that test removes the parent.
         }
     }
     #endregion
