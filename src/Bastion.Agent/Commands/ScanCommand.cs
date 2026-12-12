@@ -89,7 +89,7 @@ public sealed class ScanCommand : IAgentCommand
         if (!elevationService.IsProcessElevated())
             console.ErrorOutput.WriteLine(NotElevatedNote);
 
-        Progress<StorageScanProgress> progress = new Progress<StorageScanProgress>(ReportProgress);
+        ProgressWriter progress = new ProgressWriter(console.ErrorOutput);
         StorageScanReport report = await scanner.ScanAsync(request, progress, cancellationToken);
 
         console.Output.WriteLine(Serialize(report));
@@ -123,11 +123,6 @@ public sealed class ScanCommand : IAgentCommand
 
         return new StorageScanRequest { BuildRoots = buildRoots };
     }
-
-    private void ReportProgress(StorageScanProgress progress)
-    {
-        console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, progressFormat, progress.CompletedCount, progress.TotalCount, progress.Category));
-    }
     #endregion
 
     #region Static Methods
@@ -147,4 +142,31 @@ public sealed class ScanCommand : IAgentCommand
         return Encoding.UTF8.GetString(stream.ToArray());
     }
     #endregion
+
+    /// <summary>
+    /// Writes each progress report as it happens, on the detector's own thread. Unlike
+    /// <see cref="Progress{T}"/>, which posts to the thread pool, every line is written
+    /// before the scan returns, so none can follow the JSON or reach a closed writer.
+    /// </summary>
+    private sealed class ProgressWriter : IProgress<StorageScanProgress>
+    {
+        #region Fields
+        private readonly TextWriter writer;
+        #endregion
+
+        public ProgressWriter(TextWriter writer)
+        {
+            this.writer = writer;
+        }
+
+        #region Public Methods
+        public void Report(StorageScanProgress value)
+        {
+            lock (writer)
+            {
+                writer.WriteLine(string.Format(CultureInfo.InvariantCulture, progressFormat, value.CompletedCount, value.TotalCount, value.Category));
+            }
+        }
+        #endregion
+    }
 }
