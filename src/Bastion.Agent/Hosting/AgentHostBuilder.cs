@@ -2,6 +2,7 @@ using Bastion.Agent.Commands;
 using Bastion.Agent.Interfaces;
 using Bastion.Core.Interfaces;
 using Bastion.Core.Services;
+using Bastion.Windows.Cleaning;
 using Bastion.Windows.Processes;
 using Bastion.Windows.Security;
 using Bastion.Windows.Storage;
@@ -36,6 +37,8 @@ public static class AgentHostBuilder
         builder.Services.AddSingleton<AgentApplication>();
         AddStorageScan(builder.Services);
         builder.Services.AddSingleton<IAgentCommand, ScanCommand>();
+        AddCleaning(builder.Services);
+        builder.Services.AddSingleton<IAgentCommand, CleanCommand>();
         return builder;
     }
 
@@ -64,6 +67,14 @@ public static class AgentHostBuilder
         services.AddSingleton<IStorageDetector, GameInstallDetector>();
         services.AddSingleton<IStorageDetector, ProtectedFolderDetector>();
         services.AddSingleton<StorageScanner>();
+    }
+
+    private static void AddCleaning(IServiceCollection services)
+    {
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IAppDataFolder, LocalAppDataFolder>();
+        services.AddSingleton<ICleanPlanStore, CleanPlanStore>();
+        services.AddSingleton<ICleanPlanner, CleanPlanner>();
     }
     #endregion
 }

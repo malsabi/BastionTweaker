@@ -1,0 +1,141 @@
+using Bastion.Agent.Enums;
+using Bastion.Agent.Hosting;
+using Bastion.Agent.Interfaces;
+using Bastion.Core.Interfaces;
+using Bastion.Core.Models;
+using Bastion.Tests.Doubles;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace Bastion.Tests.Fixtures;
+
+/// <summary>
+/// The machine fixture prepared for cleaning. Alice is the account running Bastion; Bob is
+/// another account whose temporary files must never be touched. Files that a clean may
+/// delete are three days old; fresh.tmp was written now. The clock stands still at the
+/// moment the fixture was made, and Bastion's data goes to a folder inside the fixture.
+/// </summary>
+public sealed class CleaningFixture : IDisposable
+{
+    #region Constants
+    public const string TempFolder = @"Users\alice\AppData\Local\Temp";
+    public const string BobTempFolder = @"Users\bob\AppData\Local\Temp";
+    public const string HttpCacheFolder = @"Users\alice\AppData\Local\NuGet\v3-cache";
+    public const string SourceFolder = @"Users\alice\source";
+    #endregion
+
+    #region Static Fields
+    public static readonly TimeSpan OldAge = TimeSpan.FromDays(3);
+    #endregion
+
+    #region Fields
+    private readonly MachineFixture machine = new MachineFixture();
+    #endregion
+
+    #region Properties
+    public MachineFixture Machine
+    {
+        get
+        {
+            return machine;
+        }
+    }
+
+    public TemporaryFolder Folder
+    {
+        get
+        {
+            return machine.Folder;
+        }
+    }
+
+    public StorageLocations Locations { get; }
+
+    public FixedTimeProvider Time { get; }
+
+    public FixedAppDataFolder AppData { get; }
+
+    public string AppDataRoot { get; }
+    #endregion
+
+    public CleaningFixture()
+    {
+        Time = new FixedTimeProvider(DateTimeOffset.UtcNow);
+        AppDataRoot = Folder.CreateFolder("BastionData");
+        AppData = new FixedAppDataFolder(AppDataRoot);
+
+        string bobProfile = Folder.CreateFolder(@"Users\bob");
+        Folder.CreateFile($@"{BobTempFolder}\old.tmp", 5_000);
+        Folder.CreateFile($@"{TempFolder}\work\old.log", 7_000);
+        Folder.CreateFile($@"{TempFolder}\work\nested\old.bin", 9_000);
+        Folder.CreateFile($@"{TempFolder}\fresh.tmp", 2_000);
+
+        foreach (string relativePath in new[] { $@"{TempFolder}\download.tmp", $@"{TempFolder}\work\old.log", $@"{TempFolder}\work\nested\old.bin", $@"{BobTempFolder}\old.tmp", @"Windows\Temp\setup.log", $@"{HttpCacheFolder}\feed\index.json" })
+        {
+            MakeOld(relativePath);
+        }
+
+        MakeFolderOld($@"{TempFolder}\work\nested");
+        MakeFolderOld($@"{TempFolder}\work");
+
+        Locations = machine.Locations with
+        {
+            CurrentUserProfilePath = machine.ProfilePath,
+            UserProfiles = [.. machine.Locations.UserProfiles, new UserProfileLocation { UserName = "bob", ProfilePath = bobProfile, LocalAppDataPath = Path.Join(bobProfile, @"AppData\Local") }]
+        };
+    }
+
+    #region Public Methods
+    /// <summary>
+    /// Gives the file a write and creation time three days before the fixture's clock.
+    /// </summary>
+    public void MakeOld(string relativePath)
+    {
+        DateTime old = Time.GetUtcNow().Subtract(OldAge).UtcDateTime;
+        File.SetCreationTimeUtc(Folder.PathOf(relativePath), old);
+        File.SetLastWriteTimeUtc(Folder.PathOf(relativePath), old);
+    }
+
+    public void MakeFolderOld(string relativePath)
+    {
+        DateTime old = Time.GetUtcNow().Subtract(OldAge).UtcDateTime;
+        Directory.SetCreationTimeUtc(Folder.PathOf(relativePath), old);
+        Directory.SetLastWriteTimeUtc(Folder.PathOf(relativePath), old);
+    }
+
+    /// <summary>
+    /// Runs the agent through its real host with this fixture's machine, clock and data folder.
+    /// </summary>
+    public async Task<AgentExitCode> RunAgentAsync(string[] arguments, IAgentConsole console)
+    {
+        HostApplicationBuilder builder = AgentHostBuilder.Create(arguments);
+        builder.Services.Replace(ServiceDescriptor.Singleton(console));
+        builder.Services.Replace(ServiceDescriptor.Singleton<IElevationService>(new FixedElevationService(false)));
+        builder.Services.Replace(ServiceDescriptor.Singleton<IElevatedRelauncher>(new RecordingRelauncher(null)));
+        builder.Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Time));
+        builder.Services.Replace(ServiceDescriptor.Singleton<IAppDataFolder>(AppData));
+        machine.ReplaceAgentServices(builder.Services, Locations);
+
+        using IHost host = builder.Build();
+        AgentApplication application = host.Services.GetRequiredService<AgentApplication>();
+        return await application.RunAsync(arguments, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Lists every file in the fixture without entering links, to show what a run deleted.
+    /// </summary>
+    public HashSet<string> ListFiles()
+    {
+        EnumerationOptions options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
+        return Directory.EnumerateFiles(Folder.Root, "*", options).Where(path => !path.StartsWith(AppDataRoot, StringComparison.OrdinalIgnoreCase)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+    #endregion
+
+    #region Interface Implementations
+    void IDisposable.Dispose()
+    {
+        ((IDisposable)machine).Dispose();
+    }
+    #endregion
+}

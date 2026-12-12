@@ -1,6 +1,8 @@
 using Bastion.Core.Interfaces;
 using Bastion.Core.Models;
 using Bastion.Tests.Doubles;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Bastion.Windows.Storage;
 using Bastion.Windows.Storage.Detectors;
 using Bastion.Windows.Storage.Sources;
@@ -104,6 +106,25 @@ public sealed class MachineFixture : IDisposable
             new GameInstallDetector(MachineFixture.CreateGameSources(), measurer, SmallGameThreshold),
             new ProtectedFolderDetector(measurer)
         ];
+    }
+
+    /// <summary>
+    /// Replaces every machine-specific service of the agent host with one that reads this
+    /// fixture through the given locations.
+    /// </summary>
+    public void ReplaceAgentServices(IServiceCollection services, StorageLocations locations)
+    {
+        services.Replace(ServiceDescriptor.Singleton<IStorageLocationsProvider>(new FixedLocationsProvider(locations)));
+        services.Replace(ServiceDescriptor.Singleton<INuGetLocator>(CreateNuGetLocator()));
+        services.Replace(ServiceDescriptor.Singleton<IProcessRunner>(new RecordedProcessRunner(0, DismSamples.AnalyzeComponentStore)));
+        services.Replace(ServiceDescriptor.Singleton<ISystemFileSettings>(CreateSystemFileSettings()));
+        services.Replace(ServiceDescriptor.Singleton<IVirtualMachineInventory>(CreateVirtualMachineInventory()));
+        services.RemoveAll<IInstalledGameSource>();
+
+        foreach (IInstalledGameSource source in CreateGameSources())
+        {
+            services.AddSingleton(source);
+        }
     }
 
     public FixedNuGetLocator CreateNuGetLocator()

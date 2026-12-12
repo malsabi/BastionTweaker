@@ -117,17 +117,7 @@ public sealed class ScanStorageWorkflowTests : IDisposable
         HostApplicationBuilder builder = AgentHostBuilder.Create(arguments);
         builder.Services.Replace(ServiceDescriptor.Singleton<Bastion.Agent.Interfaces.IAgentConsole>(console));
         builder.Services.Replace(ServiceDescriptor.Singleton<IElevationService>(new FixedElevationService(false)));
-        builder.Services.Replace(ServiceDescriptor.Singleton<IStorageLocationsProvider>(new FixedLocationsProvider(machine.Locations)));
-        builder.Services.Replace(ServiceDescriptor.Singleton<INuGetLocator>(machine.CreateNuGetLocator()));
-        builder.Services.Replace(ServiceDescriptor.Singleton<IProcessRunner>(new RecordedProcessRunner(0, DismSamples.AnalyzeComponentStore)));
-        builder.Services.Replace(ServiceDescriptor.Singleton<ISystemFileSettings>(machine.CreateSystemFileSettings()));
-        builder.Services.Replace(ServiceDescriptor.Singleton<IVirtualMachineInventory>(machine.CreateVirtualMachineInventory()));
-        builder.Services.RemoveAll<IInstalledGameSource>();
-
-        foreach (IInstalledGameSource source in MachineFixture.CreateGameSources())
-        {
-            builder.Services.AddSingleton(source);
-        }
+        machine.ReplaceAgentServices(builder.Services, machine.Locations);
 
         using IHost host = builder.Build();
         AgentApplication application = host.Services.GetRequiredService<AgentApplication>();

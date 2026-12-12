@@ -132,10 +132,14 @@ public sealed class TemporaryFolder : IDisposable
         try
         {
             Directory.Delete(Root, true);
+            string parent = Path.GetDirectoryName(Root)!;
+
+            if (!Directory.EnumerateFileSystemEntries(parent).Any())
+                Directory.Delete(parent);
         }
         catch (IOException)
         {
-            // A file still open elsewhere; the temporary directory is cleaned up later.
+            // A file still open elsewhere, or another test's folder appeared meanwhile.
         }
     }
     #endregion

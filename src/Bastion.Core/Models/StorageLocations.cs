@@ -35,6 +35,12 @@ public sealed record StorageLocations
     public required string ProgramData { get; init; }
 
     /// <summary>
+    /// The profile of the account running Bastion, or null when it is unknown. Cleaning
+    /// touches only this account's temporary files.
+    /// </summary>
+    public string? CurrentUserProfilePath { get; init; }
+
+    /// <summary>
     /// Every real user profile on the machine, not service profiles.
     /// </summary>
     public IReadOnlyList<UserProfileLocation> UserProfiles { get; init; } = [];
