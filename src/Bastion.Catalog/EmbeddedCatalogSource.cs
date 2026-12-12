@@ -25,7 +25,7 @@ public sealed class EmbeddedCatalogSource : ICatalogSource
 
         foreach (string resourceName in CatalogResources.GetDefinitionResourceNames())
         {
-            TweakCatalog document = await ReadDocumentAsync(resourceName, cancellationToken);
+            CatalogDocument document = await ReadDocumentAsync(resourceName, cancellationToken);
             tweaks.AddRange(document.Tweaks);
             items.AddRange(document.Items);
         }
@@ -42,14 +42,14 @@ public sealed class EmbeddedCatalogSource : ICatalogSource
     #endregion
 
     #region Private Methods
-    private static async Task<TweakCatalog> ReadDocumentAsync(string resourceName, CancellationToken cancellationToken)
+    private static async Task<CatalogDocument> ReadDocumentAsync(string resourceName, CancellationToken cancellationToken)
     {
         await using Stream stream = CatalogResources.OpenResource(resourceName);
-        TweakCatalog? document;
+        CatalogDocument? document;
 
         try
         {
-            document = await JsonSerializer.DeserializeAsync(stream, CatalogJsonContext.Default.TweakCatalog, cancellationToken);
+            document = await JsonSerializer.DeserializeAsync(stream, CatalogJsonContext.Default.CatalogDocument, cancellationToken);
         }
         catch (JsonException exception)
         {

@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Bastion.Core.Enums;
-using Bastion.Core.Models;
 
 namespace Bastion.Catalog.Serialization;
 
@@ -14,7 +13,7 @@ namespace Bastion.Catalog.Serialization;
     ReadCommentHandling = JsonCommentHandling.Disallow,
     RespectNullableAnnotations = true,
     Converters = [typeof(CamelCaseEnumConverter<TweakRisk>), typeof(CamelCaseEnumConverter<ItemKind>)])]
-[JsonSerializable(typeof(TweakCatalog))]
+[JsonSerializable(typeof(CatalogDocument))]
 internal sealed partial class CatalogJsonContext : JsonSerializerContext
 {
 }
