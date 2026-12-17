@@ -44,13 +44,13 @@ dotnet run --project src/Bastion.App -p:Platform=x64
 `scan storage` runs one detector per category and prints the findings as JSON on standard output, with progress on standard error. It only reads: nothing is deleted, moved or changed.
 
 ```powershell
-Bastion.Agent.exe scan storage [--build-root <folder>]...
+Bastion.Agent.exe scan storage [--build-root <folder>]... [--exclude <path>]...
 ```
 
 | Category | What is reported |
 |---|---|
 | `nuGetCache` | NuGet folders at the locations `dotnet nuget locals all --list` reports |
-| `buildOutput` | `bin` and `obj` folders beside a project file, under the build roots (default: each profile's `source` folder) |
+| `buildOutput` | `bin` and `obj` folders beside a project file, under the build roots (default: each profile's `source` folder); see [Build output](#build-output) for when one is safe |
 | `androidEmulator` | Emulator devices and system images, with last-used dates |
 | `developerKit` | .NET SDKs, .NET pack versions and Windows SDK versions older than the newest installed |
 | `temporaryFiles` | The temporary folder of every user profile and of Windows |
@@ -62,6 +62,31 @@ Bastion.Agent.exe scan storage [--build-root <folder>]...
 
 Each finding has a path, size on disk (allocated) and logical size, a safety level (`safe`, `review`, `protected`), an explanation key with English text in the app resources, and the action a later milestone may offer (`delete`, `move`, `compact`, `settingsChange`, `none`). Any finding that is, lies inside or contains a protected folder is forced to `protected` with no action. The folder walk never follows junctions or symbolic links and records folders it cannot read.
 
+### Build output
+
+A `bin` or `obj` folder is `safe` only when there is evidence that a build made it and that nothing in it belongs to the source tree:
+
+- **Restore evidence.** The `obj` folder holds `project.assets.json` or a `*.nuget.g.props` file at its top level. A `bin` folder qualifies only when such an `obj` folder sits beside it. Without this evidence the folder is `review` (`Storage_Build_OutputUnverified`).
+- **Not tracked by git.** Bastion asks git whether it tracks any file inside the folder; it never reads a repository's index itself. If git tracks a file there, the folder is `review` (`Storage_Build_OutputTracked`) and the finding names one tracked file. If git fails, the folder is `review` (`Storage_Build_OutputUnchecked`). If git is not installed or the folder is in no repository, restore evidence alone decides.
+
+A repository's own configuration can make git start other programs, so git is run with care. Its full path is found once, at start-up, on `PATH` only; relative `PATH` entries are ignored. Git runs with the Windows system folder as its working folder and the scanned folder passed with `-C`, never from inside a scanned folder. It runs with `-c core.fsmonitor=false -c core.hooksPath=`, English messages, no prompts and no optional locks. Its listing is read only up to the first tracked file. When Bastion runs elevated, git is not run at all: every build folder that passed the evidence check becomes `review` with `Storage_Build_OutputUnchecked`.
+
+`review` folders are reported but never planned or deleted. At deletion time the restore evidence is checked again; git is not asked again.
+
+### Exclusions
+
+An excluded path never appears in a scan's findings or in a plan, and the deleter refuses it as well. Paths are compared without regard to case, on whole path segments, after removing trailing separators: excluding `...\artifacts` covers `...\artifacts\bin` but not `...\artifacts2`.
+
+```powershell
+Bastion.Agent.exe scan storage --exclude <path> [--exclude <path>]...
+Bastion.Agent.exe clean storage --exclude <path>...
+Bastion.Agent.exe exclude add <path>        # kept in %LOCALAPPDATA%\Bastion\settings\exclusions.json
+Bastion.Agent.exe exclude remove <path>     # exit code 1 when the path is not listed
+Bastion.Agent.exe exclude list
+```
+
+A run excludes the union of its `--exclude` paths, the kept list, and the repository that contains the running agent, which is excluded automatically: git is asked for the top of its working tree with the same care as above, and when git cannot answer, the nearest folder above the agent with a `.git` entry is used. The scan drops findings that are or lie inside an excluded path. The plan also drops items that contain one, and records the exclusions it used. `clean storage --apply` excludes the plan's exclusions plus its own `--exclude` paths, the kept list and the automatic one, and the deleter checks each item both by the path the plan lists and by its final path, so a junction cannot lead into an excluded folder.
+
 The agent starts with the caller's rights (`asInvoker`). A command that declares it needs administrator rights relaunches the agent elevated, in its own window, and returns that run's exit code; other commands run as is. `scan storage` does not need elevation: run from a normal prompt, it reports the component store and other accounts' folders as issues; run from an elevated prompt, it includes them.
 
 ## Storage clean
@@ -69,8 +94,8 @@ The agent starts with the caller's rights (`asInvoker`). A command that declares
 Cleaning touches only three kinds of safe finding: `bin` and `obj` folders beside a project file under the build roots, entries of the NuGet HTTP cache, and entries of the temporary folder of the account running Bastion. Anything marked `review` or `protected`, other accounts' temporary folders and `Windows\Temp` are never touched.
 
 ```powershell
-Bastion.Agent.exe clean storage [--plan] [--build-root <folder>]...   # the default: plan only
-Bastion.Agent.exe clean storage --apply [<plan id>]                   # apply the latest or named plan
+Bastion.Agent.exe clean storage [--plan] [--build-root <folder>]... [--exclude <path>]...   # the default: plan only
+Bastion.Agent.exe clean storage --apply [<plan id>] [--exclude <path>]...                   # apply the latest or named plan
 Bastion.Agent.exe journal list                                        # past runs, newest first
 ```
 
@@ -82,7 +107,8 @@ Bastion.Agent.exe journal list                                        # past run
 - Each item must sit directly in a root a clean may touch, worked out again on this machine, and that root must still resolve where it did when the plan was made. An edited plan cannot reach further than a fresh one.
 - Every file, folder and link is opened by handle without following reparse points. Its final path must lie inside the allowed root, and it is deleted through that same handle.
 - Junctions and symbolic links are removed as links; they are never entered and their targets are never touched.
-- A `bin` or `obj` folder is deleted only while a project file still sits beside it.
+- A `bin` or `obj` folder is deleted only while a project file still sits beside it and its restore evidence is still there.
+- Excluded paths are skipped, whether the plan lists them or a link leads into them.
 - Temporary files and links created or written in the last 24 hours stay.
 - Nothing inside `Windows\Installer`, `ProgramData\Package Cache` or the component store is deleted, whatever the plan says.
 - Files in use, access denied or already gone are skipped, recorded with the reason, and the rest continues.
