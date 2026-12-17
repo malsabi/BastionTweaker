@@ -48,7 +48,7 @@ public sealed unsafe class HandleDeleter
     /// Creates a deleter that refuses everything inside the protected folders, both as
     /// named and as Windows resolves them.
     /// </summary>
-    public HandleDeleter(IEnumerable<ProtectedFolder> protectedFolders)
+    public HandleDeleter(IEnumerable<ProtectedFolder> protectedFolders, ExclusionList exclusions)
     {
         foreach (ProtectedFolder folder in protectedFolders)
         {

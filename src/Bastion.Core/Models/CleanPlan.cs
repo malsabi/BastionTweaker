@@ -19,6 +19,11 @@ public sealed class CleanPlan
     /// </summary>
     public IReadOnlyList<string> BuildRoots { get; init; } = [];
 
+    /// <summary>
+    /// The paths the plan left out. Applying the plan keeps them out too.
+    /// </summary>
+    public IReadOnlyList<string> Exclusions { get; init; } = [];
+
     public IReadOnlyList<CleanPlanItem> Items { get; init; } = [];
 
     public long TotalSizeOnDisk { get; init; }

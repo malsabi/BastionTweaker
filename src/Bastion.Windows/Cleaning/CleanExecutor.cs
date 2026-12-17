@@ -53,7 +53,7 @@ public sealed class CleanExecutor : ICleanExecutor
         }
 
         AllowedRoots roots = await GetAllowedRootsAsync(plan, cancellationToken);
-        HandleDeleter deleter = new HandleDeleter(roots.ProtectedFolders);
+        HandleDeleter deleter = new HandleDeleter(roots.ProtectedFolders, new ExclusionList([]));
         List<CleanDeletion> deleted = [];
         List<CleanSkip> skipped = [];
 

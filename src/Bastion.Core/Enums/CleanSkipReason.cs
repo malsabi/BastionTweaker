@@ -25,6 +25,12 @@ public enum CleanSkipReason
     Protected,
 
     /// <summary>
+    /// The entry is, or is inside, an excluded path: given with --exclude, kept in the
+    /// exclusion list, or the repository the agent runs from.
+    /// </summary>
+    Excluded,
+
+    /// <summary>
     /// The item no longer exists.
     /// </summary>
     Missing,

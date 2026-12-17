@@ -29,7 +29,7 @@ public sealed class ProtectedFolderDeletionTests : IDisposable
     [Fact]
     public void TheDeleterSkipsProtectedFoldersEvenInsideWhatItIsAskedToDelete()
     {
-        HandleDeleter deleter = new HandleDeleter(new ProtectedStoragePolicy(fixture.Locations).Folders);
+        HandleDeleter deleter = new HandleDeleter(new ProtectedStoragePolicy(fixture.Locations).Folders, new ExclusionList([]));
         List<CleanSkip> skipped = [];
         DeleteTarget target = new DeleteTarget { Path = fixture.Folder.PathOf("Windows"), ResolvedRoot = FinalPath.Resolve(fixture.Folder.Root) };
 
@@ -51,7 +51,7 @@ public sealed class ProtectedFolderDeletionTests : IDisposable
     [InlineData(@"ProgramData\Package Cache")]
     public void TheDeleterNeverDeletesAProtectedEntryHandedToItDirectly(string relativePath)
     {
-        HandleDeleter deleter = new HandleDeleter(new ProtectedStoragePolicy(fixture.Locations).Folders);
+        HandleDeleter deleter = new HandleDeleter(new ProtectedStoragePolicy(fixture.Locations).Folders, new ExclusionList([]));
         List<CleanSkip> skipped = [];
         string path = fixture.Folder.PathOf(relativePath);
         DeleteTarget target = new DeleteTarget { Path = path, ResolvedRoot = FinalPath.Resolve(fixture.Folder.Root) };
