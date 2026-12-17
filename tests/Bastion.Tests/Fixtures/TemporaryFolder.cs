@@ -107,6 +107,18 @@ public sealed class TemporaryFolder : IDisposable
     /// </summary>
     private void DeleteRoot()
     {
+        // Git keeps its objects read-only, which a recursive delete refuses. Links are not
+        // entered, so nothing outside the fixture changes.
+        EnumerationOptions options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
+
+        foreach (string file in Directory.Exists(Root) ? Directory.EnumerateFiles(Root, "*", options) : [])
+        {
+            FileAttributes attributes = File.GetAttributes(file);
+
+            if ((attributes & FileAttributes.ReadOnly) != 0)
+                File.SetAttributes(file, attributes & ~FileAttributes.ReadOnly);
+        }
+
         for (int attempt = 1; attempt <= DeleteAttempts && Directory.Exists(Root); attempt++)
         {
             try

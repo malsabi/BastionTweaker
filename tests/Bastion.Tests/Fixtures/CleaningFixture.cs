@@ -4,6 +4,8 @@ using Bastion.Agent.Interfaces;
 using Bastion.Core.Interfaces;
 using Bastion.Core.Models;
 using Bastion.Tests.Doubles;
+using Bastion.Windows.Processes;
+using Bastion.Windows.Storage.Sources;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -62,6 +64,12 @@ public sealed class CleaningFixture : IDisposable
     /// Where the .NET tooling says the NuGet folders are. Tests may point it elsewhere.
     /// </summary>
     public FixedNuGetLocator NuGetLocator { get; set; }
+
+    /// <summary>
+    /// How the agent asks git about folders. By default the real git on PATH, run
+    /// unelevated; tests may replace it.
+    /// </summary>
+    public IGitRepository GitRepository { get; set; }
     #endregion
 
     public CleaningFixture()
@@ -70,6 +78,7 @@ public sealed class CleaningFixture : IDisposable
         AppDataRoot = Folder.CreateFolder("BastionData");
         AppData = new FixedAppDataFolder(AppDataRoot);
         NuGetLocator = machine.CreateNuGetLocator();
+        GitRepository = CreateGitRepository(new ProcessRunner(), false);
 
         string bobProfile = Folder.CreateFolder(@"Users\bob");
         Folder.CreateFile($@"{BobTempFolder}\old.tmp", 5_000);
@@ -123,6 +132,7 @@ public sealed class CleaningFixture : IDisposable
         builder.Services.Replace(ServiceDescriptor.Singleton<IAppDataFolder>(AppData));
         machine.ReplaceAgentServices(builder.Services, Locations);
         builder.Services.Replace(ServiceDescriptor.Singleton<INuGetLocator>(NuGetLocator));
+        builder.Services.Replace(ServiceDescriptor.Singleton(GitRepository));
 
         using IHost host = builder.Build();
         AgentApplication application = host.Services.GetRequiredService<AgentApplication>();
@@ -143,6 +153,16 @@ public sealed class CleaningFixture : IDisposable
     void IDisposable.Dispose()
     {
         ((IDisposable)machine).Dispose();
+    }
+    #endregion
+
+    #region Static Methods
+    /// <summary>
+    /// The real git repository service over the given runner, with the git found on PATH.
+    /// </summary>
+    public static GitCommandRepository CreateGitRepository(IProcessRunner runner, bool isElevated)
+    {
+        return new GitCommandRepository(runner, new FixedElevationService(isElevated), GitExecutableLocator.Find(Environment.GetEnvironmentVariable("PATH")));
     }
     #endregion
 }

@@ -14,4 +14,12 @@ public interface IProcessRunner
     /// Cancelling or exceeding the timeout stops the process and throws.
     /// </summary>
     public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Like <see cref="RunAsync"/>, but reads the output only up to the first separator.
+    /// When it appears, the process is stopped and the result holds the text before it,
+    /// with <see cref="ProcessResult.StoppedEarly"/> set. Otherwise the process runs to
+    /// the end and the result is complete.
+    /// </summary>
+    public Task<ProcessResult> RunUntilFirstRecordAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, char separator, TimeSpan timeout, CancellationToken cancellationToken);
 }

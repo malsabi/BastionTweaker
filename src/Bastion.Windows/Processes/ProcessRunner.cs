@@ -60,5 +60,10 @@ public sealed class ProcessRunner : IProcessRunner
             ErrorOutput = await errorTask
         };
     }
+
+    public Task<ProcessResult> RunUntilFirstRecordAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, char separator, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        throw new NotImplementedException();
+    }
     #endregion
 }

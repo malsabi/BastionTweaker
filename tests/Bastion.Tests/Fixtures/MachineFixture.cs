@@ -116,7 +116,7 @@ public sealed class MachineFixture : IDisposable
     {
         services.Replace(ServiceDescriptor.Singleton<IStorageLocationsProvider>(new FixedLocationsProvider(locations)));
         services.Replace(ServiceDescriptor.Singleton<INuGetLocator>(CreateNuGetLocator()));
-        services.Replace(ServiceDescriptor.Singleton<IProcessRunner>(new RecordedProcessRunner(0, DismSamples.AnalyzeComponentStore)));
+        services.Replace(ServiceDescriptor.Singleton<IComponentStoreAnalyzer>(new DismComponentStoreAnalyzer(new RecordedProcessRunner(0, DismSamples.AnalyzeComponentStore))));
         services.Replace(ServiceDescriptor.Singleton<ISystemFileSettings>(CreateSystemFileSettings()));
         services.Replace(ServiceDescriptor.Singleton<IVirtualMachineInventory>(CreateVirtualMachineInventory()));
         services.RemoveAll<IInstalledGameSource>();
