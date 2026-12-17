@@ -16,6 +16,8 @@ namespace Bastion.Windows.Storage.Sources;
 /// with English messages, no prompts and no optional locks. When Bastion runs elevated,
 /// git is not run at all and the answer is <see cref="GitTracking.Failed"/>.
 ///
+/// The same care applies when git is asked for the top folder of a repository.
+///
 /// Only one tracked file is needed, so git's listing is read up to its first entry and
 /// git is stopped there.
 /// </summary>
@@ -95,6 +97,42 @@ public sealed class GitCommandRepository : IGitRepository
             return new GitTrackingResult { State = GitTracking.NotInRepository };
 
         return new GitTrackingResult { State = GitTracking.Failed, Detail = FirstLine(result.ErrorOutput) ?? $"git exited with code {result.ExitCode}." };
+    }
+
+    public async Task<string?> FindRepositoryRootAsync(string folder, CancellationToken cancellationToken)
+    {
+        if (gitPath == null)
+            return null;
+
+        if (elevationService.IsProcessElevated())
+            return null;
+
+        string[] arguments = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=", "-C", folder, "rev-parse", "--show-toplevel"];
+        ProcessResult result;
+
+        try
+        {
+            result = await processRunner.RunAsync(gitPath, arguments, gitEnvironment, Environment.SystemDirectory, timeout, cancellationToken);
+        }
+        catch (Win32Exception)
+        {
+            return null;
+        }
+        catch (TimeoutException)
+        {
+            return null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+
+        string? root = FirstLine(result.Output);
+
+        if (result.ExitCode != 0 || root == null || !Path.IsPathFullyQualified(root))
+            return null;
+
+        return Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
     }
     #endregion
 

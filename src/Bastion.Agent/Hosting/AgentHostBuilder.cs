@@ -85,6 +85,9 @@ public static class AgentHostBuilder
         services.AddSingleton<ICleanJournal, CleanJournal>();
         services.AddSingleton<IExclusionStore, ExclusionStore>();
         services.AddSingleton<ExclusionResolver>();
+
+        // The repository the agent runs from is never planned or deleted.
+        services.AddSingleton<IAutomaticExclusionSource>(provider => new RunningRepositoryExclusion(provider.GetRequiredService<IGitRepository>(), AppContext.BaseDirectory));
     }
     #endregion
 }
