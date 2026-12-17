@@ -70,6 +70,12 @@ public sealed class CleaningFixture : IDisposable
     /// unelevated; tests may replace it.
     /// </summary>
     public IGitRepository GitRepository { get; set; }
+
+    /// <summary>
+    /// Paths excluded without asking. None by default, so the repository the tests run
+    /// from plays no part; tests may point it at a repository in the fixture.
+    /// </summary>
+    public IAutomaticExclusionSource AutomaticExclusions { get; set; } = new FixedAutomaticExclusions([]);
     #endregion
 
     public CleaningFixture()
@@ -133,6 +139,7 @@ public sealed class CleaningFixture : IDisposable
         machine.ReplaceAgentServices(builder.Services, Locations);
         builder.Services.Replace(ServiceDescriptor.Singleton<INuGetLocator>(NuGetLocator));
         builder.Services.Replace(ServiceDescriptor.Singleton(GitRepository));
+        builder.Services.Replace(ServiceDescriptor.Singleton(AutomaticExclusions));
 
         using IHost host = builder.Build();
         AgentApplication application = host.Services.GetRequiredService<AgentApplication>();
