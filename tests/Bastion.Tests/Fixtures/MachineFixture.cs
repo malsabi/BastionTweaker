@@ -1,6 +1,7 @@
 using Bastion.Core.Interfaces;
 using Bastion.Core.Models;
 using Bastion.Tests.Doubles;
+using Bastion.Windows.Processes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Bastion.Windows.Storage;
@@ -96,7 +97,7 @@ public sealed class MachineFixture : IDisposable
         return
         [
             new NuGetCacheDetector(CreateNuGetLocator(), measurer),
-            new BuildOutputDetector(diskMap, measurer),
+            new BuildOutputDetector(diskMap, measurer, CreateGitRepository(new ProcessRunner(), false)),
             new AndroidEmulatorDetector(measurer),
             new DeveloperKitDetector(measurer),
             new TemporaryFilesDetector(measurer),
@@ -230,6 +231,14 @@ public sealed class MachineFixture : IDisposable
     #endregion
 
     #region Static Methods
+    /// <summary>
+    /// The real git repository service over the given runner, with the git found on PATH.
+    /// </summary>
+    public static GitCommandRepository CreateGitRepository(IProcessRunner runner, bool isElevated)
+    {
+        return new GitCommandRepository(runner, new FixedElevationService(isElevated), GitExecutableLocator.Find(Environment.GetEnvironmentVariable("PATH")));
+    }
+
     public static List<IInstalledGameSource> CreateGameSources()
     {
         return [new SteamGameSource(), new EpicGameSource(), new XboxGameSource()];

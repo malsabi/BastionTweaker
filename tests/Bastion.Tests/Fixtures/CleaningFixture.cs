@@ -162,7 +162,7 @@ public sealed class CleaningFixture : IDisposable
     /// </summary>
     public static GitCommandRepository CreateGitRepository(IProcessRunner runner, bool isElevated)
     {
-        return new GitCommandRepository(runner, new FixedElevationService(isElevated), GitExecutableLocator.Find(Environment.GetEnvironmentVariable("PATH")));
+        return MachineFixture.CreateGitRepository(runner, isElevated);
     }
     #endregion
 }

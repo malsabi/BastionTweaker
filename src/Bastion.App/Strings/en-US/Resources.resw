@@ -94,6 +94,14 @@
     <value>A bin or obj folder beside a project file, but nothing shows that a build made it: there is no project.assets.json or NuGet props file in the obj folder. It may hold files of your own, so check it before removing it.</value>
     <comment>Explanation for a bin or obj folder without restore evidence; reported for review.</comment>
   </data>
+  <data name="Storage_Build_OutputTracked" xml:space="preserve">
+    <value>A bin or obj folder that git tracks files in. Tracked files are part of the source, not build output, so check the folder before removing anything.</value>
+    <comment>Explanation for a bin or obj folder containing a file tracked by git; reported for review.</comment>
+  </data>
+  <data name="Storage_Build_OutputUnchecked" xml:space="preserve">
+    <value>A bin or obj folder that looks like build output, but git could not say whether it tracks files in it (or Bastion runs elevated and does not run git). Check the folder before removing it.</value>
+    <comment>Explanation for a bin or obj folder whose git status is unknown; reported for review.</comment>
+  </data>
   <data name="Storage_Android_Device" xml:space="preserve">
     <value>An Android emulator device with its disk images and snapshots. Removing it deletes the device and everything installed on it.</value>
     <comment>Explanation for an Android emulator device.</comment>

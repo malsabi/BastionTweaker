@@ -48,6 +48,10 @@ public static class AgentHostBuilder
         services.AddSingleton<IDiskMap, DiskMap>();
         services.AddSingleton<FolderMeasurer>();
         services.AddSingleton<IProcessRunner, ProcessRunner>();
+
+        // Git is looked up once, at start-up, on PATH only.
+        string? gitPath = GitExecutableLocator.Find(Environment.GetEnvironmentVariable("PATH"));
+        services.AddSingleton<IGitRepository>(provider => new GitCommandRepository(provider.GetRequiredService<IProcessRunner>(), provider.GetRequiredService<IElevationService>(), gitPath));
         services.AddSingleton<IStorageLocationsProvider, WindowsStorageLocationsProvider>();
         services.AddSingleton<INuGetLocator, NuGetLocalsLocator>();
         services.AddSingleton<IComponentStoreAnalyzer, DismComponentStoreAnalyzer>();

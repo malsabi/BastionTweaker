@@ -12,12 +12,18 @@ namespace Bastion.Windows.Storage.Detectors;
 /// a bin or obj folder that is a link is never reported.
 ///
 /// A folder is safe only with evidence that a build made it (see
-/// <see cref="BuildOutputEvidence"/>); without it, it is reported for review.
+/// <see cref="BuildOutputEvidence"/>) and when git tracks no file in it. Without evidence,
+/// with a tracked file, or when git cannot answer, it is reported for review. Outside a
+/// repository, or without git, the evidence alone decides. Git is asked about a few
+/// folders at a time.
 /// </summary>
 public sealed class BuildOutputDetector : IStorageDetector
 {
     #region Constants
     private const string ProjectFact = "project";
+    private const string TrackedFileFact = "trackedFile";
+    private const string GitDetailFact = "gitDetail";
+    private const int GitParallelism = 8;
     #endregion
 
     #region Static Fields
@@ -29,6 +35,7 @@ public sealed class BuildOutputDetector : IStorageDetector
     #region Fields
     private readonly IDiskMap diskMap;
     private readonly FolderMeasurer measurer;
+    private readonly IGitRepository gitRepository;
     #endregion
 
     #region Properties
@@ -41,10 +48,11 @@ public sealed class BuildOutputDetector : IStorageDetector
     }
     #endregion
 
-    public BuildOutputDetector(IDiskMap diskMap, FolderMeasurer measurer)
+    public BuildOutputDetector(IDiskMap diskMap, FolderMeasurer measurer, IGitRepository gitRepository)
     {
         this.diskMap = diskMap;
         this.measurer = measurer;
+        this.gitRepository = gitRepository;
     }
 
     #region Public Methods
@@ -66,7 +74,7 @@ public sealed class BuildOutputDetector : IStorageDetector
             }
         }
 
-        List<StorageFinding> findings = [];
+        List<Candidate> candidates = [];
 
         foreach (KeyValuePair<string, string> projectFolder in projectFolders.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
         {
@@ -75,31 +83,55 @@ public sealed class BuildOutputDetector : IStorageDetector
                 FolderMeasurement measurement = await measurer.MeasureAsync(Path.Join(projectFolder.Key, outputFolderName), cancellationToken);
 
                 if (measurement.Node != null)
-                    findings.Add(CreateFinding(measurement, measurement.Node, projectFolder.Value));
+                    candidates.Add(new Candidate(measurement, measurement.Node, projectFolder.Value));
             }
         }
+
+        StorageFinding[] findings = new StorageFinding[candidates.Count];
+        ParallelOptions parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = GitParallelism, CancellationToken = cancellationToken };
+
+        await Parallel.ForEachAsync(Enumerable.Range(0, candidates.Count), parallelOptions, async (index, token) =>
+        {
+            findings[index] = await CreateFindingAsync(candidates[index], token);
+        });
 
         return new StorageDetectorResult { Findings = findings };
     }
     #endregion
 
     #region Private Methods
-    private StorageFinding CreateFinding(FolderMeasurement measurement, DiskMapNode node, string projectFileName)
+    private async Task<StorageFinding> CreateFindingAsync(Candidate candidate, CancellationToken cancellationToken)
     {
-        bool isVerified = BuildOutputEvidence.IsVerified(measurement.Path);
+        StorageFacts facts = new StorageFacts().Add(ProjectFact, candidate.ProjectFileName);
 
+        if (!BuildOutputEvidence.IsVerified(candidate.Measurement.Path))
+            return CreateFinding(candidate, StorageSafety.Review, StorageExplanationKeys.BuildOutputUnverified, facts);
+
+        GitTrackingResult tracking = await gitRepository.GetTrackingAsync(candidate.Measurement.Path, cancellationToken);
+
+        if (tracking.State == GitTracking.Tracked)
+            return CreateFinding(candidate, StorageSafety.Review, StorageExplanationKeys.BuildOutputTracked, facts.Add(TrackedFileFact, tracking.TrackedFile));
+
+        if (tracking.State == GitTracking.Failed)
+            return CreateFinding(candidate, StorageSafety.Review, StorageExplanationKeys.BuildOutputUnchecked, facts.Add(GitDetailFact, tracking.Detail));
+
+        return CreateFinding(candidate, StorageSafety.Safe, StorageExplanationKeys.BuildOutput, facts);
+    }
+
+    private StorageFinding CreateFinding(Candidate candidate, StorageSafety safety, string explanationKey, StorageFacts facts)
+    {
         return new StorageFinding
         {
             Category = Category,
-            Path = measurement.Path,
-            SizeOnDisk = node.AllocatedSize,
-            LogicalSize = node.LogicalSize,
-            Safety = isVerified ? StorageSafety.Safe : StorageSafety.Review,
-            ExplanationKey = isVerified ? StorageExplanationKeys.BuildOutput : StorageExplanationKeys.BuildOutputUnverified,
+            Path = candidate.Measurement.Path,
+            SizeOnDisk = candidate.Node.AllocatedSize,
+            LogicalSize = candidate.Node.LogicalSize,
+            Safety = safety,
+            ExplanationKey = explanationKey,
             Action = StorageAction.Delete,
-            LastUsed = node.LastWriteTime,
-            UnreadableFolderCount = measurement.UnreadableFolderCount,
-            Facts = new StorageFacts().Add(ProjectFact, projectFileName).Build()
+            LastUsed = candidate.Node.LastWriteTime,
+            UnreadableFolderCount = candidate.Measurement.UnreadableFolderCount,
+            Facts = facts.Build()
         };
     }
     #endregion
@@ -110,4 +142,6 @@ public sealed class BuildOutputDetector : IStorageDetector
         return projectExtensions.Any(extension => fileName.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
     }
     #endregion
+
+    private readonly record struct Candidate(FolderMeasurement Measurement, DiskMapNode Node, string ProjectFileName);
 }
