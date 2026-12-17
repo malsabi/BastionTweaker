@@ -167,9 +167,15 @@ public sealed unsafe class HandleDeleter
 
     private bool DeleteFolder(DeleteRun run, SafeFileHandle handle, string path, EntryInformation information, bool isItem)
     {
-        if (isItem && run.Target.RequiresProjectFile && !HasProjectFileBeside(information.FinalPath))
+        if (isItem && run.Target.IsBuildOutput && !HasProjectFileBeside(information.FinalPath))
         {
             run.Skip(path, CleanSkipReason.NoProjectFile, null);
+            return false;
+        }
+
+        if (isItem && run.Target.IsBuildOutput && !BuildOutputEvidence.IsVerified(information.FinalPath))
+        {
+            run.Skip(path, CleanSkipReason.NoBuildEvidence, "No project.assets.json or *.nuget.g.props file in the obj folder.");
             return false;
         }
 

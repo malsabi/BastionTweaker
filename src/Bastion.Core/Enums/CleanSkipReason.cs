@@ -50,6 +50,12 @@ public enum CleanSkipReason
     NoProjectFile,
 
     /// <summary>
+    /// A bin or obj folder no longer proven to be build output: its obj folder, or the obj
+    /// folder beside it, holds no project.assets.json or *.nuget.g.props file.
+    /// </summary>
+    NoBuildEvidence,
+
+    /// <summary>
     /// A reparse point that is not a link, such as a cloud placeholder; it is not deleted.
     /// </summary>
     SpecialFile,

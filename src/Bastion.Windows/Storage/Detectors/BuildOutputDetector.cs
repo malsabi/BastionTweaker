@@ -10,6 +10,9 @@ namespace Bastion.Windows.Storage.Detectors;
 /// Searches the build roots for project files and reports the bin and obj folders that
 /// sit beside them. The search does not enter bin, obj, .git, .vs or node_modules, and
 /// a bin or obj folder that is a link is never reported.
+///
+/// A folder is safe only with evidence that a build made it (see
+/// <see cref="BuildOutputEvidence"/>); without it, it is reported for review.
 /// </summary>
 public sealed class BuildOutputDetector : IStorageDetector
 {
@@ -83,14 +86,16 @@ public sealed class BuildOutputDetector : IStorageDetector
     #region Private Methods
     private StorageFinding CreateFinding(FolderMeasurement measurement, DiskMapNode node, string projectFileName)
     {
+        bool isVerified = BuildOutputEvidence.IsVerified(measurement.Path);
+
         return new StorageFinding
         {
             Category = Category,
             Path = measurement.Path,
             SizeOnDisk = node.AllocatedSize,
             LogicalSize = node.LogicalSize,
-            Safety = StorageSafety.Safe,
-            ExplanationKey = StorageExplanationKeys.BuildOutput,
+            Safety = isVerified ? StorageSafety.Safe : StorageSafety.Review,
+            ExplanationKey = isVerified ? StorageExplanationKeys.BuildOutput : StorageExplanationKeys.BuildOutputUnverified,
             Action = StorageAction.Delete,
             LastUsed = node.LastWriteTime,
             UnreadableFolderCount = measurement.UnreadableFolderCount,

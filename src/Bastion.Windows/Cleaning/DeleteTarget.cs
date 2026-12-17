@@ -25,8 +25,9 @@ public sealed class DeleteTarget
     public DateTimeOffset? AgeReference { get; init; }
 
     /// <summary>
-    /// When true, the item is deleted only while a project file sits beside it.
+    /// When true, the item is a bin or obj folder: it is deleted only while a project file
+    /// sits beside it and it is still proven build output.
     /// </summary>
-    public bool RequiresProjectFile { get; init; }
+    public bool IsBuildOutput { get; init; }
     #endregion
 }

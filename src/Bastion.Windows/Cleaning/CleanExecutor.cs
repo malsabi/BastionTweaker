@@ -57,7 +57,7 @@ public sealed class CleanExecutor : ICleanExecutor
         List<CleanDeletion> deleted = [];
         List<CleanSkip> skipped = [];
 
-        foreach (CleanPlanItem item in plan.Items)
+        foreach (CleanPlanItem item in InDeletionOrder(plan.Items))
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -88,7 +88,7 @@ public sealed class CleanExecutor : ICleanExecutor
                 Path = item.Path,
                 ResolvedRoot = resolvedRoot,
                 AgeReference = item.Kind == CleanItemKind.TemporaryEntry ? startedAt : null,
-                RequiresProjectFile = item.Kind == CleanItemKind.BuildOutputFolder
+                IsBuildOutput = item.Kind == CleanItemKind.BuildOutputFolder
             };
 
             CleanDeletion deletion = deleter.Delete(target, item.Kind, skipped);
@@ -150,6 +150,15 @@ public sealed class CleanExecutor : ICleanExecutor
             default:
                 return "Unknown item kind.";
         }
+    }
+
+    /// <summary>
+    /// Puts obj folders after every other item, so a bin folder is judged while the obj
+    /// folder that proves it is still there, whatever order the plan file lists them in.
+    /// </summary>
+    private static IEnumerable<CleanPlanItem> InDeletionOrder(IReadOnlyList<CleanPlanItem> items)
+    {
+        return items.OrderBy(item => item.Kind == CleanItemKind.BuildOutputFolder && string.Equals(Path.GetFileName(Path.TrimEndingDirectorySeparator(item.Path)), "obj", StringComparison.OrdinalIgnoreCase));
     }
 
     private static CleanRun CreateRun(CleanPlan plan, CleanOutcome outcome, DateTimeOffset startedAt, DateTimeOffset finishedAt, List<CleanDeletion> deleted, List<CleanSkip> skipped, string? message)

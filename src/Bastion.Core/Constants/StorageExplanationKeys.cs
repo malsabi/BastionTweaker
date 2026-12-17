@@ -14,6 +14,7 @@ public static class StorageExplanationKeys
     public const string NuGetPluginsCache = "Storage_NuGet_PluginsCache";
     public const string NuGetOther = "Storage_NuGet_Other";
     public const string BuildOutput = "Storage_Build_Output";
+    public const string BuildOutputUnverified = "Storage_Build_OutputUnverified";
     public const string AndroidDevice = "Storage_Android_Device";
     public const string AndroidSystemImage = "Storage_Android_SystemImage";
     public const string DotNetSdk = "Storage_Kit_DotNetSdk";
