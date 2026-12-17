@@ -10,7 +10,8 @@ public interface ICleanExecutor
 {
     /// <summary>
     /// Deletes what the plan lists and returns the record of the run. A plan older than
-    /// ten minutes is refused without deleting anything.
+    /// ten minutes is refused without deleting anything. Nothing inside the plan's
+    /// exclusions, the given ones or the kept exclusion list is deleted.
     /// </summary>
-    public Task<CleanRun> ApplyAsync(CleanPlan plan, CancellationToken cancellationToken);
+    public Task<CleanRun> ApplyAsync(CleanPlan plan, IReadOnlyList<string> exclusions, CancellationToken cancellationToken);
 }

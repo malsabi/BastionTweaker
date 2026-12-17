@@ -12,7 +12,8 @@ namespace Bastion.Core.Services;
 /// one report. The scan only reads.
 ///
 /// Flow: resolve locations, run the detectors side by side, pass every finding through
-/// the protected-folder policy, drop duplicates, then total per category. A detector
+/// the protected-folder policy, drop duplicates and findings inside excluded paths, then
+/// total per category. A detector
 /// that throws becomes an issue in the report instead of failing the scan.
 /// </summary>
 public sealed class StorageScanner
@@ -50,7 +51,7 @@ public sealed class StorageScanner
         List<Task<DetectorOutcome>> runs = detectors.Select(detector => RunDetectorAsync(detector, locations, counter, cancellationToken)).ToList();
         DetectorOutcome[] outcomes = await Task.WhenAll(runs);
 
-        List<StorageFinding> findings = CollectFindings(outcomes, policy);
+        List<StorageFinding> findings = CollectFindings(outcomes, policy, new ExclusionList(request.Exclusions));
         List<StorageScanIssue> issues = outcomes.SelectMany(outcome => outcome.Issues).ToList();
 
         return new StorageScanReport
@@ -91,13 +92,16 @@ public sealed class StorageScanner
         return outcome;
     }
 
-    private static List<StorageFinding> CollectFindings(IEnumerable<DetectorOutcome> outcomes, ProtectedStoragePolicy policy)
+    private static List<StorageFinding> CollectFindings(IEnumerable<DetectorOutcome> outcomes, ProtectedStoragePolicy policy, ExclusionList exclusions)
     {
         HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         List<StorageFinding> findings = [];
 
         foreach (StorageFinding finding in outcomes.SelectMany(outcome => outcome.Findings))
         {
+            if (exclusions.IsExcluded(finding.Path))
+                continue;
+
             StorageFinding enforced = policy.Enforce(finding);
             string identity = $"{enforced.Category}|{StoragePath.Normalize(enforced.Path)}";
 

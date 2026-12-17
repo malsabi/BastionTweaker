@@ -18,7 +18,7 @@ namespace Bastion.Windows.Cleaning;
 /// - the current user's temporary folder: each top-level entry holding something
 ///   neither created nor written in the last 24 hours, counting only those files.
 /// Every other finding, including other accounts' temporary folders and Windows\Temp,
-/// is left out.
+/// is left out, and so is any item that is, lies inside or holds an excluded path.
 /// </summary>
 public sealed class CleanPlanner : ICleanPlanner
 {
@@ -73,13 +73,15 @@ public sealed class CleanPlanner : ICleanPlanner
             }
         }
 
-        List<CleanPlanItem> ordered = items.OrderBy(item => item.Path, StringComparer.OrdinalIgnoreCase).ToList();
+        ExclusionList exclusions = new ExclusionList(request.Exclusions);
+        List<CleanPlanItem> ordered = items.Where(item => !exclusions.Overlaps(item.Path)).OrderBy(item => item.Path, StringComparer.OrdinalIgnoreCase).ToList();
 
         return new CleanPlan
         {
             Id = Guid.NewGuid().ToString("N"),
             CreatedAt = now,
             BuildRoots = locations.BuildRoots,
+            Exclusions = exclusions.Paths,
             Items = ordered,
             TotalSizeOnDisk = ordered.Sum(item => item.SizeOnDisk),
             TotalFileCount = ordered.Sum(item => item.FileCount)

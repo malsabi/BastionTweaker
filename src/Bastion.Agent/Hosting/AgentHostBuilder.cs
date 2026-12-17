@@ -40,6 +40,7 @@ public static class AgentHostBuilder
         AddCleaning(builder.Services);
         builder.Services.AddSingleton<IAgentCommand, CleanCommand>();
         builder.Services.AddSingleton<IAgentCommand, JournalCommand>();
+        builder.Services.AddSingleton<IAgentCommand, ExcludeCommand>();
         return builder;
     }
 
@@ -82,6 +83,8 @@ public static class AgentHostBuilder
         services.AddSingleton<ICleanPlanner, CleanPlanner>();
         services.AddSingleton<ICleanExecutor, CleanExecutor>();
         services.AddSingleton<ICleanJournal, CleanJournal>();
+        services.AddSingleton<IExclusionStore, ExclusionStore>();
+        services.AddSingleton<ExclusionResolver>();
     }
     #endregion
 }

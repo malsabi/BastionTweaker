@@ -17,6 +17,7 @@ namespace Bastion.Agent.Serialization;
 [JsonSerializable(typeof(CleanPlan))]
 [JsonSerializable(typeof(CleanRun))]
 [JsonSerializable(typeof(List<CleanRunSummary>))]
+[JsonSerializable(typeof(List<string>))]
 internal sealed partial class AgentJsonContext : JsonSerializerContext
 {
 }

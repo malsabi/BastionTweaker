@@ -14,7 +14,8 @@ namespace Bastion.Windows.Cleaning;
 /// this account, which roots a clean may touch; for each item, confirm it sits directly
 /// in such a root and that the root still resolves where it did when the plan was made;
 /// then hand it to the <see cref="HandleDeleter"/>, which checks each entry once more
-/// through its handle as it deletes it. A plan file edited by hand can therefore name
+/// through its handle as it deletes it, against the protected folders and every
+/// exclusion: the plan's, the ones given now and the kept list as it is now. A plan file edited by hand can therefore name
 /// nothing beyond what a fresh plan could.
 /// </summary>
 public sealed class CleanExecutor : ICleanExecutor
@@ -32,17 +33,19 @@ public sealed class CleanExecutor : ICleanExecutor
     private readonly IStorageLocationsProvider locationsProvider;
     private readonly INuGetLocator nuGetLocator;
     private readonly TimeProvider timeProvider;
+    private readonly ExclusionResolver exclusionResolver;
     #endregion
 
-    public CleanExecutor(IStorageLocationsProvider locationsProvider, INuGetLocator nuGetLocator, TimeProvider timeProvider)
+    public CleanExecutor(IStorageLocationsProvider locationsProvider, INuGetLocator nuGetLocator, TimeProvider timeProvider, ExclusionResolver exclusionResolver)
     {
+        this.exclusionResolver = exclusionResolver;
         this.locationsProvider = locationsProvider;
         this.nuGetLocator = nuGetLocator;
         this.timeProvider = timeProvider;
     }
 
     #region Public Methods
-    public async Task<CleanRun> ApplyAsync(CleanPlan plan, CancellationToken cancellationToken)
+    public async Task<CleanRun> ApplyAsync(CleanPlan plan, IReadOnlyList<string> exclusions, CancellationToken cancellationToken)
     {
         DateTimeOffset startedAt = timeProvider.GetUtcNow();
 
@@ -53,7 +56,8 @@ public sealed class CleanExecutor : ICleanExecutor
         }
 
         AllowedRoots roots = await GetAllowedRootsAsync(plan, cancellationToken);
-        HandleDeleter deleter = new HandleDeleter(roots.ProtectedFolders, new ExclusionList([]));
+        ExclusionList allExclusions = await exclusionResolver.ResolveAsync(plan.Exclusions.Concat(exclusions), cancellationToken);
+        HandleDeleter deleter = new HandleDeleter(roots.ProtectedFolders, allExclusions);
         List<CleanDeletion> deleted = [];
         List<CleanSkip> skipped = [];
 

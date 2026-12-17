@@ -23,8 +23,8 @@ namespace Bastion.Windows.Cleaning;
 /// the rest continues.
 ///
 /// Protected folders (Windows\Installer, ProgramData\Package Cache, the component store)
-/// are checked here too, by the path as listed and by the final path, so nothing inside
-/// one is deleted whatever plan or target the deleter is handed.
+/// and excluded paths are checked here too, by the path as listed and by the final path,
+/// so nothing inside one is deleted whatever plan or target the deleter is handed.
 /// </summary>
 public sealed unsafe class HandleDeleter
 {
@@ -42,14 +42,17 @@ public sealed unsafe class HandleDeleter
 
     #region Fields
     private readonly List<string> protectedPaths = [];
+    private readonly ExclusionList exclusions;
     #endregion
 
     /// <summary>
-    /// Creates a deleter that refuses everything inside the protected folders, both as
-    /// named and as Windows resolves them.
+    /// Creates a deleter that refuses everything inside the protected folders and the
+    /// excluded paths, each both as named and as Windows resolves it.
     /// </summary>
     public HandleDeleter(IEnumerable<ProtectedFolder> protectedFolders, ExclusionList exclusions)
     {
+        this.exclusions = new ExclusionList(exclusions.Paths.Concat(exclusions.Paths.Select(FinalPath.TryResolve)));
+
         foreach (ProtectedFolder folder in protectedFolders)
         {
             protectedPaths.Add(StoragePath.Normalize(folder.Path));
@@ -98,6 +101,14 @@ public sealed unsafe class HandleDeleter
             return false;
         }
 
+        string? excludedPath = exclusions.FindExcluding(path);
+
+        if (excludedPath != null)
+        {
+            run.Skip(path, CleanSkipReason.Excluded, $"Inside the excluded path '{excludedPath}'.");
+            return false;
+        }
+
         uint access = DeleteAccess | ReadAttributesAccess | SynchronizeAccess | (expectFolder ? ListDirectoryAccess : 0);
         using SafeFileHandle handle = PInvoke.CreateFile(NativeDirectoryReader.ToExtendedPath(path), access, FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE | FILE_SHARE_MODE.FILE_SHARE_DELETE, null, FILE_CREATION_DISPOSITION.OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES.FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAGS_AND_ATTRIBUTES.FILE_FLAG_OPEN_REPARSE_POINT, null);
 
@@ -130,6 +141,14 @@ public sealed unsafe class HandleDeleter
         if (protectedPath != null)
         {
             run.Skip(path, CleanSkipReason.Protected, $"Resolves to '{information.FinalPath}', inside the protected folder '{protectedPath}'.");
+            return false;
+        }
+
+        excludedPath = exclusions.FindExcluding(information.FinalPath);
+
+        if (excludedPath != null)
+        {
+            run.Skip(path, CleanSkipReason.Excluded, $"Resolves to '{information.FinalPath}', inside the excluded path '{excludedPath}'.");
             return false;
         }
 

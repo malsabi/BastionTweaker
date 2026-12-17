@@ -15,6 +15,7 @@ namespace Bastion.Windows.Serialization;
     Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<CleanItemKind>), typeof(CamelCaseEnumConverter<CleanMode>), typeof(CamelCaseEnumConverter<CleanOutcome>), typeof(CamelCaseEnumConverter<CleanSkipReason>)])]
 [JsonSerializable(typeof(CleanPlan))]
 [JsonSerializable(typeof(CleanRun))]
+[JsonSerializable(typeof(List<string>))]
 internal sealed partial class CleaningJsonContext : JsonSerializerContext
 {
 }

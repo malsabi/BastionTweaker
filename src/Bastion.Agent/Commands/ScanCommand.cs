@@ -6,26 +6,26 @@ using Bastion.Agent.Serialization;
 using Bastion.Core.Interfaces;
 using Bastion.Core.Models;
 using Bastion.Core.Services;
+using Bastion.Windows.Cleaning;
 
 namespace Bastion.Agent.Commands;
 
 /// <summary>
-/// "scan storage [--build-root &lt;folder&gt;]...": runs every storage detector and prints
-/// the report as JSON on standard output, with progress on standard error. It only
-/// reads, so it runs without elevation too; the parts that need administrator rights
-/// then appear as issues in the report.
+/// "scan storage [--build-root &lt;folder&gt;]... [--exclude &lt;path&gt;]...": runs every
+/// storage detector, leaves out findings inside excluded paths (given here or kept in the
+/// exclusion list), and prints the report as JSON on standard output, with progress on
+/// standard error. It only reads, so it runs without elevation too; the parts that need
+/// administrator rights then appear as issues in the report.
 /// </summary>
 public sealed class ScanCommand : IAgentCommand
 {
     #region Constants
     private const string StorageSubject = "storage";
-    private const string BuildRootOption = "--build-root";
     private const string NotElevatedNote = "Not elevated: the component store and folders of other accounts are reported as issues. Run elevated for a complete scan.";
     #endregion
 
     #region Static Fields
-    private static readonly CompositeFormat unknownSubjectFormat = CompositeFormat.Parse("Unknown scan subject '{0}'. Use: scan storage [--build-root <folder>]...");
-    private static readonly CompositeFormat missingValueFormat = CompositeFormat.Parse("The option '{0}' needs a folder after it.");
+    private static readonly CompositeFormat unknownSubjectFormat = CompositeFormat.Parse("Unknown scan subject '{0}'. Use: scan storage [--build-root <folder>]... [--exclude <path>]...");
     private static readonly CompositeFormat unknownOptionFormat = CompositeFormat.Parse("Unknown option '{0}'.");
     private static readonly CompositeFormat progressFormat = CompositeFormat.Parse("[{0}/{1}] {2} done");
     private static readonly CompositeFormat finishedFormat = CompositeFormat.Parse("Scan finished in {0:0.0} s with {1} findings and {2} issues.");
@@ -35,6 +35,7 @@ public sealed class ScanCommand : IAgentCommand
     private readonly StorageScanner scanner;
     private readonly IElevationService elevationService;
     private readonly IAgentConsole console;
+    private readonly ExclusionResolver exclusionResolver;
     #endregion
 
     #region Properties
@@ -50,7 +51,7 @@ public sealed class ScanCommand : IAgentCommand
     {
         get
         {
-            return "storage [--build-root <folder>]...  Report what uses disk space, as JSON. Changes nothing.";
+            return "storage [--build-root <folder>]... [--exclude <path>]...  Report what uses disk space, as JSON. Changes nothing.";
         }
     }
 
@@ -63,8 +64,9 @@ public sealed class ScanCommand : IAgentCommand
     }
     #endregion
 
-    public ScanCommand(StorageScanner scanner, IElevationService elevationService, IAgentConsole console)
+    public ScanCommand(StorageScanner scanner, IElevationService elevationService, IAgentConsole console, ExclusionResolver exclusionResolver)
     {
+        this.exclusionResolver = exclusionResolver;
         this.scanner = scanner;
         this.elevationService = elevationService;
         this.console = console;
@@ -79,10 +81,13 @@ public sealed class ScanCommand : IAgentCommand
             return AgentExitCode.UsageError;
         }
 
-        StorageScanRequest? request = ParseRequest(arguments.Skip(1).ToList());
+        StorageOptions? options = ParseOptions(arguments.Skip(1).ToList());
 
-        if (request == null)
+        if (options == null)
             return AgentExitCode.UsageError;
+
+        ExclusionList exclusions = await exclusionResolver.ResolveAsync(options.Exclusions, cancellationToken);
+        StorageScanRequest request = new StorageScanRequest { BuildRoots = options.BuildRoots, Exclusions = exclusions.Paths };
 
         if (!elevationService.IsProcessElevated())
             console.ErrorOutput.WriteLine(NotElevatedNote);
@@ -97,29 +102,25 @@ public sealed class ScanCommand : IAgentCommand
     #endregion
 
     #region Private Methods
-    private StorageScanRequest? ParseRequest(List<string> options)
+    private StorageOptions? ParseOptions(List<string> options)
     {
-        List<string> buildRoots = [];
+        StorageOptions storageOptions = new StorageOptions();
 
         for (int index = 0; index < options.Count; index++)
         {
-            if (!string.Equals(options[index], BuildRootOption, StringComparison.OrdinalIgnoreCase))
+            OptionReadResult read = storageOptions.TryRead(options, ref index, console.ErrorOutput);
+
+            if (read == OptionReadResult.Invalid)
+                return null;
+
+            if (read == OptionReadResult.NotRecognized)
             {
                 console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, unknownOptionFormat, options[index]));
                 return null;
             }
-
-            if (index + 1 >= options.Count)
-            {
-                console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, missingValueFormat, BuildRootOption));
-                return null;
-            }
-
-            index++;
-            buildRoots.Add(options[index]);
         }
 
-        return new StorageScanRequest { BuildRoots = buildRoots };
+        return storageOptions;
     }
     #endregion
 

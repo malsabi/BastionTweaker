@@ -34,7 +34,8 @@ public sealed class ExclusionWorkflowTests : IDisposable
 
         List<string> paths = await ScanBuildOutputAsync(["scan", "storage", "--exclude", SourcePath(excluded)]);
 
-        Assert.Equal([SourcePath(@"App\obj"), SourcePath(@"App2\obj"), SourcePath(@"Lib\obj")], paths);
+        string[] expected = [SourcePath(@"App\obj"), SourcePath(@"App2\obj"), SourcePath(@"Lib\obj")];
+        Assert.Equal(expected.Order(StringComparer.OrdinalIgnoreCase), paths);
     }
 
     [Fact]
@@ -141,7 +142,8 @@ public sealed class ExclusionWorkflowTests : IDisposable
             .Select(skip => skip.GetProperty("path").GetString()!)
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        Assert.Equal([SourcePath(@"App\bin"), TempPath("work")], excluded);
+        string[] expected = [SourcePath(@"App\bin"), TempPath("work")];
+        Assert.Equal(expected.Order(StringComparer.OrdinalIgnoreCase), excluded);
     }
 
     [Fact]
