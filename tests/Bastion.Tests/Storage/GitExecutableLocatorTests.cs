@@ -12,6 +12,10 @@ public sealed class GitExecutableLocatorTests : IDisposable
 {
     #region Fields
     private readonly TemporaryFolder folder = new TemporaryFolder();
+
+    // Planted under the current folder, so the entry that reaches it is relative even when
+    // the temporary folder is on another drive.
+    private readonly string plantedFolder = Path.Join(Environment.CurrentDirectory, $"planted-git-{Guid.NewGuid():N}");
     #endregion
 
     #region Public Methods
@@ -30,8 +34,9 @@ public sealed class GitExecutableLocatorTests : IDisposable
     [Fact]
     public void RelativePathEntriesAreIgnored()
     {
-        string planted = Path.GetDirectoryName(folder.WriteText(@"planted\git.exe", string.Empty))!;
-        string relative = Path.GetRelativePath(Environment.CurrentDirectory, planted);
+        Directory.CreateDirectory(plantedFolder);
+        File.WriteAllText(Path.Join(plantedFolder, "git.exe"), string.Empty);
+        string relative = Path.GetFileName(plantedFolder);
         string trusted = Path.GetDirectoryName(folder.WriteText(@"trusted\git.exe", string.Empty))!;
 
         Assert.False(Path.IsPathFullyQualified(relative));
@@ -52,6 +57,9 @@ public sealed class GitExecutableLocatorTests : IDisposable
     void IDisposable.Dispose()
     {
         ((IDisposable)folder).Dispose();
+
+        if (Directory.Exists(plantedFolder))
+            Directory.Delete(plantedFolder, true);
     }
     #endregion
 }
