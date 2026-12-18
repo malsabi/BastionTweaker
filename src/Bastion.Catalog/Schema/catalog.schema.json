@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:bastion:catalog:1",
+  "$id": "urn:bastion:catalog:2",
   "title": "Bastion catalog document",
-  "description": "One file of tweak and item definitions. Bastion merges every document in the Definitions folder into one catalog, and identifiers must be unique across all of them.",
+  "description": "One file of tweak, item and recommendation definitions. Bastion merges every document in the Definitions folder into one catalog, and identifiers must be unique across all of them.",
   "type": "object",
   "additionalProperties": false,
   "required": [ "schemaVersion" ],
@@ -12,7 +12,7 @@
     },
     "schemaVersion": {
       "description": "Version of this schema the document was written against.",
-      "const": 1
+      "const": 2
     },
     "tweaks": {
       "type": "array",
@@ -21,6 +21,10 @@
     "items": {
       "type": "array",
       "items": { "$ref": "#/$defs/item" }
+    },
+    "recommendations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/recommendation" }
     }
   },
   "$defs": {
@@ -88,6 +92,59 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 260
+        }
+      }
+    },
+    "nameList": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+    },
+    "recommendation": {
+      "description": "What Bastion suggests for a service or an app. Services match by service name (a trailing * matches any ending), then publisher; apps match by a name their own name contains, then publisher.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "id", "name", "appliesTo", "recommendation", "reason" ],
+      "anyOf": [
+        { "required": [ "serviceNames" ] },
+        { "required": [ "appNames" ] },
+        { "required": [ "publishers" ] }
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "name": { "$ref": "#/$defs/name" },
+        "appliesTo": { "enum": [ "service", "app" ] },
+        "serviceNames": { "$ref": "#/$defs/nameList" },
+        "appNames": { "$ref": "#/$defs/nameList" },
+        "publishers": { "$ref": "#/$defs/nameList" },
+        "group": {
+          "description": "Heading of the group of services that belong together.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "recommendation": { "enum": [ "yourChoice", "keep", "startWhenNeeded", "safeToTurnOff", "suggestedToRemove" ] },
+        "reason": {
+          "description": "One short English sentence shown under the badge.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "hardware": {
+          "description": "The hardware it is made for. It is present when a device of the kind has a name containing one of the names.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [ "kind", "names", "description" ],
+          "properties": {
+            "kind": { "enum": [ "disk", "board", "device" ] },
+            "names": { "$ref": "#/$defs/nameList" },
+            "description": {
+              "description": "How the hardware is called in \"No {0} in this PC.\"",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
         }
       }
     }

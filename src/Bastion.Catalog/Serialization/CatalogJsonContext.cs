@@ -12,7 +12,7 @@ namespace Bastion.Catalog.Serialization;
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     ReadCommentHandling = JsonCommentHandling.Disallow,
     RespectNullableAnnotations = true,
-    Converters = [typeof(CamelCaseEnumConverter<TweakRisk>), typeof(CamelCaseEnumConverter<ItemKind>)])]
+    Converters = [typeof(CamelCaseEnumConverter<TweakRisk>), typeof(CamelCaseEnumConverter<ItemKind>), typeof(CamelCaseEnumConverter<CatalogTarget>), typeof(CamelCaseEnumConverter<Recommendation>), typeof(CamelCaseEnumConverter<HardwareKind>)])]
 [JsonSerializable(typeof(CatalogDocument))]
 internal sealed partial class CatalogJsonContext : JsonSerializerContext
 {

@@ -20,5 +20,10 @@ public sealed class TweakCatalog
     /// All item definitions, in catalog order.
     /// </summary>
     public IReadOnlyList<ItemDefinition> Items { get; init; } = [];
+
+    /// <summary>
+    /// What Bastion suggests for known services and apps, in catalog order.
+    /// </summary>
+    public IReadOnlyList<CatalogRecommendation> Recommendations { get; init; } = [];
     #endregion
 }

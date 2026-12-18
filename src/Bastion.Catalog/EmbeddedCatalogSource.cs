@@ -14,7 +14,7 @@ namespace Bastion.Catalog;
 public sealed class EmbeddedCatalogSource : ICatalogSource
 {
     #region Constants
-    private const int SupportedSchemaVersion = 1;
+    private const int SupportedSchemaVersion = 2;
     #endregion
 
     #region Public Methods
@@ -22,21 +22,24 @@ public sealed class EmbeddedCatalogSource : ICatalogSource
     {
         List<TweakDefinition> tweaks = [];
         List<ItemDefinition> items = [];
+        List<CatalogRecommendation> recommendations = [];
 
         foreach (string resourceName in CatalogResources.GetDefinitionResourceNames())
         {
             CatalogDocument document = await ReadDocumentAsync(resourceName, cancellationToken);
             tweaks.AddRange(document.Tweaks);
             items.AddRange(document.Items);
+            recommendations.AddRange(document.Recommendations);
         }
 
-        EnsureUniqueIdentifiers(tweaks.Select(tweak => tweak.Id).Concat(items.Select(item => item.Id)));
+        EnsureUniqueIdentifiers(tweaks.Select(tweak => tweak.Id).Concat(items.Select(item => item.Id)).Concat(recommendations.Select(recommendation => recommendation.Id)));
 
         return new TweakCatalog
         {
             SchemaVersion = SupportedSchemaVersion,
             Tweaks = tweaks,
-            Items = items
+            Items = items,
+            Recommendations = recommendations
         };
     }
     #endregion

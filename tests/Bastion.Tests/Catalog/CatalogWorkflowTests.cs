@@ -28,11 +28,13 @@ public sealed class CatalogWorkflowTests
 
         TweakCatalog catalog = await source.LoadAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(1, catalog.SchemaVersion);
+        Assert.Equal(2, catalog.SchemaVersion);
         Assert.NotEmpty(catalog.Tweaks);
         Assert.NotEmpty(catalog.Items);
+        Assert.Contains(catalog.Recommendations, recommendation => recommendation.AppliesTo == CatalogTarget.Service);
+        Assert.Contains(catalog.Recommendations, recommendation => recommendation.AppliesTo == CatalogTarget.App);
 
-        List<string> identifiers = catalog.Tweaks.Select(tweak => tweak.Id).Concat(catalog.Items.Select(item => item.Id)).ToList();
+        List<string> identifiers = catalog.Tweaks.Select(tweak => tweak.Id).Concat(catalog.Items.Select(item => item.Id)).Concat(catalog.Recommendations.Select(recommendation => recommendation.Id)).ToList();
         Assert.Equal(identifiers.Count, identifiers.Distinct(StringComparer.Ordinal).Count());
 
         TweakDefinition gameMode = Assert.Single(catalog.Tweaks, tweak => string.Equals(tweak.Id, GameModeTweakId, StringComparison.Ordinal));
@@ -56,7 +58,7 @@ public sealed class CatalogWorkflowTests
     {
         const string brokenDocument = """
             {
-              "schemaVersion": 1,
+              "schemaVersion": 2,
               "tweaks": [ { "id": "gaming.broken", "name": "Broken", "risk": "extreme" } ]
             }
             """;
@@ -65,6 +67,27 @@ public sealed class CatalogWorkflowTests
         EvaluationResults results = catalogSchema.Evaluate(document.RootElement);
 
         Assert.False(results.IsValid);
+    }
+
+    [Fact]
+    public void TheSchemaRejectsARecommendationWithoutAWayToMatchOrAnUnknownValue()
+    {
+        const string brokenDocument = """
+            {
+              "schemaVersion": 2,
+              "recommendations": [
+                { "id": "services.broken", "name": "Broken", "appliesTo": "service", "recommendation": "keep", "reason": "No way to match it." },
+                { "id": "services.unknown", "name": "Unknown", "appliesTo": "service", "serviceNames": [ "Unknown" ], "recommendation": "maybe", "reason": "Unknown value." }
+              ]
+            }
+            """;
+        using JsonDocument document = JsonDocument.Parse(brokenDocument);
+
+        EvaluationResults results = catalogSchema.Evaluate(document.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
+
+        Assert.False(results.IsValid);
+        Assert.Contains(results.Details ?? [], detail => detail.InstanceLocation.ToString().StartsWith("/recommendations/0", StringComparison.Ordinal) && detail.Errors != null);
+        Assert.Contains(results.Details ?? [], detail => detail.InstanceLocation.ToString().StartsWith("/recommendations/1", StringComparison.Ordinal) && detail.Errors != null);
     }
     #endregion
 
