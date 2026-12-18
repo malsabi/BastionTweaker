@@ -9,13 +9,18 @@ namespace Bastion.Core.Services;
 public static class StartupApproval
 {
     #region Constants
-    public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-    public const string Run32Key = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32";
-    public const string StartupFolderKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
     private const int ValueLength = 12;
     private const int TimeOffset = 4;
     private const byte EnabledState = 0x02;
     private const byte DisabledState = 0x03;
+    #endregion
+
+    #region Static Fields
+    // Read-only fields rather than constants, so the key paths stay in this assembly
+    // instead of being copied into every assembly that uses them.
+    public static readonly string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    public static readonly string Run32Key = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32";
+    public static readonly string StartupFolderKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
     #endregion
 
     #region Static Methods
