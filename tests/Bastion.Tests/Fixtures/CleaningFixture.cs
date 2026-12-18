@@ -14,8 +14,9 @@ namespace Bastion.Tests.Fixtures;
 
 /// <summary>
 /// The machine fixture prepared for cleaning. Alice is the account running Bastion; Bob is
-/// another account whose temporary files must never be touched. Files that a clean may
-/// delete are three days old; fresh.tmp was written now. The clock stands still at the
+/// another account. Temporary files in Alice's, Bob's and Windows' temporary folders are
+/// cleaned only when three days old; each folder also holds a fresh file, written now,
+/// that must stay. The clock stands still at the
 /// moment the fixture was made, and Bastion's data goes to a folder inside the fixture.
 /// </summary>
 public sealed class CleaningFixture : IDisposable
@@ -25,10 +26,28 @@ public sealed class CleaningFixture : IDisposable
     public const string BobTempFolder = @"Users\bob\AppData\Local\Temp";
     public const string HttpCacheFolder = @"Users\alice\AppData\Local\NuGet\v3-cache";
     public const string SourceFolder = @"Users\alice\source";
+    public const string WindowsTempFolder = @"Windows\Temp";
     #endregion
 
     #region Static Fields
     public static readonly TimeSpan OldAge = TimeSpan.FromDays(3);
+
+    /// <summary>
+    /// Every file a clean of this machine deletes, relative to the fixture's root, and
+    /// nothing else.
+    /// </summary>
+    public static readonly string[] PlannedFiles =
+    [
+        $@"{SourceFolder}\App\bin\Debug\App.dll",
+        $@"{SourceFolder}\App\obj\project.assets.json",
+        $@"{SourceFolder}\Lib\obj\project.assets.json",
+        $@"{HttpCacheFolder}\feed\index.json",
+        $@"{TempFolder}\download.tmp",
+        $@"{TempFolder}\work\old.log",
+        $@"{TempFolder}\work\nested\old.bin",
+        $@"{BobTempFolder}\old.tmp",
+        $@"{WindowsTempFolder}\setup.log"
+    ];
     #endregion
 
     #region Fields
@@ -91,8 +110,10 @@ public sealed class CleaningFixture : IDisposable
         Folder.CreateFile($@"{TempFolder}\work\old.log", 7_000);
         Folder.CreateFile($@"{TempFolder}\work\nested\old.bin", 9_000);
         Folder.CreateFile($@"{TempFolder}\fresh.tmp", 2_000);
+        Folder.CreateFile($@"{BobTempFolder}\fresh.tmp", 2_000);
+        Folder.CreateFile($@"{WindowsTempFolder}\fresh.log", 2_000);
 
-        foreach (string relativePath in new[] { $@"{TempFolder}\download.tmp", $@"{TempFolder}\work\old.log", $@"{TempFolder}\work\nested\old.bin", $@"{BobTempFolder}\old.tmp", @"Windows\Temp\setup.log", $@"{HttpCacheFolder}\feed\index.json" })
+        foreach (string relativePath in new[] { $@"{TempFolder}\download.tmp", $@"{TempFolder}\work\old.log", $@"{TempFolder}\work\nested\old.bin", $@"{BobTempFolder}\old.tmp", $@"{WindowsTempFolder}\setup.log", $@"{HttpCacheFolder}\feed\index.json" })
         {
             MakeOld(relativePath);
         }

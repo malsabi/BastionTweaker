@@ -27,6 +27,9 @@ public sealed class CleanViewModelTests : IDisposable
     private const string VirtualDisk = @"D:\Hyper-V\Lab\Win11.vhdx";
     private const string InstallerFolder = @"C:\Windows\Installer";
     private const string OtherAccountTemp = @"C:\Users\other\AppData\Local\Temp";
+    private const string WindowsTemp = @"C:\Windows\Temp";
+    private const string BobTemp = @"C:\Users\bob\AppData\Local\Temp";
+    private const string ComponentStore = @"C:\Windows\WinSxS";
     #endregion
 
     #region Fields
@@ -78,6 +81,72 @@ public sealed class CleanViewModelTests : IDisposable
         Assert.Equal(OtherAccountTemp, Assert.Single(clean.ReviewGroups[4].Rows).Path);
         List<string> listed = clean.SafeGroups.Concat(clean.ReviewGroups).SelectMany(group => group.AllRows).Select(row => row.Path).ToList();
         Assert.DoesNotContain(InstallerFolder, listed);
+    }
+
+    [Fact]
+    public async Task WindowsAndOtherUsersTemporaryFilesHaveGroupsOfTheirOwn()
+    {
+        engine.NextScan = WithNewCategories(CreateScan());
+
+        await clean.ScanCommand.ExecuteAsync(null);
+
+        CategoryGroupViewModel windows = Assert.Single(clean.SafeGroups, group => group.Name == "Windows temporary files");
+        Assert.Equal(("1,382 files", WindowsTemp + @"\setup.log"), (windows.CountText, Assert.Single(windows.Rows).Path));
+        CategoryGroupViewModel others = Assert.Single(clean.SafeGroups, group => group.Name == "Other users' temporary files");
+        Assert.Equal("412 files older than 24 hours", others.CountText);
+        Assert.Equal("Temporary; not changed for over a day", Assert.Single(others.Rows).Reason);
+    }
+
+    [Fact]
+    public async Task TheComponentStoreIsOfferedOnItsOwnAndOffUntilTicked()
+    {
+        engine.NextScan = WithNewCategories(CreateScan());
+        engine.NextRun = CreateRun(engine.NextScan.Plan);
+        dialogs.Answer = true;
+
+        await clean.ScanCommand.ExecuteAsync(null);
+
+        Assert.True(clean.HasComponentStore);
+        Assert.False(clean.IsComponentStoreSelected);
+        Assert.Equal("3.5 GB", clean.ComponentStoreSizeText);
+        Assert.DoesNotContain(ComponentStore, clean.SafeGroups.Concat(clean.ReviewGroups).SelectMany(group => group.AllRows).Select(row => row.Path));
+        Assert.Equal("5 items, 4.6 GB. These are deleted when you press Clean now.", clean.SafeSummaryText);
+
+        await clean.CleanNowCommand.ExecuteAsync(null);
+
+        Assert.Equal([false], engine.ComponentStoreChoices);
+        Assert.Equal("Clean 5 items?", dialogs.Asked[0].Title);
+    }
+
+    [Fact]
+    public async Task TickingTheComponentStoreAddsItToTheCleanAndSaysItCannotBeStopped()
+    {
+        engine.NextScan = WithNewCategories(CreateScan());
+        engine.NextRun = CreateRun(engine.NextScan.Plan);
+        dialogs.Answer = true;
+        await clean.ScanCommand.ExecuteAsync(null);
+
+        clean.IsComponentStoreSelected = true;
+        await clean.CleanNowCommand.ExecuteAsync(null);
+
+        (string title, string message, string _, string _) = Assert.Single(dialogs.Asked);
+        Assert.Equal("Clean 6 items?", title);
+        Assert.EndsWith("Then Windows component cleanup runs. It takes several minutes and can't be stopped once started.", message, StringComparison.Ordinal);
+        Assert.Equal([true], engine.ComponentStoreChoices);
+        Assert.False(clean.IsComponentStoreSelected);
+    }
+
+    [Fact]
+    public async Task OnlyTheComponentStoreCanStillBeCleanedWhenTicked()
+    {
+        engine.NextScan = WithNewCategories(CreateScan(), false);
+        await clean.ScanCommand.ExecuteAsync(null);
+
+        Assert.False(clean.CleanNowCommand.CanExecute(null));
+
+        clean.IsComponentStoreSelected = true;
+
+        Assert.True(clean.CleanNowCommand.CanExecute(null));
     }
 
     [Fact]
@@ -215,6 +284,29 @@ public sealed class CleanViewModelTests : IDisposable
         StorageScanRequest request = new StorageScanRequest();
         CleanPlan plan = new CleanPlan { Id = "plan", CreatedAt = DateTimeOffset.UtcNow, Items = items, TotalSizeOnDisk = items.Sum(item => item.SizeOnDisk) };
         return new CleanScanResult { Request = request, Report = new StorageScanReport { Findings = findings }, Plan = plan };
+    }
+
+    /// <summary>
+    /// Adds Windows' and another account's temporary files to the plan, and a component
+    /// store DISM says could shrink by 3.5 GB.
+    /// </summary>
+    private static CleanScanResult WithNewCategories(CleanScanResult scan, bool keepPlanItems = true)
+    {
+        List<StorageFinding> findings =
+        [
+            .. scan.Report.Findings,
+            Finding(StorageCategory.WindowsTemporaryFiles, WindowsTemp, Gigabyte / 20, StorageSafety.Safe, StorageExplanationKeys.WindowsTemp),
+            Finding(StorageCategory.OtherUsersTemporaryFiles, BobTemp, Gigabyte / 20, StorageSafety.Safe, StorageExplanationKeys.OtherUserTemp),
+            Finding(StorageCategory.ComponentStore, ComponentStore, 3 * Gigabyte + Gigabyte / 2, StorageSafety.Safe, StorageExplanationKeys.ComponentStore) with { Action = StorageAction.Compact }
+        ];
+        List<CleanPlanItem> items =
+        [
+            new CleanPlanItem { Kind = CleanItemKind.TemporaryEntry, Category = StorageCategory.WindowsTemporaryFiles, Path = WindowsTemp + @"\setup.log", AllowedRoot = WindowsTemp, ResolvedAllowedRoot = WindowsTemp, SizeOnDisk = Gigabyte / 20, FileCount = 1_382 },
+            new CleanPlanItem { Kind = CleanItemKind.TemporaryEntry, Category = StorageCategory.OtherUsersTemporaryFiles, Path = BobTemp + @"\old", AllowedRoot = BobTemp, ResolvedAllowedRoot = BobTemp, IsFolder = true, SizeOnDisk = Gigabyte / 20, FileCount = 412 }
+        ];
+        items = keepPlanItems ? [.. scan.Plan.Items, .. items] : [];
+        CleanPlan plan = new CleanPlan { Id = scan.Plan.Id, CreatedAt = scan.Plan.CreatedAt, Items = items, TotalSizeOnDisk = items.Sum(item => item.SizeOnDisk) };
+        return new CleanScanResult { Request = scan.Request, Report = new StorageScanReport { Findings = findings }, Plan = plan };
     }
 
     private static StorageFinding Finding(StorageCategory category, string path, long size, StorageSafety safety, string explanationKey)

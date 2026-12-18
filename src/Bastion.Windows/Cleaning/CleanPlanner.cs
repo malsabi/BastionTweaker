@@ -10,15 +10,19 @@ namespace Bastion.Windows.Cleaning;
 /// <summary>
 /// Builds clean plans from the safe storage findings. Planning only reads.
 ///
-/// Flow: scan with the build output, NuGet and temporary files detectors (so the
-/// protected-folder policy applies exactly as in "scan storage"), keep the safe findings
-/// a clean may touch, then expand each into the items that would be deleted:
+/// Flow: scan with the build output, NuGet, temporary files and (when asked for) component
+/// store detectors, so the protected-folder policy applies exactly as in "scan storage";
+/// keep the safe findings a clean may touch, then expand each into the items that would
+/// be deleted:
 /// - build output: the bin or obj folder itself, allowed inside its project folder;
 /// - the NuGet HTTP cache: each entry at the top of the cache;
-/// - the current user's temporary folder: each top-level entry holding something
-///   neither created nor written in the last 24 hours, counting only those files.
-/// Every other finding, including other accounts' temporary folders and Windows\Temp,
-/// is left out, and so is any item that is, lies inside or holds an excluded path.
+/// - a temporary folder (the current user's, Windows\Temp or another account's): each
+///   top-level entry holding something neither created nor written in the last 24 hours,
+///   counting only those files;
+/// - the component store, only when the request asks for it: one item for Windows'
+///   standard component cleanup, sized by DISM's estimate.
+/// Every other finding is left out, and so is any item that is, lies inside or holds an
+/// excluded path.
 /// </summary>
 public sealed class CleanPlanner : ICleanPlanner
 {
@@ -27,11 +31,12 @@ public sealed class CleanPlanner : ICleanPlanner
     #endregion
 
     #region Static Fields
-    private static readonly StorageCategory[] cleanableCategories = [StorageCategory.BuildOutput, StorageCategory.NuGetCache, StorageCategory.TemporaryFiles];
+    private static readonly StorageCategory[] cleanableCategories = [StorageCategory.BuildOutput, StorageCategory.NuGetCache, StorageCategory.TemporaryFiles, StorageCategory.WindowsTemporaryFiles, StorageCategory.OtherUsersTemporaryFiles, StorageCategory.ComponentStore];
     #endregion
 
     #region Fields
     private readonly StorageScanner scanner;
+    private readonly StorageScanner scannerWithComponentStore;
     private readonly IStorageLocationsProvider locationsProvider;
     private readonly IDiskMap diskMap;
     private readonly TimeProvider timeProvider;
@@ -39,7 +44,9 @@ public sealed class CleanPlanner : ICleanPlanner
 
     public CleanPlanner(IEnumerable<IStorageDetector> detectors, IStorageLocationsProvider locationsProvider, IElevationService elevationService, IDiskMap diskMap, TimeProvider timeProvider)
     {
-        scanner = new StorageScanner(detectors.Where(detector => cleanableCategories.Contains(detector.Category)), locationsProvider, elevationService);
+        List<IStorageDetector> cleanable = detectors.Where(detector => cleanableCategories.Contains(detector.Category)).ToList();
+        scanner = new StorageScanner(cleanable.Where(detector => detector.Category != StorageCategory.ComponentStore), locationsProvider, elevationService);
+        scannerWithComponentStore = new StorageScanner(cleanable, locationsProvider, elevationService);
         this.locationsProvider = locationsProvider;
         this.diskMap = diskMap;
         this.timeProvider = timeProvider;
@@ -48,7 +55,8 @@ public sealed class CleanPlanner : ICleanPlanner
     #region Public Methods
     public async Task<CleanPlan> CreatePlanAsync(StorageScanRequest request, CancellationToken cancellationToken)
     {
-        StorageScanReport report = await scanner.ScanAsync(request, null, cancellationToken);
+        StorageScanner chosen = request.IncludeComponentStoreCleanup ? scannerWithComponentStore : scanner;
+        StorageScanReport report = await chosen.ScanAsync(request, null, cancellationToken);
         return await CreatePlanAsync(report, request, cancellationToken);
     }
 
@@ -56,7 +64,7 @@ public sealed class CleanPlanner : ICleanPlanner
     {
         DateTimeOffset now = timeProvider.GetUtcNow();
         StorageLocations locations = locationsProvider.GetLocations(request);
-        string? currentUserTemp = CleanRules.GetCurrentUserTempFolder(locations);
+        HashSet<string> temporaryFolders = GetTemporaryFolders(locations);
         List<CleanPlanItem> items = [];
 
         foreach (StorageFinding finding in report.Findings.Where(IsCleanable))
@@ -72,9 +80,16 @@ public sealed class CleanPlanner : ICleanPlanner
             {
                 items.AddRange(await ExpandAsync(finding, CleanItemKind.CacheEntry, null, cancellationToken));
             }
-            else if (IsCurrentUserTemp(finding, currentUserTemp))
+            else if (IsTemporaryFolder(finding, temporaryFolders))
             {
                 items.AddRange(await ExpandAsync(finding, CleanItemKind.TemporaryEntry, now, cancellationToken));
+            }
+            else if (finding.Category == StorageCategory.ComponentStore && request.IncludeComponentStoreCleanup)
+            {
+                CleanPlanItem? item = CreateComponentStoreItem(finding, locations);
+
+                if (item != null)
+                    items.Add(item);
             }
         }
 
@@ -198,18 +213,68 @@ public sealed class CleanPlanner : ICleanPlanner
     #region Static Methods
     private static bool IsCleanable(StorageFinding finding)
     {
-        return finding.Safety == StorageSafety.Safe && finding.Action == StorageAction.Delete;
+        if (finding.Safety != StorageSafety.Safe)
+            return false;
+
+        if (finding.Category == StorageCategory.ComponentStore)
+            return finding.Action == StorageAction.Compact;
+
+        return finding.Action == StorageAction.Delete;
     }
 
-    private static bool IsCurrentUserTemp(StorageFinding finding, string? currentUserTemp)
+    /// <summary>
+    /// Every temporary folder a clean may empty, keyed by its category: the current
+    /// user's, Windows\Temp and the other accounts' folders. The executor works the same
+    /// list out again before it deletes anything.
+    /// </summary>
+    private static HashSet<string> GetTemporaryFolders(StorageLocations locations)
     {
-        if (finding.Category != StorageCategory.TemporaryFiles || currentUserTemp == null)
-            return false;
+        HashSet<string> folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string? currentUserTemp = CleanRules.GetCurrentUserTempFolder(locations);
 
-        if (!string.Equals(finding.ExplanationKey, StorageExplanationKeys.UserTemp, StringComparison.Ordinal))
-            return false;
+        if (currentUserTemp != null)
+            folders.Add(Key(StorageCategory.TemporaryFiles, currentUserTemp));
 
-        return string.Equals(StoragePath.Normalize(finding.Path), currentUserTemp, StringComparison.OrdinalIgnoreCase);
+        folders.Add(Key(StorageCategory.WindowsTemporaryFiles, CleanRules.GetWindowsTempFolder(locations)));
+
+        foreach (string folder in CleanRules.GetOtherUsersTempFolders(locations))
+            folders.Add(Key(StorageCategory.OtherUsersTemporaryFiles, folder));
+
+        return folders;
+    }
+
+    private static bool IsTemporaryFolder(StorageFinding finding, HashSet<string> temporaryFolders)
+    {
+        return temporaryFolders.Contains(Key(finding.Category, StoragePath.Normalize(finding.Path)));
+    }
+
+    private static string Key(StorageCategory category, string folder)
+    {
+        return $"{category}|{folder}";
+    }
+
+    /// <summary>
+    /// The component store's cleanup as one item: the WinSxS folder inside the Windows
+    /// folder, sized by DISM's estimate of what it may reclaim.
+    /// </summary>
+    private static CleanPlanItem? CreateComponentStoreItem(StorageFinding finding, StorageLocations locations)
+    {
+        string? resolvedWindows = FinalPath.TryResolve(locations.WindowsDirectory);
+
+        if (resolvedWindows == null || finding.SizeOnDisk <= 0)
+            return null;
+
+        return new CleanPlanItem
+        {
+            Kind = CleanItemKind.ComponentStoreCleanup,
+            Category = finding.Category,
+            Path = finding.Path,
+            AllowedRoot = locations.WindowsDirectory,
+            ResolvedAllowedRoot = resolvedWindows,
+            IsFolder = true,
+            SizeOnDisk = finding.SizeOnDisk,
+            FileCount = 0
+        };
     }
 
     private static bool AcceptEveryFile(string fileName)

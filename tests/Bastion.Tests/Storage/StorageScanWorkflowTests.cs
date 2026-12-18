@@ -208,12 +208,13 @@ public sealed class StorageScanWorkflowTests : IDisposable
 
     private static void AssertTemporaryFiles(StorageScanReport report)
     {
-        List<StorageFinding> findings = FindingsOf(report, StorageCategory.TemporaryFiles);
-        Assert.Equal(2, findings.Count);
-        StorageFinding user = Assert.Single(findings, finding => finding.ExplanationKey == StorageExplanationKeys.UserTemp);
+        StorageFinding user = Assert.Single(FindingsOf(report, StorageCategory.TemporaryFiles));
+        Assert.Equal(StorageExplanationKeys.UserTemp, user.ExplanationKey);
         Assert.Equal(MachineFixture.UserName, user.Facts["user"]);
         Assert.Equal(4_000, user.LogicalSize);
-        Assert.Equal(3_000, Assert.Single(findings, finding => finding.ExplanationKey == StorageExplanationKeys.WindowsTemp).LogicalSize);
+        StorageFinding windows = Assert.Single(FindingsOf(report, StorageCategory.WindowsTemporaryFiles));
+        Assert.Equal((StorageExplanationKeys.WindowsTemp, 3_000L, StorageSafety.Safe, StorageAction.Delete), (windows.ExplanationKey, windows.LogicalSize, windows.Safety, windows.Action));
+        Assert.Empty(FindingsOf(report, StorageCategory.OtherUsersTemporaryFiles));
     }
 
 
@@ -224,7 +225,7 @@ public sealed class StorageScanWorkflowTests : IDisposable
         Assert.Equal(((long)Math.Round(21.42m * Gibibyte)).ToString(System.Globalization.CultureInfo.InvariantCulture), finding.Facts["actualSize"]);
         Assert.Equal("46", finding.Facts["reclaimablePackages"]);
         Assert.Equal("true", finding.Facts["cleanupRecommended"]);
-        Assert.Equal(StorageSafety.Review, finding.Safety);
+        Assert.Equal((StorageSafety.Safe, StorageAction.Compact), (finding.Safety, finding.Action));
         Assert.EndsWith(@"Windows\WinSxS", finding.Path, StringComparison.Ordinal);
     }
 

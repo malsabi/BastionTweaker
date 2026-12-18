@@ -39,6 +39,7 @@ public static class BastionServices
         services.AddSingleton<IStorageLocationsProvider, WindowsStorageLocationsProvider>();
         services.AddSingleton<INuGetLocator, NuGetLocalsLocator>();
         services.AddSingleton<IComponentStoreAnalyzer, DismComponentStoreAnalyzer>();
+        services.AddSingleton<IComponentStoreCleaner, DismComponentStoreCleaner>();
         services.AddSingleton<ISystemFileSettings, WindowsSystemFileSettings>();
         services.AddSingleton<IVirtualMachineInventory, HypervisorInventory>();
         services.AddSingleton<IInstalledGameSource, SteamGameSource>();
@@ -50,6 +51,8 @@ public static class BastionServices
         services.AddSingleton<IStorageDetector, AndroidEmulatorDetector>();
         services.AddSingleton<IStorageDetector, DeveloperKitDetector>();
         services.AddSingleton<IStorageDetector, TemporaryFilesDetector>();
+        services.AddSingleton<IStorageDetector, WindowsTempDetector>();
+        services.AddSingleton<IStorageDetector, OtherUsersTempDetector>();
         services.AddSingleton<IStorageDetector, ComponentStoreDetector>();
         services.AddSingleton<IStorageDetector, SystemFileDetector>();
         services.AddSingleton<IStorageDetector, VirtualMachineDetector>();

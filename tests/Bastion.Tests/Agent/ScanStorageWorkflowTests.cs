@@ -32,14 +32,14 @@ public sealed class ScanStorageWorkflowTests : IDisposable
 
         Assert.Equal(AgentExitCode.Success, exitCode);
         Assert.Contains("Not elevated", console.ErrorText, StringComparison.Ordinal);
-        Assert.Contains("[10/10]", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("[12/12]", console.ErrorText, StringComparison.Ordinal);
 
         using JsonDocument document = JsonDocument.Parse(console.OutputText);
         JsonElement root = document.RootElement;
         Assert.False(root.GetProperty("isElevated").GetBoolean());
 
         List<string> categories = root.GetProperty("totals").EnumerateArray().Select(total => total.GetProperty("category").GetString()!).ToList();
-        Assert.Equal(["nuGetCache", "buildOutput", "androidEmulator", "developerKit", "temporaryFiles", "componentStore", "systemFile", "virtualMachine", "gameInstall", "protectedFolder"], categories);
+        Assert.Equal(["nuGetCache", "buildOutput", "androidEmulator", "developerKit", "temporaryFiles", "componentStore", "systemFile", "virtualMachine", "gameInstall", "protectedFolder", "windowsTemporaryFiles", "otherUsersTemporaryFiles"], categories);
 
         List<JsonElement> findings = root.GetProperty("findings").EnumerateArray().ToList();
         Assert.NotEmpty(findings);

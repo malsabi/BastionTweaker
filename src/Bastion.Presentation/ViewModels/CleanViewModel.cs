@@ -89,6 +89,22 @@ public sealed partial class CleanViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool HasSkippedItems { get; set; }
+
+    /// <summary>
+    /// True when the scan found a component store that Windows' cleanup could shrink.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool HasComponentStore { get; set; }
+
+    [ObservableProperty]
+    public partial string ComponentStoreSizeText { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Whether Clean now also runs the component store's cleanup. Off after every scan.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CleanNowCommand))]
+    public partial bool IsComponentStoreSelected { get; set; }
     #endregion
 
     #region Properties
@@ -227,22 +243,27 @@ public sealed partial class CleanViewModel : ObservableObject
             return;
 
         CleanScanResult current = scan;
-        int count = current.Plan.Items.Count;
+        bool includeComponentStore = IsComponentStoreSelected && HasComponentStore;
+        int count = current.Plan.Items.Count + (includeComponentStore ? 1 : 0);
         string title = formatter.Format(StringKeys.CleanConfirmTitle, count);
         string message = formatter.Format(StringKeys.CleanConfirmMessage, formatter.FormatTotalSize(current.Plan.TotalSizeOnDisk));
+
+        if (includeComponentStore)
+            message = $"{message} {formatter.GetString(StringKeys.CleanConfirmComponentStore)}";
+
         bool confirmed = await dialogs.ConfirmAsync(title, message, formatter.GetString(StringKeys.CleanConfirmPrimary), formatter.GetString(StringKeys.CleanConfirmCancel));
 
         if (!confirmed)
             return;
 
         ProgressTitle = formatter.Format(StringKeys.CleanCleaningTitle, count);
-        ProgressDetail = formatter.GetString(StringKeys.CleanCleaningDetail);
+        ProgressDetail = formatter.GetString(includeComponentStore ? StringKeys.CleanCleaningDetailComponentStore : StringKeys.CleanCleaningDetail);
         IsProgressIndeterminate = true;
         State = CleanPageState.Cleaning;
 
         try
         {
-            CleanRun run = await engine.CleanAsync(current, CancellationToken.None);
+            CleanRun run = await engine.CleanAsync(current, includeComponentStore, CancellationToken.None);
             ShowFinished(run);
             messenger.Send(new CleanFinishedMessage(run));
         }
@@ -253,11 +274,13 @@ public sealed partial class CleanViewModel : ObservableObject
 
         scan = null;
         HasSafeItems = false;
+        HasComponentStore = false;
+        IsComponentStoreSelected = false;
     }
 
     private bool CanCleanNow()
     {
-        return State == CleanPageState.Results && HasSafeItems;
+        return State == CleanPageState.Results && (HasSafeItems || (HasComponentStore && IsComponentStoreSelected));
     }
 
     private void ShowResults(CleanScanResult result)
@@ -266,6 +289,10 @@ public sealed partial class CleanViewModel : ObservableObject
         Replace(SafeGroups, builder.BuildSafeGroups(result.Plan));
         Replace(ReviewGroups, builder.BuildReviewGroups(result));
         HasSafeItems = result.Plan.Items.Count > 0;
+        StorageFinding? componentStore = CleanResultsBuilder.FindComponentStore(result.Report);
+        IsComponentStoreSelected = false;
+        HasComponentStore = componentStore != null;
+        ComponentStoreSizeText = componentStore != null ? formatter.FormatTotalSize(componentStore.SizeOnDisk) : string.Empty;
         SafeSummaryText = HasSafeItems ? formatter.Format(StringKeys.CleanSafeSummary, result.Plan.Items.Count, formatter.FormatTotalSize(result.Plan.TotalSizeOnDisk)) : formatter.GetString(StringKeys.CleanNothingSafe);
         State = CleanPageState.Results;
     }

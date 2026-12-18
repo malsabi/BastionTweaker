@@ -8,13 +8,15 @@ namespace Bastion.Tests.Cleaning;
 
 /// <summary>
 /// "clean storage --plan": the list of exactly what a clean would delete, built from the
-/// safe findings only (build output, the NuGet HTTP cache and the current user's
-/// temporary files), with its total size. Planning deletes nothing and is the default.
+/// safe findings only (build output, the NuGet HTTP cache, and files older than 24 hours in
+/// the current user's, other accounts' and Windows' temporary folders), with its total
+/// size. The component store's cleanup is never in a plan unless asked for. Planning
+/// deletes nothing and is the default.
 /// </summary>
 public sealed class CleanPlanWorkflowTests : IDisposable
 {
     #region Static Fields
-    private static readonly string[] SafeCategories = ["buildOutput", "nuGetCache", "temporaryFiles"];
+    private static readonly string[] SafeCategories = ["buildOutput", "nuGetCache", "temporaryFiles", "windowsTemporaryFiles", "otherUsersTemporaryFiles"];
     #endregion
 
     #region Fields
@@ -42,7 +44,9 @@ public sealed class CleanPlanWorkflowTests : IDisposable
             $"buildOutputFolder {fixture.Folder.PathOf($@"{CleaningFixture.SourceFolder}\Lib\obj")}",
             $"cacheEntry {fixture.Folder.PathOf($@"{CleaningFixture.HttpCacheFolder}\feed")}",
             $"temporaryEntry {fixture.Folder.PathOf($@"{CleaningFixture.TempFolder}\download.tmp")}",
-            $"temporaryEntry {fixture.Folder.PathOf($@"{CleaningFixture.TempFolder}\work")}"
+            $"temporaryEntry {fixture.Folder.PathOf($@"{CleaningFixture.TempFolder}\work")}",
+            $"temporaryEntry {fixture.Folder.PathOf($@"{CleaningFixture.BobTempFolder}\old.tmp")}",
+            $"temporaryEntry {fixture.Folder.PathOf($@"{CleaningFixture.WindowsTempFolder}\setup.log")}"
         ];
         Assert.Equal(expected.Order(StringComparer.OrdinalIgnoreCase), planned);
 
@@ -61,7 +65,7 @@ public sealed class CleanPlanWorkflowTests : IDisposable
     }
 
     [Fact]
-    public async Task NothingMarkedReviewOrProtectedOrBelongingToAnotherAccountIsPlannedAsync()
+    public async Task NothingMarkedReviewOrProtectedOrTooRecentIsPlannedAsync()
     {
         using StringAgentConsole console = new StringAgentConsole();
 
@@ -72,8 +76,10 @@ public sealed class CleanPlanWorkflowTests : IDisposable
         string[] forbidden =
         [
             @"Users\alice\.nuget",
-            @"Users\bob",
-            "Windows",
+            $@"{CleaningFixture.BobTempFolder}\fresh.tmp",
+            @"Windows\WinSxS",
+            @"Windows\Installer",
+            $@"{CleaningFixture.WindowsTempFolder}\fresh.log",
             "ProgramData",
             @"Users\alice\.android",
             @"Users\alice\AppData\Local\Android",
@@ -92,6 +98,7 @@ public sealed class CleanPlanWorkflowTests : IDisposable
         }
 
         Assert.All(document.RootElement.GetProperty("items").EnumerateArray(), item => Assert.Contains(item.GetProperty("category").GetString(), SafeCategories));
+        Assert.DoesNotContain(document.RootElement.GetProperty("items").EnumerateArray(), item => item.GetProperty("kind").GetString() == "componentStoreCleanup");
     }
 
     [Fact]

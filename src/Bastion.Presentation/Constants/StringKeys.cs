@@ -55,6 +55,12 @@ public static class StringKeys
     public const string CleanGroupNuGetCacheCount = "Clean_GroupNuGetCacheCount";
     public const string CleanGroupTemporaryFiles = "Clean_GroupTemporaryFiles";
     public const string CleanGroupTemporaryFilesCount = "Clean_GroupTemporaryFilesCount";
+    public const string CleanGroupWindowsTemp = "Clean_GroupWindowsTemp";
+    public const string CleanGroupWindowsTempCount = "Clean_GroupWindowsTempCount";
+    public const string CleanGroupOtherUsersTemp = "Clean_GroupOtherUsersTemp";
+    public const string CleanGroupOtherUsersTempCount = "Clean_GroupOtherUsersTempCount";
+    public const string CleanConfirmComponentStore = "Clean_ConfirmComponentStore";
+    public const string CleanCleaningDetailComponentStore = "Clean_CleaningDetailComponentStore";
     public const string CleanGroupVirtualMachines = "Clean_GroupVirtualMachines";
     public const string CleanGroupVirtualMachinesCount = "Clean_GroupVirtualMachinesCount";
     public const string CleanGroupNuGetPackages = "Clean_GroupNuGetPackages";
@@ -76,6 +82,8 @@ public static class StringKeys
     public const string CleanCategoryDeveloperKit = "Clean_Category_DeveloperKit";
     public const string CleanCategoryTemporaryFiles = "Clean_Category_TemporaryFiles";
     public const string CleanCategoryComponentStore = "Clean_Category_ComponentStore";
+    public const string CleanCategoryWindowsTemporaryFiles = "Clean_Category_WindowsTemporaryFiles";
+    public const string CleanCategoryOtherUsersTemporaryFiles = "Clean_Category_OtherUsersTemporaryFiles";
     public const string CleanCategorySystemFile = "Clean_Category_SystemFile";
     public const string CleanCategoryVirtualMachine = "Clean_Category_VirtualMachine";
     public const string CleanCategoryGameInstall = "Clean_Category_GameInstall";

@@ -16,8 +16,16 @@ public enum CleanItemKind
     CacheEntry,
 
     /// <summary>
-    /// An entry directly inside the current user's temporary folder. Anything in it
-    /// written or created in the last 24 hours is left alone.
+    /// An entry directly inside a temporary folder: the current user's, Windows\Temp or
+    /// another account's. Anything in it written or created in the last 24 hours is left
+    /// alone.
     /// </summary>
-    TemporaryEntry
+    TemporaryEntry,
+
+    /// <summary>
+    /// Windows' own standard component cleanup of the component store, run by DISM. It is
+    /// never the reset-base cleanup, takes several minutes, cannot be stopped once started
+    /// and always runs after every other item.
+    /// </summary>
+    ComponentStoreCleanup
 }

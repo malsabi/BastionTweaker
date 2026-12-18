@@ -23,6 +23,11 @@ public sealed class FakeCleaningEngine : ICleaningEngine
     public int ScanCount { get; private set; }
 
     public List<CleanScanResult> Cleaned { get; } = [];
+
+    /// <summary>
+    /// Whether each clean asked for the component store's cleanup, in order.
+    /// </summary>
+    public List<bool> ComponentStoreChoices { get; } = [];
     #endregion
 
     #region Public Methods
@@ -39,9 +44,10 @@ public sealed class FakeCleaningEngine : ICleaningEngine
         return NextScan ?? throw new InvalidOperationException("No scan was prepared.");
     }
 
-    public Task<CleanRun> CleanAsync(CleanScanResult scan, CancellationToken cancellationToken)
+    public Task<CleanRun> CleanAsync(CleanScanResult scan, bool includeComponentStore, CancellationToken cancellationToken)
     {
         Cleaned.Add(scan);
+        ComponentStoreChoices.Add(includeComponentStore);
         return Task.FromResult(NextRun ?? throw new InvalidOperationException("No run was prepared."));
     }
     #endregion

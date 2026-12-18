@@ -131,7 +131,7 @@
     <comment>Explanation for the Windows temporary folder.</comment>
   </data>
   <data name="Storage_ComponentStore_Reclaimable" xml:space="preserve">
-    <value>Backups of replaced Windows components and files of disabled features, as reported by DISM. Only Windows component cleanup may shrink it; part of this size is kept for features you can still turn on.</value>
+    <value>Backups of replaced Windows components and files of disabled features, as reported by DISM. Windows' standard component cleanup may shrink it when you tick it; Bastion never uses the reset-base option, and part of this size is kept for features you can still turn on.</value>
     <comment>Explanation for the reclaimable part of the Windows component store.</comment>
   </data>
   <data name="Storage_System_PageFile" xml:space="preserve">
@@ -324,7 +324,7 @@
   </data>
   <data name="Clean_ConfirmMessage" xml:space="preserve">
     <value>This deletes {0} of build output, NuGet cache and temporary files. Items that need your review are not touched. Files that are in use are skipped.</value>
-    <comment>Confirmation dialog text. {0} is a size.</comment>
+    <comment>Clean confirmation. {0} is a size.</comment>
   </data>
   <data name="Clean_ConfirmPrimary" xml:space="preserve">
     <value>Clean now</value>
@@ -869,5 +869,53 @@
   <data name="SettingsRepositoryLink.Content" xml:space="preserve">
     <value>github.com/malsabi/BastionTweaker</value>
     <comment>Link to the source repository.</comment>
+  </data>
+  <data name="Clean_GroupWindowsTemp" xml:space="preserve">
+    <value>Windows temporary files</value>
+    <comment>Group name.</comment>
+  </data>
+  <data name="Clean_GroupWindowsTempCount" xml:space="preserve">
+    <value>{0:N0} files</value>
+    <comment>Group caption. {0} is a count of files.</comment>
+  </data>
+  <data name="Clean_GroupOtherUsersTemp" xml:space="preserve">
+    <value>Other users' temporary files</value>
+    <comment>Group name.</comment>
+  </data>
+  <data name="Clean_GroupOtherUsersTempCount" xml:space="preserve">
+    <value>{0:N0} files older than 24 hours</value>
+    <comment>Group caption. {0} is a count of files.</comment>
+  </data>
+  <data name="Clean_Category_WindowsTemporaryFiles" xml:space="preserve">
+    <value>Windows temporary files</value>
+    <comment>Category inside Checking {0}.</comment>
+  </data>
+  <data name="Clean_Category_OtherUsersTemporaryFiles" xml:space="preserve">
+    <value>other users' temporary files</value>
+    <comment>Category inside Checking {0}.</comment>
+  </data>
+  <data name="Clean_ConfirmComponentStore" xml:space="preserve">
+    <value>Then Windows component cleanup runs. It takes several minutes and can't be stopped once started.</value>
+    <comment>Added to the clean confirmation when the component store is ticked.</comment>
+  </data>
+  <data name="Clean_CleaningDetailComponentStore" xml:space="preserve">
+    <value>Deleting build output, NuGet cache and temporary files, then cleaning up the component store. This can take several minutes.</value>
+    <comment>Shown while cleaning when the component store is ticked.</comment>
+  </data>
+  <data name="CleanComponentStoreTitle.Text" xml:space="preserve">
+    <value>Windows component store</value>
+    <comment>Opt-in item under Safe to clean.</comment>
+  </data>
+  <data name="CleanComponentStoreNote.Text" xml:space="preserve">
+    <value>Standard cleanup, off unless you tick it. Takes several minutes and can't be stopped once started. Runs last.</value>
+    <comment>Note under the component store item.</comment>
+  </data>
+  <data name="CleanComponentStoreCheck.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Include the Windows component store cleanup</value>
+    <comment>Screen reader name of the component store check box.</comment>
+  </data>
+  <data name="Storage_Temp_OtherUser" xml:space="preserve">
+    <value>Temporary files of another account on this computer. Only files neither created nor changed in the last 24 hours are cleaned; files still in use are skipped.</value>
+    <comment>Explanation for another account's temporary folder.</comment>
   </data>
 </root>

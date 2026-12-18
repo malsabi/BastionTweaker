@@ -48,7 +48,7 @@ public sealed class CleanJournalWorkflowTests : IDisposable
         Assert.Equal("planned", planned.GetProperty("outcome").GetString());
         Assert.Equal(planTime, planned.GetProperty("startedAt").GetDateTimeOffset());
         Assert.Equal(planId, planned.GetProperty("planId").GetString());
-        Assert.Equal(6, planned.GetProperty("plan").GetProperty("items").GetArrayLength());
+        Assert.Equal(8, planned.GetProperty("plan").GetProperty("items").GetArrayLength());
         Assert.Empty(planned.GetProperty("deleted").EnumerateArray());
         Assert.Equal(0, planned.GetProperty("bytesFreed").GetInt64());
 
@@ -106,13 +106,13 @@ public sealed class CleanJournalWorkflowTests : IDisposable
         Assert.Equal("apply", runs[0].GetProperty("mode").GetString());
         Assert.Equal("completed", runs[0].GetProperty("outcome").GetString());
         Assert.Equal(planId, runs[0].GetProperty("planId").GetString());
-        Assert.Equal(7, runs[0].GetProperty("deletedFileCount").GetInt64());
+        Assert.Equal(CleaningFixture.PlannedFiles.Length, runs[0].GetProperty("deletedFileCount").GetInt64());
         Assert.Equal(0, runs[0].GetProperty("skippedCount").GetInt32());
         Assert.True(runs[0].GetProperty("bytesFreed").GetInt64() > 0);
 
         Assert.Equal("plan", runs[1].GetProperty("mode").GetString());
         Assert.Equal(planId, runs[1].GetProperty("planId").GetString());
-        Assert.Equal(6, runs[1].GetProperty("itemCount").GetInt32());
+        Assert.Equal(8, runs[1].GetProperty("itemCount").GetInt32());
         Assert.True(runs[1].GetProperty("startedAt").GetDateTimeOffset() < runs[0].GetProperty("startedAt").GetDateTimeOffset());
     }
 

@@ -28,7 +28,7 @@ public enum StorageCategory
     DeveloperKit,
 
     /// <summary>
-    /// Temporary folders of every user profile and of Windows itself.
+    /// The temporary folder of the account running Bastion.
     /// </summary>
     TemporaryFiles,
 
@@ -55,5 +55,15 @@ public enum StorageCategory
     /// <summary>
     /// Folders that must never be cleaned, reported so their size is visible.
     /// </summary>
-    ProtectedFolder
+    ProtectedFolder,
+
+    /// <summary>
+    /// The Windows temporary folder, Windows\Temp.
+    /// </summary>
+    WindowsTemporaryFiles,
+
+    /// <summary>
+    /// The temporary folders of the other accounts on this computer.
+    /// </summary>
+    OtherUsersTemporaryFiles
 }

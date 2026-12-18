@@ -17,5 +17,11 @@ public sealed class StorageScanRequest
     /// reported, and a clean plan holds nothing that overlaps one.
     /// </summary>
     public IReadOnlyList<string> Exclusions { get; init; } = [];
+
+    /// <summary>
+    /// Whether a clean plan includes the component store's standard cleanup. It is off
+    /// unless the person asks for it, because it cannot be stopped once started.
+    /// </summary>
+    public bool IncludeComponentStoreCleanup { get; init; }
     #endregion
 }

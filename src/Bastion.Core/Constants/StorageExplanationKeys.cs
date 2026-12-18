@@ -24,6 +24,7 @@ public static class StorageExplanationKeys
     public const string WindowsKit = "Storage_Kit_WindowsKit";
     public const string UserTemp = "Storage_Temp_User";
     public const string WindowsTemp = "Storage_Temp_Windows";
+    public const string OtherUserTemp = "Storage_Temp_OtherUser";
     public const string ComponentStore = "Storage_ComponentStore_Reclaimable";
     public const string PageFile = "Storage_System_PageFile";
     public const string HibernationFile = "Storage_System_HibernationFile";

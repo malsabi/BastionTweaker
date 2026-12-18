@@ -17,17 +17,6 @@ namespace Bastion.Tests.Cleaning;
 public sealed class CleanApplyWorkflowTests : IDisposable
 {
     #region Static Fields
-    private static readonly string[] plannedFiles =
-    [
-        $@"{CleaningFixture.SourceFolder}\App\bin\Debug\App.dll",
-        $@"{CleaningFixture.SourceFolder}\App\obj\project.assets.json",
-        $@"{CleaningFixture.SourceFolder}\Lib\obj\project.assets.json",
-        $@"{CleaningFixture.HttpCacheFolder}\feed\index.json",
-        $@"{CleaningFixture.TempFolder}\download.tmp",
-        $@"{CleaningFixture.TempFolder}\work\old.log",
-        $@"{CleaningFixture.TempFolder}\work\nested\old.bin"
-    ];
-
     private static readonly string[] plannedFolders =
     [
         $@"{CleaningFixture.SourceFolder}\App\bin",
@@ -53,10 +42,12 @@ public sealed class CleanApplyWorkflowTests : IDisposable
         AgentExitCode exitCode = await fixture.RunAgentAsync(["clean", "storage", "--apply"], console);
 
         Assert.Equal(AgentExitCode.Success, exitCode);
-        HashSet<string> expected = before.Except(plannedFiles.Select(fixture.Folder.PathOf), StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> expected = before.Except(CleaningFixture.PlannedFiles.Select(fixture.Folder.PathOf), StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
         Assert.Equal(expected, fixture.ListFiles());
         Assert.All(plannedFolders, folder => Assert.False(Directory.Exists(fixture.Folder.PathOf(folder)), folder));
         Assert.True(Directory.Exists(fixture.Folder.PathOf(CleaningFixture.TempFolder)));
+        Assert.True(Directory.Exists(fixture.Folder.PathOf(CleaningFixture.BobTempFolder)));
+        Assert.True(Directory.Exists(fixture.Folder.PathOf(CleaningFixture.WindowsTempFolder)));
         Assert.True(Directory.Exists(fixture.Folder.PathOf(CleaningFixture.HttpCacheFolder)));
         Assert.True(File.Exists(Path.Join(fixture.Machine.JunctionTarget, "big.bin")));
 
@@ -66,7 +57,8 @@ public sealed class CleanApplyWorkflowTests : IDisposable
         Assert.Equal("completed", run.GetProperty("outcome").GetString());
         Assert.Equal(planId, run.GetProperty("planId").GetString());
         Assert.Empty(run.GetProperty("skipped").EnumerateArray());
-        Assert.Equal(7, run.GetProperty("deleted").EnumerateArray().Sum(item => item.GetProperty("fileCount").GetInt64()));
+        Assert.Equal(CleaningFixture.PlannedFiles.Length, run.GetProperty("deleted").EnumerateArray().Sum(item => item.GetProperty("fileCount").GetInt64()));
+        Assert.Equal(0, fixture.Machine.ComponentStoreCleaner.RunCount);
         Assert.True(run.GetProperty("bytesFreed").GetInt64() > 0);
         Assert.Equal(run.GetProperty("deleted").EnumerateArray().Sum(item => item.GetProperty("bytesFreed").GetInt64()), run.GetProperty("bytesFreed").GetInt64());
     }
@@ -255,6 +247,13 @@ public sealed class CleanApplyWorkflowTests : IDisposable
         items.Add(CreateItem("temporaryEntry", "temporaryFiles", outsideFile, tempRoot));
         items.Add(CreateItem("buildOutputFolder", "buildOutput", fixture.Folder.PathOf(@"Windows\Installer"), fixture.Folder.PathOf("Windows")));
         items.Add(CreateItem("cacheEntry", "nuGetCache", windowsFile, fixture.Folder.PathOf(@"Windows\Installer")));
+
+        // The newer temporary folder kinds claiming roots that are not theirs, and the
+        // component store's cleanup pointed at another Windows folder.
+        items.Add(CreateItem("temporaryEntry", "windowsTemporaryFiles", windowsFile, fixture.Folder.PathOf(@"Windows\Installer")));
+        items.Add(CreateItem("temporaryEntry", "otherUsersTemporaryFiles", fixture.Folder.PathOf($@"{CleaningFixture.TempFolder}\fresh.tmp"), tempRoot));
+        items.Add(CreateItem("temporaryEntry", "temporaryFiles", fixture.Folder.PathOf($@"{CleaningFixture.BobTempFolder}\fresh.tmp"), fixture.Folder.PathOf(CleaningFixture.BobTempFolder)));
+        items.Add(CreateItem("componentStoreCleanup", "componentStore", fixture.Folder.PathOf(@"Windows\Installer"), fixture.Folder.PathOf("Windows")));
         await File.WriteAllTextAsync(planPath, plan.ToJsonString(), TestContext.Current.CancellationToken);
 
         (AgentExitCode exitCode, JsonElement run) = await ApplyAsync();
@@ -262,7 +261,10 @@ public sealed class CleanApplyWorkflowTests : IDisposable
         Assert.Equal(AgentExitCode.Success, exitCode);
         Assert.True(File.Exists(outsideFile));
         Assert.True(File.Exists(windowsFile));
-        Assert.Equal(4, run.GetProperty("skipped").EnumerateArray().Count(skip => skip.GetProperty("reason").GetString() == "notAllowed"));
+        Assert.True(File.Exists(fixture.Folder.PathOf($@"{CleaningFixture.TempFolder}\fresh.tmp")));
+        Assert.True(File.Exists(fixture.Folder.PathOf($@"{CleaningFixture.BobTempFolder}\fresh.tmp")));
+        Assert.Equal(8, run.GetProperty("skipped").EnumerateArray().Count(skip => skip.GetProperty("reason").GetString() == "notAllowed"));
+        Assert.Equal(0, fixture.Machine.ComponentStoreCleaner.RunCount);
     }
 
     [Theory]

@@ -81,11 +81,43 @@
             </StackPanel>
             <Button x:Uid="CleanNowButton" Grid.Column="1" MinWidth="120" VerticalAlignment="Center" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.CleanNowCommand}" />
           </Grid>
-          <ItemsRepeater ItemsSource="{x:Bind ViewModel.SafeGroups}" ItemTemplate="{StaticResource CategoryGroupTemplate}">
-            <ItemsRepeater.Layout>
-              <StackLayout Spacing="8" />
-            </ItemsRepeater.Layout>
-          </ItemsRepeater>
+          <StackPanel Spacing="8">
+            <ItemsRepeater ItemsSource="{x:Bind ViewModel.SafeGroups}" ItemTemplate="{StaticResource CategoryGroupTemplate}">
+              <ItemsRepeater.Layout>
+                <StackLayout Spacing="8" />
+              </ItemsRepeater.Layout>
+            </ItemsRepeater>
+            <!-- Figma: Components / Component store item. Off unless ticked; runs last. -->
+            <Border
+                Padding="16,12"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="{ThemeResource ControlCornerRadius}"
+                Visibility="{x:Bind ViewModel.HasComponentStore, Mode=OneWay}">
+              <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="16" />
+                </Grid.ColumnDefinitions>
+                <CheckBox
+                    x:Uid="CleanComponentStoreCheck"
+                    MinWidth="0"
+                    Padding="0"
+                    VerticalAlignment="Center"
+                    IsChecked="{x:Bind ViewModel.IsComponentStoreSelected, Mode=TwoWay}" />
+                <FontIcon Grid.Column="1" Glyph="&#xE7B8;" FontSize="16" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                  <TextBlock x:Uid="CleanComponentStoreTitle" Style="{StaticResource BodyTextBlockStyle}" />
+                  <TextBlock x:Uid="CleanComponentStoreNote" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Grid.Column="3" Text="{x:Bind ViewModel.ComponentStoreSizeText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+          </StackPanel>
           <StackPanel Spacing="2">
             <TextBlock x:Uid="CleanReviewHeading" Style="{StaticResource SubtitleTextBlockStyle}" />
             <TextBlock x:Uid="CleanReviewDetail" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

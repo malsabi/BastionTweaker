@@ -6,9 +6,9 @@ using Bastion.Core.Services;
 namespace Bastion.Windows.Cleaning;
 
 /// <summary>
-/// The app's scan and clean, run in-process with the user's own rights: cleaning only
-/// touches build output, the NuGet download cache and the user's temporary files, none
-/// of which need an administrator.
+/// The app's scan and clean, run in-process. Cleaning touches only build output, the
+/// NuGet download cache, temporary folders and, when asked for, the component store
+/// through Windows' own cleanup.
 ///
 /// Flow: scan every category with the saved build folders and exclusions, plan from that
 /// report and journal the plan. Clean now plans again from the same report, so files
@@ -55,9 +55,10 @@ public sealed class CleaningEngine : ICleaningEngine
         return new CleanScanResult { Request = request, Report = report, Plan = plan };
     }
 
-    public async Task<CleanRun> CleanAsync(CleanScanResult scan, CancellationToken cancellationToken)
+    public async Task<CleanRun> CleanAsync(CleanScanResult scan, bool includeComponentStore, CancellationToken cancellationToken)
     {
-        CleanPlan plan = await planner.CreatePlanAsync(scan.Report, scan.Request, cancellationToken);
+        StorageScanRequest request = new StorageScanRequest { BuildRoots = scan.Request.BuildRoots, Exclusions = scan.Request.Exclusions, IncludeComponentStoreCleanup = includeComponentStore };
+        CleanPlan plan = await planner.CreatePlanAsync(scan.Report, request, cancellationToken);
         planStore.Save(plan);
 
         CleanRun run = await executor.ApplyAsync(plan, scan.Request.Exclusions, cancellationToken);

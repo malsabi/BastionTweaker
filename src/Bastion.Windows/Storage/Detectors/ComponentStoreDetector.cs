@@ -8,8 +8,9 @@ namespace Bastion.Windows.Storage.Detectors;
 /// <summary>
 /// Reports how much of the Windows component store component cleanup could reclaim, as
 /// DISM measures it: backups and disabled features plus cache and temporary data. That is
-/// an upper bound, because files of features that can still be turned on stay. The only
-/// action is compact, which means Windows' own component cleanup.
+/// an upper bound, because files of features that can still be turned on stay. The finding
+/// is safe, and its only action is compact: Windows' own standard component cleanup, which
+/// a clean runs only when asked to, and never with the reset-base option.
 /// </summary>
 public sealed class ComponentStoreDetector : IStorageDetector
 {
@@ -68,7 +69,7 @@ public sealed class ComponentStoreDetector : IStorageDetector
             Path = Path.Join(locations.WindowsDirectory, ComponentStoreFolderName),
             SizeOnDisk = reclaimable,
             LogicalSize = reclaimable,
-            Safety = StorageSafety.Review,
+            Safety = StorageSafety.Safe,
             ExplanationKey = StorageExplanationKeys.ComponentStore,
             Action = StorageAction.Compact,
             Facts = facts

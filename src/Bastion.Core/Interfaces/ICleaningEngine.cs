@@ -3,7 +3,7 @@ using Bastion.Core.Models;
 namespace Bastion.Core.Interfaces;
 
 /// <summary>
-/// Scans and cleans for the app, in its own process and with the user's own rights.
+/// Scans and cleans for the app, in its own process.
 /// </summary>
 public interface ICleaningEngine
 {
@@ -15,7 +15,9 @@ public interface ICleaningEngine
 
     /// <summary>
     /// Makes a fresh plan from the scan's report, so ages and evidence are judged now,
-    /// applies it and records the run in the journal.
+    /// applies it and records the run in the journal. The component store's standard
+    /// cleanup is included only when <paramref name="includeComponentStore"/> is true, and
+    /// then runs after everything else.
     /// </summary>
-    public Task<CleanRun> CleanAsync(CleanScanResult scan, CancellationToken cancellationToken);
+    public Task<CleanRun> CleanAsync(CleanScanResult scan, bool includeComponentStore, CancellationToken cancellationToken);
 }

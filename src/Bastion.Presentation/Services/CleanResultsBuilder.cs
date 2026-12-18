@@ -9,10 +9,12 @@ namespace Bastion.Presentation.Services;
 /// <summary>
 /// Turns a scan into the Clean page's groups, in the design's words.
 ///
-/// Safe groups hold what the plan would delete, one group per cleanable category.
-/// Review groups hold every review finding, plus safe findings the plan does not cover
-/// (one the planner left out, such as another account's temporary folder). Protected
-/// findings are not listed. Groups are ordered by size, largest first, and so are rows.
+/// Safe groups hold what the plan would delete, one group per cleanable category. The
+/// component store's cleanup is not a group: the page shows it as its own item, off
+/// unless ticked. Review groups hold every review finding, plus safe findings the plan
+/// does not cover (one the planner left out, such as an unreadable temporary folder).
+/// Protected findings are not listed. Groups are ordered by size, largest first, and so
+/// are rows.
 /// </summary>
 public sealed class CleanResultsBuilder
 {
@@ -32,7 +34,7 @@ public sealed class CleanResultsBuilder
     #endregion
 
     #region Static Fields
-    private static readonly StorageCategory[] safeCategories = [StorageCategory.BuildOutput, StorageCategory.NuGetCache, StorageCategory.TemporaryFiles];
+    private static readonly StorageCategory[] safeCategories = [StorageCategory.BuildOutput, StorageCategory.NuGetCache, StorageCategory.TemporaryFiles, StorageCategory.WindowsTemporaryFiles, StorageCategory.OtherUsersTemporaryFiles];
 
     private static readonly Dictionary<StorageCategory, string> categoryNames = new Dictionary<StorageCategory, string>
     {
@@ -45,7 +47,9 @@ public sealed class CleanResultsBuilder
         [StorageCategory.SystemFile] = StringKeys.CleanCategorySystemFile,
         [StorageCategory.VirtualMachine] = StringKeys.CleanCategoryVirtualMachine,
         [StorageCategory.GameInstall] = StringKeys.CleanCategoryGameInstall,
-        [StorageCategory.ProtectedFolder] = StringKeys.CleanCategoryProtectedFolder
+        [StorageCategory.ProtectedFolder] = StringKeys.CleanCategoryProtectedFolder,
+        [StorageCategory.WindowsTemporaryFiles] = StringKeys.CleanCategoryWindowsTemporaryFiles,
+        [StorageCategory.OtherUsersTemporaryFiles] = StringKeys.CleanCategoryOtherUsersTemporaryFiles
     };
 
     private static readonly Dictionary<string, string> reviewReasons = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -66,6 +70,7 @@ public sealed class CleanResultsBuilder
         [StorageExplanationKeys.WindowsKit] = StringKeys.CleanReasonWindowsKit,
         [StorageExplanationKeys.UserTemp] = StringKeys.CleanReasonUserTemp,
         [StorageExplanationKeys.WindowsTemp] = StringKeys.CleanReasonWindowsTemp,
+        [StorageExplanationKeys.OtherUserTemp] = StringKeys.CleanReasonUserTemp,
         [StorageExplanationKeys.ComponentStore] = StringKeys.CleanReasonComponentStore,
         [StorageExplanationKeys.PageFile] = StringKeys.CleanReasonPageFile,
         [StorageExplanationKeys.HibernationFile] = StringKeys.CleanReasonHibernationFile,
@@ -120,15 +125,27 @@ public sealed class CleanResultsBuilder
                 continue;
 
             List<FindingRowViewModel> rows = items.Select(CreateRow).ToList();
+            long fileCount = items.Sum(item => item.FileCount);
             groups.Add(category switch
             {
                 StorageCategory.BuildOutput => CreateGroup(BuildOutputGlyph, StringKeys.CleanGroupBuildOutput, formatter.Format(StringKeys.CleanGroupBuildOutputCount, rows.Count), StringKeys.CleanShowAllFolders, rows),
                 StorageCategory.NuGetCache => CreateGroup(NuGetGlyph, StringKeys.CleanGroupNuGetCache, formatter.Format(StringKeys.CleanGroupNuGetCacheCount, rows.Count), StringKeys.CleanShowAllItems, rows),
+                StorageCategory.WindowsTemporaryFiles => CreateGroup(TemporaryGlyph, StringKeys.CleanGroupWindowsTemp, formatter.Format(StringKeys.CleanGroupWindowsTempCount, fileCount), StringKeys.CleanShowAllItems, rows),
+                StorageCategory.OtherUsersTemporaryFiles => CreateGroup(TemporaryGlyph, StringKeys.CleanGroupOtherUsersTemp, formatter.Format(StringKeys.CleanGroupOtherUsersTempCount, fileCount), StringKeys.CleanShowAllItems, rows),
                 _ => CreateGroup(TemporaryGlyph, StringKeys.CleanGroupTemporaryFiles, formatter.Format(StringKeys.CleanGroupTemporaryFilesCount, rows.Count), StringKeys.CleanShowAllItems, rows)
             });
         }
 
         return Order(groups);
+    }
+
+    /// <summary>
+    /// The component store finding the page offers as its own opt-in item, or null when
+    /// the scan has none to offer: DISM could not run, or there is nothing to reclaim.
+    /// </summary>
+    public static StorageFinding? FindComponentStore(StorageScanReport report)
+    {
+        return report.Findings.FirstOrDefault(IsComponentStoreItem);
     }
 
     public IReadOnlyList<CategoryGroupViewModel> BuildReviewGroups(CleanScanResult scan)
@@ -162,8 +179,8 @@ public sealed class CleanResultsBuilder
             CreateReviewGroup(GameGlyph, StringKeys.CleanGroupGames, formatter.Format(StringKeys.CleanGroupGamesCount, games.Count), games)
         ];
 
-        // What is left belongs to no designed group: other accounts' and Windows' temporary
-        // folders and the component store. It is listed only when there is some.
+        // What is left belongs to no designed group, such as a component store DISM could not
+        // size. It is listed only when there is some.
         if (findings.Count > 0)
             groups.Add(CreateReviewGroup(OtherGlyph, StringKeys.CleanGroupOther, formatter.Format(StringKeys.CleanGroupOtherCount, findings.Count), findings));
 
@@ -238,7 +255,15 @@ public sealed class CleanResultsBuilder
         if (finding.Category == StorageCategory.ProtectedFolder || finding.Safety == StorageSafety.Protected)
             return false;
 
+        if (IsComponentStoreItem(finding))
+            return false;
+
         return finding.Safety == StorageSafety.Review || !covered.Contains(Trim(finding.Path));
+    }
+
+    private static bool IsComponentStoreItem(StorageFinding finding)
+    {
+        return finding.Category == StorageCategory.ComponentStore && finding.Safety == StorageSafety.Safe && finding.Action == StorageAction.Compact && finding.SizeOnDisk > 0;
     }
 
     /// <summary>

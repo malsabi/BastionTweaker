@@ -43,6 +43,32 @@ public static class CleanRules
     }
 
     /// <summary>
+    /// Windows' own temporary folder, Windows\Temp.
+    /// </summary>
+    public static string GetWindowsTempFolder(StorageLocations locations)
+    {
+        return StoragePath.Normalize(Path.Join(locations.WindowsDirectory, TempFolderName));
+    }
+
+    /// <summary>
+    /// The temporary folders of every profile except the account running Bastion. When
+    /// that account's profile is unknown, no profile counts as another account's.
+    /// </summary>
+    public static IReadOnlyList<string> GetOtherUsersTempFolders(StorageLocations locations)
+    {
+        string? currentUserTemp = GetCurrentUserTempFolder(locations);
+
+        if (currentUserTemp == null)
+            return [];
+
+        return locations.UserProfiles
+            .Select(profile => StoragePath.Normalize(Path.Join(profile.LocalAppDataPath, TempFolderName)))
+            .Where(folder => !string.Equals(folder, currentUserTemp, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
     /// True when a temporary file was neither created nor written in the last 24 hours.
     /// Both times count, because copying or extracting a file keeps its old write time.
     /// </summary>

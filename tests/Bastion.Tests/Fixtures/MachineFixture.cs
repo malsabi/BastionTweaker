@@ -34,6 +34,12 @@ public sealed class MachineFixture : IDisposable
     #endregion
 
     #region Properties
+    /// <summary>
+    /// The component cleanup every host built from this machine uses. The real DISM
+    /// cleanup is never run by a test.
+    /// </summary>
+    public RecordingComponentStoreCleaner ComponentStoreCleaner { get; } = new RecordingComponentStoreCleaner();
+
     public TemporaryFolder Folder
     {
         get
@@ -72,6 +78,7 @@ public sealed class MachineFixture : IDisposable
             ProgramFiles = folder.PathOf("Program Files"),
             ProgramFilesX86 = folder.PathOf("Program Files (x86)"),
             ProgramData = folder.PathOf("ProgramData"),
+            CurrentUserProfilePath = ProfilePath,
             UserProfiles = [new UserProfileLocation { UserName = UserName, ProfilePath = ProfilePath, LocalAppDataPath = Path.Join(ProfilePath, @"AppData\Local") }],
             BuildRoots = [Path.Join(ProfilePath, "source")],
             DotNetRoots = [folder.PathOf(@"Program Files\dotnet")],
@@ -101,6 +108,8 @@ public sealed class MachineFixture : IDisposable
             new AndroidEmulatorDetector(measurer),
             new DeveloperKitDetector(measurer),
             new TemporaryFilesDetector(measurer),
+            new WindowsTempDetector(measurer),
+            new OtherUsersTempDetector(measurer),
             new ComponentStoreDetector(new DismComponentStoreAnalyzer(dismRunner ?? new RecordedProcessRunner(0, DismSamples.AnalyzeComponentStore))),
             new SystemFileDetector(CreateSystemFileSettings(), diskMap),
             new VirtualMachineDetector(CreateVirtualMachineInventory(), diskMap),
@@ -118,6 +127,7 @@ public sealed class MachineFixture : IDisposable
         services.Replace(ServiceDescriptor.Singleton<IStorageLocationsProvider>(new FixedLocationsProvider(locations)));
         services.Replace(ServiceDescriptor.Singleton<INuGetLocator>(CreateNuGetLocator()));
         services.Replace(ServiceDescriptor.Singleton<IComponentStoreAnalyzer>(new DismComponentStoreAnalyzer(new RecordedProcessRunner(0, DismSamples.AnalyzeComponentStore))));
+        services.Replace(ServiceDescriptor.Singleton<IComponentStoreCleaner>(ComponentStoreCleaner));
         services.Replace(ServiceDescriptor.Singleton<ISystemFileSettings>(CreateSystemFileSettings()));
         services.Replace(ServiceDescriptor.Singleton<IVirtualMachineInventory>(CreateVirtualMachineInventory()));
         services.RemoveAll<IInstalledGameSource>();
