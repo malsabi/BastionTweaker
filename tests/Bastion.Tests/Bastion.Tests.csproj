@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\Bastion.Core\Bastion.Core.csproj" />
     <ProjectReference Include="..\..\src\Bastion.Presentation\Bastion.Presentation.csproj" />
     <ProjectReference Include="..\..\src\Bastion.Windows\Bastion.Windows.csproj" />
+    <ProjectReference Include="..\..\tools\Bastion.Release\Bastion.Release.csproj" />
   </ItemGroup>
 
   <ItemGroup>
