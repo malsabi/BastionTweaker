@@ -62,7 +62,7 @@ public sealed class CleanViewModelTests : IDisposable
         Assert.Equal(CleanPageState.Results, clean.State);
         Assert.Equal("3 items, 4.5 GB. These are deleted when you press Clean now.", clean.SafeSummaryText);
         Assert.Equal(["Build output", "NuGet cache"], clean.SafeGroups.Select(group => group.Name));
-        Assert.Equal(["2 folders", "1 items in the download cache"], clean.SafeGroups.Select(group => group.CountText));
+        Assert.Equal(["2 folders", "1 item in the download cache"], clean.SafeGroups.Select(group => group.CountText));
         Assert.Equal("4.0 GB", clean.SafeGroups[0].SizeText);
         Assert.True(clean.SafeGroups[0].IsExpanded);
         Assert.Equal(["App.Tests\\bin", "App.Core\\obj"], clean.SafeGroups[0].Rows.Select(row => row.Name));
@@ -211,7 +211,7 @@ public sealed class CleanViewModelTests : IDisposable
         Assert.True(clean.IsResultSuccess);
         Assert.Equal("Cleaning finished", clean.ResultTitle);
         Assert.Equal("Freed 3.5 GB from 2 items.", clean.ResultSummary);
-        Assert.Equal("1 items were skipped and stay on disk. Nothing marked for review was touched.", clean.ResultDetail);
+        Assert.Equal("1 item was skipped and stays on disk. Nothing marked for review was touched.", clean.ResultDetail);
         FindingRowViewModel skipped = Assert.Single(clean.SkippedRows);
         Assert.Equal("App.Core\\obj", skipped.Name);
         Assert.Equal("In use by another program", skipped.Reason);

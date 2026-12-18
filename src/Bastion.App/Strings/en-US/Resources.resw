@@ -1486,4 +1486,68 @@
     <value>Windows did not make the change.</value>
     <comment>Undo failed without a reason</comment>
   </data>
+  <data name="Home_LastCleanOn_One" xml:space="preserve">
+    <value>On {0}, 1 item cleaned</value>
+    <comment>Home last clean, one item. {0} = date</comment>
+  </data>
+  <data name="Clean_CleaningTitle_One" xml:space="preserve">
+    <value>Cleaning 1 item</value>
+    <comment>Progress title, one item</comment>
+  </data>
+  <data name="Clean_SafeSummary_One" xml:space="preserve">
+    <value>1 item, {1}. It is deleted when you press Clean now.</value>
+    <comment>Safe summary, one item. {1} = size</comment>
+  </data>
+  <data name="Clean_ConfirmTitle_One" xml:space="preserve">
+    <value>Clean 1 item?</value>
+    <comment>Confirmation title, one item</comment>
+  </data>
+  <data name="Clean_FinishedSummary_One" xml:space="preserve">
+    <value>Freed {0} from 1 item.</value>
+    <comment>Finished summary, one item. {0} = size</comment>
+  </data>
+  <data name="Clean_FinishedSkipped_One" xml:space="preserve">
+    <value>1 item was skipped and stays on disk. Nothing marked for review was touched.</value>
+    <comment>Finished, one item skipped</comment>
+  </data>
+  <data name="Clean_GroupBuildOutputCount_One" xml:space="preserve">
+    <value>1 folder</value>
+    <comment>Group count, one</comment>
+  </data>
+  <data name="Clean_GroupNuGetCacheCount_One" xml:space="preserve">
+    <value>1 item in the download cache</value>
+    <comment>Group count, one</comment>
+  </data>
+  <data name="Clean_GroupTemporaryFilesCount_One" xml:space="preserve">
+    <value>1 item older than a day</value>
+    <comment>Group count, one</comment>
+  </data>
+  <data name="Clean_GroupSystemFilesCount_One" xml:space="preserve">
+    <value>1 file; change it in Windows settings</value>
+    <comment>Group count, one</comment>
+  </data>
+  <data name="Clean_GroupBuildOutputReviewCount_One" xml:space="preserve">
+    <value>1 folder without restore files</value>
+    <comment>Group count, one</comment>
+  </data>
+  <data name="Clean_GroupOtherCount_One" xml:space="preserve">
+    <value>1 item that Windows or another account uses</value>
+    <comment>Group count, one</comment>
+  </data>
+  <data name="Clean_GroupWindowsTempCount_One" xml:space="preserve">
+    <value>1 file</value>
+    <comment>Group count, one</comment>
+  </data>
+  <data name="Clean_GroupOtherUsersTempCount_One" xml:space="preserve">
+    <value>1 file older than 24 hours</value>
+    <comment>Group count, one</comment>
+  </data>
+  <data name="Clean_GroupDeveloperKitsCount_One" xml:space="preserve">
+    <value>1 older SDK or kit version</value>
+    <comment>Group count, one</comment>
+  </data>
+  <data name="Clean_GroupGamesCount_One" xml:space="preserve">
+    <value>1 game</value>
+    <comment>Group count, one</comment>
+  </data>
 </root>

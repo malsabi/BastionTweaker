@@ -245,7 +245,7 @@ public sealed partial class CleanViewModel : ObservableObject
         CleanScanResult current = scan;
         bool includeComponentStore = IsComponentStoreSelected && HasComponentStore;
         int count = current.Plan.Items.Count + (includeComponentStore ? 1 : 0);
-        string title = formatter.Format(StringKeys.CleanConfirmTitle, count);
+        string title = formatter.FormatPlural(count, StringKeys.CleanConfirmTitleOne, StringKeys.CleanConfirmTitle, count);
         string message = formatter.Format(StringKeys.CleanConfirmMessage, formatter.FormatTotalSize(current.Plan.TotalSizeOnDisk));
 
         if (includeComponentStore)
@@ -256,7 +256,7 @@ public sealed partial class CleanViewModel : ObservableObject
         if (!confirmed)
             return;
 
-        ProgressTitle = formatter.Format(StringKeys.CleanCleaningTitle, count);
+        ProgressTitle = formatter.FormatPlural(count, StringKeys.CleanCleaningTitleOne, StringKeys.CleanCleaningTitle, count);
         ProgressDetail = formatter.GetString(includeComponentStore ? StringKeys.CleanCleaningDetailComponentStore : StringKeys.CleanCleaningDetail);
         IsProgressIndeterminate = true;
         State = CleanPageState.Cleaning;
@@ -293,7 +293,7 @@ public sealed partial class CleanViewModel : ObservableObject
         IsComponentStoreSelected = false;
         HasComponentStore = componentStore != null;
         ComponentStoreSizeText = componentStore != null ? formatter.FormatTotalSize(componentStore.SizeOnDisk) : string.Empty;
-        SafeSummaryText = HasSafeItems ? formatter.Format(StringKeys.CleanSafeSummary, result.Plan.Items.Count, formatter.FormatTotalSize(result.Plan.TotalSizeOnDisk)) : formatter.GetString(StringKeys.CleanNothingSafe);
+        SafeSummaryText = HasSafeItems ? formatter.FormatPlural(result.Plan.Items.Count, StringKeys.CleanSafeSummaryOne, StringKeys.CleanSafeSummary, result.Plan.Items.Count, formatter.FormatTotalSize(result.Plan.TotalSizeOnDisk)) : formatter.GetString(StringKeys.CleanNothingSafe);
         State = CleanPageState.Results;
     }
 
@@ -307,8 +307,8 @@ public sealed partial class CleanViewModel : ObservableObject
 
         IsResultSuccess = true;
         ResultTitle = formatter.GetString(StringKeys.CleanFinishedTitle);
-        ResultSummary = formatter.Format(StringKeys.CleanFinishedSummary, formatter.FormatTotalSize(run.BytesFreed), run.Deleted.Count);
-        ResultDetail = run.Skipped.Count > 0 ? formatter.Format(StringKeys.CleanFinishedSkipped, run.Skipped.Count) : formatter.GetString(StringKeys.CleanFinishedNoneSkipped);
+        ResultSummary = formatter.FormatPlural(run.Deleted.Count, StringKeys.CleanFinishedSummaryOne, StringKeys.CleanFinishedSummary, formatter.FormatTotalSize(run.BytesFreed), run.Deleted.Count);
+        ResultDetail = run.Skipped.Count > 0 ? formatter.FormatPlural(run.Skipped.Count, StringKeys.CleanFinishedSkippedOne, StringKeys.CleanFinishedSkipped, run.Skipped.Count) : formatter.GetString(StringKeys.CleanFinishedNoneSkipped);
         Replace(SkippedRows, builder.BuildSkippedRows(run));
         HasSkippedItems = SkippedRows.Count > 0;
         State = CleanPageState.Finished;

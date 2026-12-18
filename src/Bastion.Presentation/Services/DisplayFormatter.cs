@@ -51,6 +51,15 @@ public sealed class DisplayFormatter
         return count == 1 ? GetString(oneKey) : Format(otherKey, count.ToString("N0", CultureInfo.CurrentCulture));
     }
 
+    /// <summary>
+    /// Formats with the one key when the count is 1, otherwise with the other key. The
+    /// values fill the text as usual; the count is not added to them.
+    /// </summary>
+    public string FormatPlural(long count, string oneKey, string otherKey, params object[] values)
+    {
+        return Format(count == 1 ? oneKey : otherKey, values);
+    }
+
     public string FormatWholeSize(long bytes)
     {
         return FormatSize(bytes, WholeFormat);

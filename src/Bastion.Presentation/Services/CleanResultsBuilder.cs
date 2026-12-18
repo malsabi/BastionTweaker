@@ -128,11 +128,11 @@ public sealed class CleanResultsBuilder
             long fileCount = items.Sum(item => item.FileCount);
             groups.Add(category switch
             {
-                StorageCategory.BuildOutput => CreateGroup(BuildOutputGlyph, StringKeys.CleanGroupBuildOutput, formatter.Format(StringKeys.CleanGroupBuildOutputCount, rows.Count), StringKeys.CleanShowAllFolders, rows),
-                StorageCategory.NuGetCache => CreateGroup(NuGetGlyph, StringKeys.CleanGroupNuGetCache, formatter.Format(StringKeys.CleanGroupNuGetCacheCount, rows.Count), StringKeys.CleanShowAllItems, rows),
-                StorageCategory.WindowsTemporaryFiles => CreateGroup(TemporaryGlyph, StringKeys.CleanGroupWindowsTemp, formatter.Format(StringKeys.CleanGroupWindowsTempCount, fileCount), StringKeys.CleanShowAllItems, rows),
-                StorageCategory.OtherUsersTemporaryFiles => CreateGroup(TemporaryGlyph, StringKeys.CleanGroupOtherUsersTemp, formatter.Format(StringKeys.CleanGroupOtherUsersTempCount, fileCount), StringKeys.CleanShowAllItems, rows),
-                _ => CreateGroup(TemporaryGlyph, StringKeys.CleanGroupTemporaryFiles, formatter.Format(StringKeys.CleanGroupTemporaryFilesCount, rows.Count), StringKeys.CleanShowAllItems, rows)
+                StorageCategory.BuildOutput => CreateGroup(BuildOutputGlyph, StringKeys.CleanGroupBuildOutput, formatter.FormatPlural(rows.Count, StringKeys.CleanGroupBuildOutputCountOne, StringKeys.CleanGroupBuildOutputCount, rows.Count), StringKeys.CleanShowAllFolders, rows),
+                StorageCategory.NuGetCache => CreateGroup(NuGetGlyph, StringKeys.CleanGroupNuGetCache, formatter.FormatPlural(rows.Count, StringKeys.CleanGroupNuGetCacheCountOne, StringKeys.CleanGroupNuGetCacheCount, rows.Count), StringKeys.CleanShowAllItems, rows),
+                StorageCategory.WindowsTemporaryFiles => CreateGroup(TemporaryGlyph, StringKeys.CleanGroupWindowsTemp, formatter.FormatPlural(fileCount, StringKeys.CleanGroupWindowsTempCountOne, StringKeys.CleanGroupWindowsTempCount, fileCount), StringKeys.CleanShowAllItems, rows),
+                StorageCategory.OtherUsersTemporaryFiles => CreateGroup(TemporaryGlyph, StringKeys.CleanGroupOtherUsersTemp, formatter.FormatPlural(fileCount, StringKeys.CleanGroupOtherUsersTempCountOne, StringKeys.CleanGroupOtherUsersTempCount, fileCount), StringKeys.CleanShowAllItems, rows),
+                _ => CreateGroup(TemporaryGlyph, StringKeys.CleanGroupTemporaryFiles, formatter.FormatPlural(rows.Count, StringKeys.CleanGroupTemporaryFilesCountOne, StringKeys.CleanGroupTemporaryFilesCount, rows.Count), StringKeys.CleanShowAllItems, rows)
             });
         }
 
@@ -172,17 +172,17 @@ public sealed class CleanResultsBuilder
         [
             CreateReviewGroup(VirtualMachineGlyph, StringKeys.CleanGroupVirtualMachines, formatter.Format(StringKeys.CleanGroupVirtualMachinesCount, virtualMachines.Count), virtualMachines),
             CreateReviewGroup(NuGetGlyph, StringKeys.CleanGroupNuGetPackages, formatter.GetString(StringKeys.CleanGroupNuGetPackagesCount), nuGet),
-            CreateReviewGroup(SystemFileGlyph, StringKeys.CleanGroupSystemFiles, formatter.Format(StringKeys.CleanGroupSystemFilesCount, systemFiles.Count), systemFiles),
+            CreateReviewGroup(SystemFileGlyph, StringKeys.CleanGroupSystemFiles, formatter.FormatPlural(systemFiles.Count, StringKeys.CleanGroupSystemFilesCountOne, StringKeys.CleanGroupSystemFilesCount, systemFiles.Count), systemFiles),
             CreateReviewGroup(AndroidGlyph, StringKeys.CleanGroupAndroid, formatter.Format(StringKeys.CleanGroupAndroidCount, devices, android.Count - devices), android),
-            CreateReviewGroup(DeveloperKitGlyph, StringKeys.CleanGroupDeveloperKits, formatter.Format(StringKeys.CleanGroupDeveloperKitsCount, kits.Count), kits),
-            CreateReviewGroup(BuildOutputGlyph, StringKeys.CleanGroupBuildOutput, formatter.Format(StringKeys.CleanGroupBuildOutputReviewCount, buildOutput.Count), buildOutput),
-            CreateReviewGroup(GameGlyph, StringKeys.CleanGroupGames, formatter.Format(StringKeys.CleanGroupGamesCount, games.Count), games)
+            CreateReviewGroup(DeveloperKitGlyph, StringKeys.CleanGroupDeveloperKits, formatter.FormatPlural(kits.Count, StringKeys.CleanGroupDeveloperKitsCountOne, StringKeys.CleanGroupDeveloperKitsCount, kits.Count), kits),
+            CreateReviewGroup(BuildOutputGlyph, StringKeys.CleanGroupBuildOutput, formatter.FormatPlural(buildOutput.Count, StringKeys.CleanGroupBuildOutputReviewCountOne, StringKeys.CleanGroupBuildOutputReviewCount, buildOutput.Count), buildOutput),
+            CreateReviewGroup(GameGlyph, StringKeys.CleanGroupGames, formatter.FormatPlural(games.Count, StringKeys.CleanGroupGamesCountOne, StringKeys.CleanGroupGamesCount, games.Count), games)
         ];
 
         // What is left belongs to no designed group, such as a component store DISM could not
         // size. It is listed only when there is some.
         if (findings.Count > 0)
-            groups.Add(CreateReviewGroup(OtherGlyph, StringKeys.CleanGroupOther, formatter.Format(StringKeys.CleanGroupOtherCount, findings.Count), findings));
+            groups.Add(CreateReviewGroup(OtherGlyph, StringKeys.CleanGroupOther, formatter.FormatPlural(findings.Count, StringKeys.CleanGroupOtherCountOne, StringKeys.CleanGroupOtherCount, findings.Count), findings));
 
         return Order(groups);
     }
