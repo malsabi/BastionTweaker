@@ -42,7 +42,9 @@ function Get-RelativeFiles([string]$Folder) {
 if (Test-Path $Output) { Remove-Item -Recurse -Force $Output }
 Invoke-Publish 'src/Bastion.Agent/Bastion.Agent.csproj' $Output
 Invoke-Publish 'src/Bastion.App/Bastion.App.csproj' $Output
-Copy-Item LICENSE, README.md, CHANGELOG.md $Output
+# CHANGELOG.md exists only in a release run, which writes it before publishing.
+Copy-Item LICENSE, README.md $Output
+if (Test-Path CHANGELOG.md) { Copy-Item CHANGELOG.md $Output }
 
 $intermediate = Join-Path $root "obj/publish/$Rid"
 New-Item -ItemType Directory -Force $intermediate | Out-Null
