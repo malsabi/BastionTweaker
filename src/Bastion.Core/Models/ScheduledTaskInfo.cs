@@ -1,3 +1,5 @@
+using Bastion.Core.Enums;
+
 namespace Bastion.Core.Models;
 
 /// <summary>
@@ -26,5 +28,10 @@ public sealed record ScheduledTaskInfo
     /// administrator rights.
     /// </summary>
     public bool NeedsAdministrator { get; init; }
+
+    /// <summary>
+    /// When the task runs: at sign-in for a startup app, otherwise in the background.
+    /// </summary>
+    public TaskSchedule Schedule { get; init; }
     #endregion
 }

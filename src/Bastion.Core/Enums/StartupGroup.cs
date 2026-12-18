@@ -9,5 +9,6 @@ public enum StartupGroup
 
     StartupFolder,
 
-    ScheduledTask
+    ScheduledTask,
+    BackgroundTask
 }

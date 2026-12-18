@@ -34,7 +34,8 @@ public sealed partial class HistoryViewModel : ObservableObject
         [StartupLocation.RegistryAllUsers32] = StringKeys.StartupSourceRegistryAllUsers32,
         [StartupLocation.StartupFolderCurrentUser] = StringKeys.StartupSourceFolderCurrentUser,
         [StartupLocation.StartupFolderAllUsers] = StringKeys.StartupSourceFolderAllUsers,
-        [StartupLocation.ScheduledTask] = StringKeys.StartupSourceScheduledTask
+        [StartupLocation.ScheduledTask] = StringKeys.StartupSourceScheduledTask,
+        [StartupLocation.BackgroundTask] = StringKeys.StartupSourceBackgroundTask
     };
 
     private static readonly Dictionary<ServiceStartType, string> startTypeKeys = new Dictionary<ServiceStartType, string>
@@ -150,6 +151,9 @@ public sealed partial class HistoryViewModel : ObservableObject
 
     private string StartupTitle(StartupChange change)
     {
+        if (change.Location == StartupLocation.BackgroundTask)
+            return formatter.Format(change.IsEnabled ? StringKeys.HistoryTaskOn : StringKeys.HistoryTaskOff, change.EntryName);
+
         return formatter.Format(change.IsEnabled ? StringKeys.HistoryStartupOn : StringKeys.HistoryStartupOff, change.EntryName);
     }
 

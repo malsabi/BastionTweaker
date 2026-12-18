@@ -3,11 +3,12 @@ using Bastion.Core.Models;
 namespace Bastion.Core.Interfaces;
 
 /// <summary>
-/// Reads scheduled tasks that start at sign-in, and enables or disables them.
+/// Reads third-party scheduled tasks, those that start at sign-in and those that run in
+/// the background, and enables or disables them.
 /// </summary>
 public interface IScheduledTaskService
 {
-    public IReadOnlyList<ScheduledTaskInfo> GetSignInTasks();
+    public IReadOnlyList<ScheduledTaskInfo> GetTasks();
 
     /// <summary>
     /// Throws <see cref="UnauthorizedAccessException"/> without the rights to change it.

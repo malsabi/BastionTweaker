@@ -3,7 +3,8 @@ using Bastion.Core.Enums;
 namespace Bastion.Core.Models;
 
 /// <summary>
-/// A program that starts when the user signs in, wherever it is registered.
+/// A program that starts when the user signs in, wherever it is registered, or a
+/// third-party scheduled task that runs in the background.
 /// </summary>
 public sealed record StartupEntry
 {
@@ -41,6 +42,11 @@ public sealed record StartupEntry
     /// </summary>
     public bool NeedsAdministrator { get; init; }
 
+    /// <summary>
+    /// When a scheduled task runs; null for other entries.
+    /// </summary>
+    public TaskSchedule? Schedule { get; init; }
+
     public StartupGroup Group
     {
         get
@@ -49,6 +55,7 @@ public sealed record StartupEntry
             {
                 StartupLocation.StartupFolderCurrentUser or StartupLocation.StartupFolderAllUsers => StartupGroup.StartupFolder,
                 StartupLocation.ScheduledTask => StartupGroup.ScheduledTask,
+                StartupLocation.BackgroundTask => StartupGroup.BackgroundTask,
                 _ => StartupGroup.Registry
             };
         }

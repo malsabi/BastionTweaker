@@ -1550,4 +1550,60 @@
     <value>1 game</value>
     <comment>Group count, one</comment>
   </data>
+  <data name="Startup_Source_BackgroundTask" xml:space="preserve">
+    <value>Scheduled task</value>
+    <comment>Where a background task is, in History</comment>
+  </data>
+  <data name="Startup_Schedule_Startup" xml:space="preserve">
+    <value>Scheduled task, at startup</value>
+    <comment>Background task schedule</comment>
+  </data>
+  <data name="Startup_Schedule_Daily" xml:space="preserve">
+    <value>Scheduled task, daily</value>
+    <comment>Background task schedule</comment>
+  </data>
+  <data name="Startup_Schedule_Weekly" xml:space="preserve">
+    <value>Scheduled task, weekly</value>
+    <comment>Background task schedule</comment>
+  </data>
+  <data name="Startup_Schedule_Monthly" xml:space="preserve">
+    <value>Scheduled task, monthly</value>
+    <comment>Background task schedule</comment>
+  </data>
+  <data name="Startup_Schedule_Once" xml:space="preserve">
+    <value>Scheduled task, once</value>
+    <comment>Background task schedule</comment>
+  </data>
+  <data name="Startup_Schedule_Idle" xml:space="preserve">
+    <value>Scheduled task, when idle</value>
+    <comment>Background task schedule</comment>
+  </data>
+  <data name="Startup_Schedule_Event" xml:space="preserve">
+    <value>Scheduled task, on an event</value>
+    <comment>Background task schedule</comment>
+  </data>
+  <data name="Startup_Schedule_Other" xml:space="preserve">
+    <value>Scheduled task</value>
+    <comment>Background task schedule</comment>
+  </data>
+  <data name="History_TaskOff" xml:space="preserve">
+    <value>Turned off {0}</value>
+    <comment>History title for a background task. {0} = task</comment>
+  </data>
+  <data name="History_TaskOn" xml:space="preserve">
+    <value>Turned on {0}</value>
+    <comment>History title for a background task. {0} = task</comment>
+  </data>
+  <data name="Startup_GroupBackground" xml:space="preserve">
+    <value>Background tasks</value>
+    <comment>Startup page group heading</comment>
+  </data>
+  <data name="Startup_GroupBackgroundDetail" xml:space="preserve">
+    <value>Third-party scheduled tasks that don't run at sign-in</value>
+    <comment>Startup page group detail</comment>
+  </data>
+  <data name="Startup_GroupBackgroundEmpty" xml:space="preserve">
+    <value>No third-party background tasks.</value>
+    <comment>Startup page group with no entries</comment>
+  </data>
 </root>

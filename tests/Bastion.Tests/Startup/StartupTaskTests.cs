@@ -47,6 +47,23 @@ public sealed class StartupTaskTests : IDisposable
         Assert.Equal(StartupLocation.ScheduledTask, Assert.Single(machine.Journal.ReadAll()).Location);
         Assert.Equal(["startup", "set", @"ScheduledTask:\Samsung Magician", "off"], Assert.Single(machine.Agent.Runs));
     }
+
+    [Fact]
+    public async Task ATaskThatDoesNotRunAtSignInIsListedUnderBackgroundTasksWithItsSchedule()
+    {
+        machine.Tasks.Tasks.Add(new ScheduledTaskInfo { Path = @"\Contoso Updater", Name = "Contoso Updater", Command = @"C:\Program Files\Contoso\update.exe", Author = "Contoso", IsEnabled = true, Schedule = TaskSchedule.Daily });
+        StartupViewModel startup = await machine.LoadAsync(true);
+
+        StartupGroupViewModel background = startup.Groups.Single(group => group.Group == StartupGroup.BackgroundTask);
+        StartupEntryViewModel row = Assert.Single(background.Entries);
+        Assert.Equal(("Contoso Updater", "Scheduled task, daily"), (row.Name, row.SourceText));
+        Assert.DoesNotContain(startup.Groups.Single(group => group.Group == StartupGroup.ScheduledTask).Entries, entry => entry.Name == "Contoso Updater");
+
+        row.IsEnabled = false;
+
+        Assert.Equal((@"\Contoso Updater", false), machine.Tasks.Changes.Last());
+        Assert.Equal(StartupLocation.BackgroundTask, Assert.Single(machine.Journal.ReadAll()).Location);
+    }
     #endregion
 
     #region Interface Implementations

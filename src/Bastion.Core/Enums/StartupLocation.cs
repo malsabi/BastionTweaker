@@ -27,5 +27,6 @@ public enum StartupLocation
     /// <summary>
     /// A scheduled task with a sign-in trigger.
     /// </summary>
-    ScheduledTask
+    ScheduledTask,
+    BackgroundTask
 }

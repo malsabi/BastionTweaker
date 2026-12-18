@@ -28,7 +28,19 @@ public sealed partial class StartupViewModel : ObservableObject
         [StartupLocation.RegistryAllUsers32] = StringKeys.StartupSourceRegistryAllUsers32,
         [StartupLocation.StartupFolderCurrentUser] = StringKeys.StartupSourceFolderCurrentUser,
         [StartupLocation.StartupFolderAllUsers] = StringKeys.StartupSourceFolderAllUsers,
-        [StartupLocation.ScheduledTask] = StringKeys.StartupSourceScheduledTask
+        [StartupLocation.ScheduledTask] = StringKeys.StartupSourceScheduledTask,
+        [StartupLocation.BackgroundTask] = StringKeys.StartupSourceBackgroundTask
+    };
+
+    private static readonly Dictionary<TaskSchedule, string> scheduleKeys = new Dictionary<TaskSchedule, string>
+    {
+        [TaskSchedule.Startup] = StringKeys.StartupScheduleStartup,
+        [TaskSchedule.Daily] = StringKeys.StartupScheduleDaily,
+        [TaskSchedule.Weekly] = StringKeys.StartupScheduleWeekly,
+        [TaskSchedule.Monthly] = StringKeys.StartupScheduleMonthly,
+        [TaskSchedule.Once] = StringKeys.StartupScheduleOnce,
+        [TaskSchedule.Idle] = StringKeys.StartupScheduleIdle,
+        [TaskSchedule.Event] = StringKeys.StartupScheduleEvent
     };
     #endregion
 
@@ -74,11 +86,13 @@ public sealed partial class StartupViewModel : ObservableObject
         {
             [StartupGroup.Registry] = formatter.GetString(StringKeys.StartupGroupRegistryEmpty),
             [StartupGroup.StartupFolder] = formatter.GetString(StringKeys.StartupGroupFolderEmpty),
-            [StartupGroup.ScheduledTask] = formatter.GetString(StringKeys.StartupGroupTasksEmpty)
+            [StartupGroup.ScheduledTask] = formatter.GetString(StringKeys.StartupGroupTasksEmpty),
+            [StartupGroup.BackgroundTask] = formatter.GetString(StringKeys.StartupGroupBackgroundEmpty)
         };
         Groups.Add(new StartupGroupViewModel(StartupGroup.Registry, formatter.GetString(StringKeys.StartupGroupRegistry), formatter.GetString(StringKeys.StartupGroupRegistryDetail), emptyTexts[StartupGroup.Registry]));
         Groups.Add(new StartupGroupViewModel(StartupGroup.StartupFolder, formatter.GetString(StringKeys.StartupGroupFolder), formatter.GetString(StringKeys.StartupGroupFolderDetail), emptyTexts[StartupGroup.StartupFolder]));
         Groups.Add(new StartupGroupViewModel(StartupGroup.ScheduledTask, formatter.GetString(StringKeys.StartupGroupTasks), formatter.GetString(StringKeys.StartupGroupTasksDetail), emptyTexts[StartupGroup.ScheduledTask]));
+        Groups.Add(new StartupGroupViewModel(StartupGroup.BackgroundTask, formatter.GetString(StringKeys.StartupGroupBackground), formatter.GetString(StringKeys.StartupGroupBackgroundDetail), emptyTexts[StartupGroup.BackgroundTask]));
     }
 
     #region Public Methods
@@ -108,7 +122,7 @@ public sealed partial class StartupViewModel : ObservableObject
         foreach (StartupEntry entry in entries)
         {
             string publisher = string.IsNullOrWhiteSpace(entry.Publisher) ? unknownPublisher : entry.Publisher;
-            allEntries.Add(new StartupEntryViewModel(entry, publisher, formatter.GetString(sourceKeys[entry.Location]), ChangeEnabledAsync));
+            allEntries.Add(new StartupEntryViewModel(entry, publisher, SourceOf(entry), ChangeEnabledAsync));
         }
 
         ApplyFilter();
@@ -150,6 +164,17 @@ public sealed partial class StartupViewModel : ObservableObject
             group.HasEntries = group.Entries.Count > 0;
             group.EmptyText = inGroup.Count > 0 ? noMatches : emptyTexts[group.Group];
         }
+    }
+
+    /// <summary>
+    /// Where the entry is; for a background task, the task's schedule.
+    /// </summary>
+    private string SourceOf(StartupEntry entry)
+    {
+        if (entry.Location == StartupLocation.BackgroundTask)
+            return formatter.GetString(entry.Schedule is TaskSchedule schedule && scheduleKeys.TryGetValue(schedule, out string? key) ? key : StringKeys.StartupScheduleOther);
+
+        return formatter.GetString(sourceKeys[entry.Location]);
     }
 
     private void UpdateCount()

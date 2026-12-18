@@ -4,7 +4,7 @@ using Bastion.Core.Models;
 namespace Bastion.Tests.Doubles;
 
 /// <summary>
-/// Sign-in tasks held in memory; enabling or disabling one changes only its state.
+/// Scheduled tasks held in memory; enabling or disabling one changes only its state.
 /// </summary>
 public sealed class FakeScheduledTaskService : IScheduledTaskService
 {
@@ -15,7 +15,7 @@ public sealed class FakeScheduledTaskService : IScheduledTaskService
     #endregion
 
     #region Public Methods
-    public IReadOnlyList<ScheduledTaskInfo> GetSignInTasks()
+    public IReadOnlyList<ScheduledTaskInfo> GetTasks()
     {
         return Tasks.ToList();
     }

@@ -5,8 +5,9 @@ using Bastion.Core.Models;
 namespace Bastion.Windows.Startup;
 
 /// <summary>
-/// Scheduled tasks that start a program when the user signs in. A task is turned off or
-/// on by disabling or enabling it; its definition is never changed or deleted.
+/// Scheduled tasks that start a program when the user signs in, and third-party tasks
+/// that run in the background on another schedule. A task is turned off or on by
+/// disabling or enabling it; its definition is never changed or deleted.
 /// </summary>
 public sealed class ScheduledTaskSource : IStartupSource
 {
@@ -24,12 +25,12 @@ public sealed class ScheduledTaskSource : IStartupSource
     #region Public Methods
     public bool Reads(StartupLocation location)
     {
-        return location == StartupLocation.ScheduledTask;
+        return location == StartupLocation.ScheduledTask || location == StartupLocation.BackgroundTask;
     }
 
     public IReadOnlyList<StartupEntry> Read()
     {
-        return taskService.GetSignInTasks().Select(CreateEntry).ToList();
+        return taskService.GetTasks().Select(CreateEntry).ToList();
     }
 
     public void SetEnabled(StartupEntry entry, bool enabled)
@@ -43,18 +44,20 @@ public sealed class ScheduledTaskSource : IStartupSource
     {
         FileDescription? description = task.ExecutablePath != null ? describer.Describe(task.ExecutablePath) : null;
         string? publisher = string.IsNullOrWhiteSpace(description?.CompanyName) ? task.Author : description.CompanyName;
+        StartupLocation location = task.Schedule == TaskSchedule.SignIn ? StartupLocation.ScheduledTask : StartupLocation.BackgroundTask;
 
         return new StartupEntry
         {
-            Id = StartupEntry.CreateId(StartupLocation.ScheduledTask, task.Path),
+            Id = StartupEntry.CreateId(location, task.Path),
             Name = task.Name,
             Command = task.Command,
             ExecutablePath = task.ExecutablePath,
             Publisher = string.IsNullOrWhiteSpace(publisher) ? null : publisher,
-            Location = StartupLocation.ScheduledTask,
+            Location = location,
             Key = task.Path,
             IsEnabled = task.IsEnabled,
-            NeedsAdministrator = task.NeedsAdministrator
+            NeedsAdministrator = task.NeedsAdministrator,
+            Schedule = task.Schedule
         };
     }
     #endregion
