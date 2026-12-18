@@ -43,12 +43,15 @@ public partial class App : Application
         collection.AddSingleton<NavigationService>();
         collection.AddSingleton<INavigationService>(provider => provider.GetRequiredService<NavigationService>());
         collection.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
+        collection.AddSingleton<IDialogService, DialogService>();
+        collection.AddSingleton<IShellLauncher, ShellLauncher>();
         collection.AddBastionStorageScan();
         collection.AddBastionCleaning(AppContext.BaseDirectory);
         collection.AddBastionMachine();
 
         collection.AddSingleton<ShellViewModel>();
         collection.AddSingleton<HomeViewModel>();
+        collection.AddSingleton<CleanViewModel>();
         collection.AddSingleton<ShellWindow>();
 
         return collection.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });

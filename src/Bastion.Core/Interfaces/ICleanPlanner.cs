@@ -9,4 +9,10 @@ namespace Bastion.Core.Interfaces;
 public interface ICleanPlanner
 {
     public Task<CleanPlan> CreatePlanAsync(StorageScanRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Plans from a report an earlier scan made with the same request, without scanning
+    /// again. Only the report's safe findings a clean may touch are used.
+    /// </summary>
+    public Task<CleanPlan> CreatePlanAsync(StorageScanReport report, StorageScanRequest request, CancellationToken cancellationToken);
 }

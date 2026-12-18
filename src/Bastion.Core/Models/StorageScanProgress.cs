@@ -22,5 +22,15 @@ public sealed class StorageScanProgress
     /// Number of detectors in the scan.
     /// </summary>
     public int TotalCount { get; init; }
+
+    /// <summary>
+    /// Space this detector found that is safe to clean, after exclusions and protection.
+    /// </summary>
+    public long SafeSizeOnDisk { get; init; }
+
+    /// <summary>
+    /// Space this detector found that needs review.
+    /// </summary>
+    public long ReviewSizeOnDisk { get; init; }
     #endregion
 }

@@ -130,6 +130,17 @@ public sealed class CleaningFixture : IDisposable
     /// </summary>
     public async Task<AgentExitCode> RunAgentAsync(string[] arguments, IAgentConsole console)
     {
+        using IHost host = BuildHost(arguments, console);
+        AgentApplication application = host.Services.GetRequiredService<AgentApplication>();
+        return await application.RunAsync(arguments, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Builds the agent's services over this machine, the same ones the app uses for its
+    /// in-process scan and clean.
+    /// </summary>
+    public IHost BuildHost(string[] arguments, IAgentConsole console)
+    {
         HostApplicationBuilder builder = AgentHostBuilder.Create(arguments);
         builder.Services.Replace(ServiceDescriptor.Singleton(console));
         builder.Services.Replace(ServiceDescriptor.Singleton<IElevationService>(new FixedElevationService(false)));
@@ -140,15 +151,9 @@ public sealed class CleaningFixture : IDisposable
         builder.Services.Replace(ServiceDescriptor.Singleton<INuGetLocator>(NuGetLocator));
         builder.Services.Replace(ServiceDescriptor.Singleton(GitRepository));
         builder.Services.Replace(ServiceDescriptor.Singleton(AutomaticExclusions));
-
-        using IHost host = builder.Build();
-        AgentApplication application = host.Services.GetRequiredService<AgentApplication>();
-        return await application.RunAsync(arguments, TestContext.Current.CancellationToken);
+        return builder.Build();
     }
 
-    /// <summary>
-    /// Lists every file in the fixture without entering links, to show what a run deleted.
-    /// </summary>
     public HashSet<string> ListFiles()
     {
         EnumerationOptions options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };

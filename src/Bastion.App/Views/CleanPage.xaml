@@ -1,11 +1,121 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Figma: Screens / Clean - Before scan, Scanning, Results, Confirm and After cleaning. -->
 <Page
     x:Class="Bastion.App.Views.CleanPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <ScrollViewer>
-    <StackPanel Padding="36,32,36,32" Spacing="24">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Bastion.App.Controls"
+    xmlns:viewModels="using:Bastion.Presentation.ViewModels">
+  <Page.Resources>
+    <DataTemplate x:Key="CategoryGroupTemplate" x:DataType="viewModels:CategoryGroupViewModel">
+      <controls:CategoryGroup Item="{x:Bind}" />
+    </DataTemplate>
+    <DataTemplate x:Key="FindingRowTemplate" x:DataType="viewModels:FindingRowViewModel">
+      <controls:FindingRow Item="{x:Bind}" />
+    </DataTemplate>
+  </Page.Resources>
+
+  <Grid RowSpacing="24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- A collapsed error bar adds no spacing in a StackPanel. -->
+    <StackPanel Padding="36,32,36,0" Spacing="24">
       <TextBlock x:Uid="CleanTitle" Style="{StaticResource TitleTextBlockStyle}" />
+      <InfoBar Severity="Error" IsClosable="False" IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}" Message="{x:Bind ViewModel.ErrorText, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
     </StackPanel>
-  </ScrollViewer>
+
+    <!-- Before a scan -->
+    <StackPanel Grid.Row="1" Margin="36,0,36,32" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.IsReady, Mode=OneWay}">
+      <FontIcon Glyph="&#xEA99;" FontSize="32" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+      <TextBlock x:Uid="CleanEmptyTitle" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
+      <TextBlock x:Uid="CleanEmptyBody" MaxWidth="480" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextAlignment="Center" HorizontalAlignment="Center" />
+      <Button x:Uid="CleanScanButton" MinWidth="120" HorizontalAlignment="Center" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ScanCommand}" />
+      <TextBlock Text="{x:Bind ViewModel.LastScanText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="1" Visibility="{x:Bind ViewModel.HasStarted, Mode=OneWay}">
+      <StackPanel Padding="36,0,36,32" Spacing="24">
+
+        <!-- Scanning and cleaning -->
+        <Border
+            Padding="20"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="{ThemeResource OverlayCornerRadius}"
+            Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+          <StackPanel Spacing="12">
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <ProgressRing Width="32" Height="32" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{x:Bind ViewModel.ProgressTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock Text="{x:Bind ViewModel.ProgressDetail, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+              </StackPanel>
+              <Button x:Uid="CleanCancelButton" Grid.Column="2" MinWidth="120" VerticalAlignment="Center" Command="{x:Bind ViewModel.ScanCancelCommand}" Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
+            </Grid>
+            <!-- The kit's progress bar sits in a 32 pixel slot. -->
+            <ProgressBar Margin="0,14" Maximum="100" Value="{x:Bind ViewModel.ProgressValue, Mode=OneWay}" IsIndeterminate="{x:Bind ViewModel.IsProgressIndeterminate, Mode=OneWay}" />
+            <TextBlock Text="{x:Bind ViewModel.FoundSoFarText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
+          </StackPanel>
+        </Border>
+        <TextBlock x:Uid="CleanScanHint" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
+
+        <!-- Results -->
+        <StackPanel Spacing="24" Visibility="{x:Bind ViewModel.IsResults, Mode=OneWay}">
+          <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+              <TextBlock x:Uid="CleanSafeHeading" Style="{StaticResource SubtitleTextBlockStyle}" />
+              <TextBlock Text="{x:Bind ViewModel.SafeSummaryText, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+            <Button x:Uid="CleanNowButton" Grid.Column="1" MinWidth="120" VerticalAlignment="Center" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.CleanNowCommand}" />
+          </Grid>
+          <ItemsRepeater ItemsSource="{x:Bind ViewModel.SafeGroups}" ItemTemplate="{StaticResource CategoryGroupTemplate}">
+            <ItemsRepeater.Layout>
+              <StackLayout Spacing="8" />
+            </ItemsRepeater.Layout>
+          </ItemsRepeater>
+          <StackPanel Spacing="2">
+            <TextBlock x:Uid="CleanReviewHeading" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="CleanReviewDetail" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+          </StackPanel>
+          <ItemsRepeater ItemsSource="{x:Bind ViewModel.ReviewGroups}" ItemTemplate="{StaticResource CategoryGroupTemplate}">
+            <ItemsRepeater.Layout>
+              <StackLayout Spacing="8" />
+            </ItemsRepeater.Layout>
+          </ItemsRepeater>
+        </StackPanel>
+
+        <!-- After cleaning -->
+        <StackPanel Spacing="24" Visibility="{x:Bind ViewModel.IsFinished, Mode=OneWay}">
+          <controls:ResultSummary
+              Title="{x:Bind ViewModel.ResultTitle, Mode=OneWay}"
+              Summary="{x:Bind ViewModel.ResultSummary, Mode=OneWay}"
+              Detail="{x:Bind ViewModel.ResultDetail, Mode=OneWay}"
+              IsSuccess="{x:Bind ViewModel.IsResultSuccess, Mode=OneWay}" />
+          <TextBlock x:Uid="CleanSkippedHeading" Style="{StaticResource BodyStrongTextBlockStyle}" Visibility="{x:Bind ViewModel.HasSkippedItems, Mode=OneWay}" />
+          <Border
+              Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+              BorderThickness="1"
+              CornerRadius="{ThemeResource OverlayCornerRadius}"
+              Visibility="{x:Bind ViewModel.HasSkippedItems, Mode=OneWay}">
+            <ItemsRepeater ItemsSource="{x:Bind ViewModel.SkippedRows}" ItemTemplate="{StaticResource FindingRowTemplate}" />
+          </Border>
+          <Button x:Uid="CleanScanAgainButton" MinWidth="120" Command="{x:Bind ViewModel.ScanCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
 </Page>

@@ -274,4 +274,432 @@
     <value>Scan now</value>
     <comment>Home button that opens Clean and starts a scan.</comment>
   </data>
+  <data name="Clean_LastScan" xml:space="preserve">
+    <value>Last scan: {0}</value>
+    <comment>Before a scan. {0} is a date such as 17 Dec 2026.</comment>
+  </data>
+  <data name="Clean_NotScanned" xml:space="preserve">
+    <value>Not scanned yet</value>
+    <comment>Before the first scan.</comment>
+  </data>
+  <data name="Clean_ScanningTitle" xml:space="preserve">
+    <value>Scanning your drives</value>
+    <comment>Title of the scan progress card.</comment>
+  </data>
+  <data name="Clean_ScanStarting" xml:space="preserve">
+    <value>Starting the scan</value>
+    <comment>Progress before any category finishes.</comment>
+  </data>
+  <data name="Clean_ScanChecking" xml:space="preserve">
+    <value>Checking {0} ({1} of {2})</value>
+    <comment>Scan progress. {0} is a category such as build output, {1} and {2} are counts.</comment>
+  </data>
+  <data name="Clean_ScanPlanning" xml:space="preserve">
+    <value>Working out what can be cleaned</value>
+    <comment>Progress after every category is checked.</comment>
+  </data>
+  <data name="Clean_FoundSoFar" xml:space="preserve">
+    <value>Found so far: {0} safe to clean, {1} to review</value>
+    <comment>Scan progress. {0} and {1} are sizes.</comment>
+  </data>
+  <data name="Clean_CleaningTitle" xml:space="preserve">
+    <value>Cleaning {0} items</value>
+    <comment>Title of the progress card while cleaning. {0} is a count.</comment>
+  </data>
+  <data name="Clean_CleaningDetail" xml:space="preserve">
+    <value>Deleting build output, NuGet cache and temporary files</value>
+    <comment>Detail of the progress card while cleaning.</comment>
+  </data>
+  <data name="Clean_SafeSummary" xml:space="preserve">
+    <value>{0} items, {1}. These are deleted when you press Clean now.</value>
+    <comment>Results. {0} is a count, {1} a size.</comment>
+  </data>
+  <data name="Clean_NothingSafe" xml:space="preserve">
+    <value>Nothing is safe to clean right now.</value>
+    <comment>Results when the plan is empty.</comment>
+  </data>
+  <data name="Clean_ConfirmTitle" xml:space="preserve">
+    <value>Clean {0} items?</value>
+    <comment>Confirmation dialog title. {0} is a count.</comment>
+  </data>
+  <data name="Clean_ConfirmMessage" xml:space="preserve">
+    <value>This deletes {0} of build output, NuGet cache and temporary files. Items that need your review are not touched. Files that are in use are skipped.</value>
+    <comment>Confirmation dialog text. {0} is a size.</comment>
+  </data>
+  <data name="Clean_ConfirmPrimary" xml:space="preserve">
+    <value>Clean now</value>
+    <comment>Confirmation dialog button that cleans.</comment>
+  </data>
+  <data name="Clean_ConfirmCancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Confirmation dialog button that closes it.</comment>
+  </data>
+  <data name="Clean_FinishedTitle" xml:space="preserve">
+    <value>Cleaning finished</value>
+    <comment>Result title.</comment>
+  </data>
+  <data name="Clean_FinishedSummary" xml:space="preserve">
+    <value>Freed {0} from {1} items.</value>
+    <comment>Result. {0} is a size, {1} a count.</comment>
+  </data>
+  <data name="Clean_FinishedSkipped" xml:space="preserve">
+    <value>{0} items were skipped and stay on disk. Nothing marked for review was touched.</value>
+    <comment>Result detail. {0} is a count.</comment>
+  </data>
+  <data name="Clean_FinishedNoneSkipped" xml:space="preserve">
+    <value>Nothing was skipped. Nothing marked for review was touched.</value>
+    <comment>Result detail when nothing was skipped.</comment>
+  </data>
+  <data name="Clean_StoppedTitle" xml:space="preserve">
+    <value>Cleaning stopped</value>
+    <comment>Result title when the clean could not run or failed.</comment>
+  </data>
+  <data name="Clean_StoppedDetail" xml:space="preserve">
+    <value>Nothing marked for review was touched.</value>
+    <comment>Result detail when cleaning stopped.</comment>
+  </data>
+  <data name="Clean_ScanFailed" xml:space="preserve">
+    <value>The scan stopped: {0}</value>
+    <comment>Shown before a scan when the last one failed. {0} is the reason.</comment>
+  </data>
+  <data name="Clean_ShowAllFolders" xml:space="preserve">
+    <value>Show all {0} folders</value>
+    <comment>Link under a group. {0} is a count.</comment>
+  </data>
+  <data name="Clean_ShowAllItems" xml:space="preserve">
+    <value>Show all {0} items</value>
+    <comment>Link under a group. {0} is a count.</comment>
+  </data>
+  <data name="Clean_NoneFound" xml:space="preserve">
+    <value>None found</value>
+    <comment>Group caption when it is empty.</comment>
+  </data>
+  <data name="Clean_GroupBuildOutput" xml:space="preserve">
+    <value>Build output</value>
+    <comment>Group name.</comment>
+  </data>
+  <data name="Clean_GroupBuildOutputCount" xml:space="preserve">
+    <value>{0} folders</value>
+    <comment>Group caption. {0} is a count.</comment>
+  </data>
+  <data name="Clean_GroupNuGetCache" xml:space="preserve">
+    <value>NuGet cache</value>
+    <comment>Group name.</comment>
+  </data>
+  <data name="Clean_GroupNuGetCacheCount" xml:space="preserve">
+    <value>{0} items in the download cache</value>
+    <comment>Group caption. {0} is a count.</comment>
+  </data>
+  <data name="Clean_GroupTemporaryFiles" xml:space="preserve">
+    <value>Temporary files</value>
+    <comment>Group name.</comment>
+  </data>
+  <data name="Clean_GroupTemporaryFilesCount" xml:space="preserve">
+    <value>{0} items older than a day</value>
+    <comment>Group caption. {0} is a count.</comment>
+  </data>
+  <data name="Clean_GroupVirtualMachines" xml:space="preserve">
+    <value>Virtual machines</value>
+    <comment>Group name.</comment>
+  </data>
+  <data name="Clean_GroupVirtualMachinesCount" xml:space="preserve">
+    <value>{0} disks and checkpoints</value>
+    <comment>Group caption. {0} is a count.</comment>
+  </data>
+  <data name="Clean_GroupNuGetPackages" xml:space="preserve">
+    <value>NuGet packages</value>
+    <comment>Group name.</comment>
+  </data>
+  <data name="Clean_GroupNuGetPackagesCount" xml:space="preserve">
+    <value>Packages your projects use</value>
+    <comment>Group caption.</comment>
+  </data>
+  <data name="Clean_GroupSystemFiles" xml:space="preserve">
+    <value>Page file and hibernation file</value>
+    <comment>Group name.</comment>
+  </data>
+  <data name="Clean_GroupSystemFilesCount" xml:space="preserve">
+    <value>{0} files; change them in Windows settings</value>
+    <comment>Group caption. {0} is a count.</comment>
+  </data>
+  <data name="Clean_GroupAndroid" xml:space="preserve">
+    <value>Android emulators</value>
+    <comment>Group name.</comment>
+  </data>
+  <data name="Clean_GroupAndroidCount" xml:space="preserve">
+    <value>{0} devices and {1} system images</value>
+    <comment>Group caption. {0} and {1} are counts.</comment>
+  </data>
+  <data name="Clean_GroupDeveloperKits" xml:space="preserve">
+    <value>Older developer kits</value>
+    <comment>Group name.</comment>
+  </data>
+  <data name="Clean_GroupDeveloperKitsCount" xml:space="preserve">
+    <value>{0} older SDK and kit versions</value>
+    <comment>Group caption. {0} is a count.</comment>
+  </data>
+  <data name="Clean_GroupBuildOutputReviewCount" xml:space="preserve">
+    <value>{0} folders without restore files</value>
+    <comment>Review group caption. {0} is a count.</comment>
+  </data>
+  <data name="Clean_GroupGames" xml:space="preserve">
+    <value>Games on the system drive</value>
+    <comment>Group name.</comment>
+  </data>
+  <data name="Clean_GroupGamesCount" xml:space="preserve">
+    <value>{0} games</value>
+    <comment>Group caption. {0} is a count.</comment>
+  </data>
+  <data name="Clean_GroupOther" xml:space="preserve">
+    <value>Other folders</value>
+    <comment>Group name for review items no other group holds.</comment>
+  </data>
+  <data name="Clean_GroupOtherCount" xml:space="preserve">
+    <value>{0} items that Windows or other accounts use</value>
+    <comment>Group caption. {0} is a count.</comment>
+  </data>
+  <data name="Clean_Category_NuGetCache" xml:space="preserve">
+    <value>NuGet caches</value>
+    <comment>Category inside Checking {0}.</comment>
+  </data>
+  <data name="Clean_Category_BuildOutput" xml:space="preserve">
+    <value>build output</value>
+    <comment>Category inside Checking {0}.</comment>
+  </data>
+  <data name="Clean_Category_AndroidEmulator" xml:space="preserve">
+    <value>Android emulators</value>
+    <comment>Category inside Checking {0}.</comment>
+  </data>
+  <data name="Clean_Category_DeveloperKit" xml:space="preserve">
+    <value>developer kits</value>
+    <comment>Category inside Checking {0}.</comment>
+  </data>
+  <data name="Clean_Category_TemporaryFiles" xml:space="preserve">
+    <value>temporary files</value>
+    <comment>Category inside Checking {0}.</comment>
+  </data>
+  <data name="Clean_Category_ComponentStore" xml:space="preserve">
+    <value>the component store</value>
+    <comment>Category inside Checking {0}.</comment>
+  </data>
+  <data name="Clean_Category_SystemFile" xml:space="preserve">
+    <value>the page and hibernation files</value>
+    <comment>Category inside Checking {0}.</comment>
+  </data>
+  <data name="Clean_Category_VirtualMachine" xml:space="preserve">
+    <value>virtual machines</value>
+    <comment>Category inside Checking {0}.</comment>
+  </data>
+  <data name="Clean_Category_GameInstall" xml:space="preserve">
+    <value>games</value>
+    <comment>Category inside Checking {0}.</comment>
+  </data>
+  <data name="Clean_Category_ProtectedFolder" xml:space="preserve">
+    <value>protected folders</value>
+    <comment>Category inside Checking {0}.</comment>
+  </data>
+  <data name="Clean_Reason_BuildOutputItem" xml:space="preserve">
+    <value>Build output; restore files found beside it</value>
+    <comment>Why a folder is safe to clean.</comment>
+  </data>
+  <data name="Clean_Reason_CacheEntry" xml:space="preserve">
+    <value>In the NuGet download cache</value>
+    <comment>Why an item is safe to clean.</comment>
+  </data>
+  <data name="Clean_Reason_TemporaryEntry" xml:space="preserve">
+    <value>Temporary; not changed for over a day</value>
+    <comment>Why an item is safe to clean.</comment>
+  </data>
+  <data name="Clean_Reason_BuildOutputUnverified" xml:space="preserve">
+    <value>No restore files beside it</value>
+    <comment>Why a build folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_BuildOutputTracked" xml:space="preserve">
+    <value>Tracked by git; clean it with your build tools</value>
+    <comment>Why a build folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_BuildOutputUnchecked" xml:space="preserve">
+    <value>Git could not check it</value>
+    <comment>Why a build folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_NuGetGlobalPackages" xml:space="preserve">
+    <value>Packages your projects use; clear with dotnet nuget locals</value>
+    <comment>Why a folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_NuGetTemp" xml:space="preserve">
+    <value>NuGet temporary files</value>
+    <comment>Why a folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_NuGetPluginsCache" xml:space="preserve">
+    <value>NuGet plugins cache</value>
+    <comment>Why a folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_NuGetOther" xml:space="preserve">
+    <value>Other NuGet folder</value>
+    <comment>Why a folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_AndroidDevice" xml:space="preserve">
+    <value>Emulator; remove it in Device Manager in Android Studio</value>
+    <comment>Why a folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_AndroidSystemImage" xml:space="preserve">
+    <value>System image; remove it in the Android SDK Manager</value>
+    <comment>Why a folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_DotNetSdk" xml:space="preserve">
+    <value>Older .NET SDK; uninstall it in Windows settings</value>
+    <comment>Why a folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_DotNetPack" xml:space="preserve">
+    <value>Older .NET pack; it came with an SDK</value>
+    <comment>Why a folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_WindowsKit" xml:space="preserve">
+    <value>Older Windows SDK; uninstall it in Windows settings</value>
+    <comment>Why a folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_UserTemp" xml:space="preserve">
+    <value>Temporary files of an account</value>
+    <comment>Why a folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_WindowsTemp" xml:space="preserve">
+    <value>Windows temporary files</value>
+    <comment>Why a folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_ComponentStore" xml:space="preserve">
+    <value>Component store; clean it with Disk Cleanup</value>
+    <comment>Why an item needs review.</comment>
+  </data>
+  <data name="Clean_Reason_PageFile" xml:space="preserve">
+    <value>Page file; change it in System settings</value>
+    <comment>Why a file needs review.</comment>
+  </data>
+  <data name="Clean_Reason_HibernationFile" xml:space="preserve">
+    <value>Hibernation file; turn off hibernation to remove it</value>
+    <comment>Why a file needs review.</comment>
+  </data>
+  <data name="Clean_Reason_VirtualDiskHyperV" xml:space="preserve">
+    <value>Hyper-V disk; remove the machine in Hyper-V Manager</value>
+    <comment>Why a file needs review.</comment>
+  </data>
+  <data name="Clean_Reason_VirtualDiskVMware" xml:space="preserve">
+    <value>VMware disk; remove the machine in VMware</value>
+    <comment>Why a file needs review.</comment>
+  </data>
+  <data name="Clean_Reason_VirtualDisk" xml:space="preserve">
+    <value>Virtual disk; remove the machine in its app</value>
+    <comment>Why a file needs review.</comment>
+  </data>
+  <data name="Clean_Reason_VirtualCheckpoint" xml:space="preserve">
+    <value>Checkpoint; delete it in Hyper-V Manager</value>
+    <comment>Why a file needs review.</comment>
+  </data>
+  <data name="Clean_Reason_GameInstall" xml:space="preserve">
+    <value>Game; uninstall it from its launcher</value>
+    <comment>Why a folder needs review.</comment>
+  </data>
+  <data name="Clean_Reason_Other" xml:space="preserve">
+    <value>Bastion does not clean this</value>
+    <comment>Why an item needs review when no other reason fits.</comment>
+  </data>
+  <data name="Clean_Skip_NotAllowed" xml:space="preserve">
+    <value>Not something Bastion cleans</value>
+    <comment>Why an item was skipped.</comment>
+  </data>
+  <data name="Clean_Skip_OutsideAllowedRoot" xml:space="preserve">
+    <value>Moved outside the folder it was found in</value>
+    <comment>Why an item was skipped.</comment>
+  </data>
+  <data name="Clean_Skip_Protected" xml:space="preserve">
+    <value>Protected by Windows</value>
+    <comment>Why an item was skipped.</comment>
+  </data>
+  <data name="Clean_Skip_Excluded" xml:space="preserve">
+    <value>In an excluded folder</value>
+    <comment>Why an item was skipped.</comment>
+  </data>
+  <data name="Clean_Skip_Missing" xml:space="preserve">
+    <value>Already removed by another program</value>
+    <comment>Why an item was skipped.</comment>
+  </data>
+  <data name="Clean_Skip_InUse" xml:space="preserve">
+    <value>In use by another program</value>
+    <comment>Why an item was skipped.</comment>
+  </data>
+  <data name="Clean_Skip_AccessDenied" xml:space="preserve">
+    <value>Access denied</value>
+    <comment>Why an item was skipped.</comment>
+  </data>
+  <data name="Clean_Skip_TooRecent" xml:space="preserve">
+    <value>Changed in the last 24 hours</value>
+    <comment>Why an item was skipped.</comment>
+  </data>
+  <data name="Clean_Skip_NoProjectFile" xml:space="preserve">
+    <value>The project file was gone at cleaning time</value>
+    <comment>Why an item was skipped.</comment>
+  </data>
+  <data name="Clean_Skip_NoBuildEvidence" xml:space="preserve">
+    <value>Restore files were gone at cleaning time</value>
+    <comment>Why an item was skipped.</comment>
+  </data>
+  <data name="Clean_Skip_SpecialFile" xml:space="preserve">
+    <value>A special file Bastion does not delete</value>
+    <comment>Why an item was skipped.</comment>
+  </data>
+  <data name="Clean_Skip_Changed" xml:space="preserve">
+    <value>Changed since the scan</value>
+    <comment>Why an item was skipped.</comment>
+  </data>
+  <data name="Clean_Skip_Failed" xml:space="preserve">
+    <value>Could not be deleted</value>
+    <comment>Why an item was skipped.</comment>
+  </data>
+  <data name="CleanEmptyTitle.Text" xml:space="preserve">
+    <value>Find space you can safely free</value>
+    <comment>Clean page before a scan: title.</comment>
+  </data>
+  <data name="CleanEmptyBody.Text" xml:space="preserve">
+    <value>Bastion looks for build output, package caches, temporary files and other large items. Nothing is deleted until you confirm.</value>
+    <comment>Clean page before a scan: explanation.</comment>
+  </data>
+  <data name="CleanScanButton.Content" xml:space="preserve">
+    <value>Scan</value>
+    <comment>Button that starts a scan.</comment>
+  </data>
+  <data name="CleanCancelButton.Content" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Button that stops a scan.</comment>
+  </data>
+  <data name="CleanScanHint.Text" xml:space="preserve">
+    <value>You can keep using your PC while Bastion scans. Nothing is deleted during a scan.</value>
+    <comment>Under the scan progress card.</comment>
+  </data>
+  <data name="CleanSafeHeading.Text" xml:space="preserve">
+    <value>Safe to clean</value>
+    <comment>Results heading.</comment>
+  </data>
+  <data name="CleanNowButton.Content" xml:space="preserve">
+    <value>Clean now</value>
+    <comment>Button that asks to clean.</comment>
+  </data>
+  <data name="CleanReviewHeading.Text" xml:space="preserve">
+    <value>Needs your review</value>
+    <comment>Results heading.</comment>
+  </data>
+  <data name="CleanReviewDetail.Text" xml:space="preserve">
+    <value>Bastion never deletes these. Open a folder to decide for yourself.</value>
+    <comment>Results text under Needs your review.</comment>
+  </data>
+  <data name="CleanSkippedHeading.Text" xml:space="preserve">
+    <value>Skipped items</value>
+    <comment>Heading of the list of skipped items.</comment>
+  </data>
+  <data name="CleanScanAgainButton.Content" xml:space="preserve">
+    <value>Scan again</value>
+    <comment>Button after cleaning.</comment>
+  </data>
+  <data name="FindingRowOpenFolder.Content" xml:space="preserve">
+    <value>Open folder</value>
+    <comment>Button on a row that shows the item in File Explorer.</comment>
+  </data>
 </root>

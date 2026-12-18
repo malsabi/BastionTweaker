@@ -46,12 +46,13 @@ public sealed class StorageScanner
         Stopwatch stopwatch = Stopwatch.StartNew();
         StorageLocations locations = locationsProvider.GetLocations(request);
         ProtectedStoragePolicy policy = new ProtectedStoragePolicy(locations);
-        ProgressCounter counter = new ProgressCounter(detectors.Count, progress);
+        ExclusionList exclusions = new ExclusionList(request.Exclusions);
+        ProgressCounter counter = new ProgressCounter(detectors.Count, progress, policy, exclusions);
 
         List<Task<DetectorOutcome>> runs = detectors.Select(detector => RunDetectorAsync(detector, locations, counter, cancellationToken)).ToList();
         DetectorOutcome[] outcomes = await Task.WhenAll(runs);
 
-        List<StorageFinding> findings = CollectFindings(outcomes, policy, new ExclusionList(request.Exclusions));
+        List<StorageFinding> findings = CollectFindings(outcomes, policy, exclusions);
         List<StorageScanIssue> issues = outcomes.SelectMany(outcome => outcome.Issues).ToList();
 
         return new StorageScanReport
@@ -88,7 +89,7 @@ public sealed class StorageScanner
             outcome = new DetectorOutcome(detector.Category, [], [issue]);
         }
 
-        counter.Complete(detector.Category);
+        counter.Complete(detector.Category, outcome.Findings);
         return outcome;
     }
 
@@ -142,25 +143,46 @@ public sealed class StorageScanner
 
     private sealed record DetectorOutcome(StorageCategory Category, List<StorageFinding> Findings, List<StorageScanIssue> Issues);
 
+    /// <summary>
+    /// Counts finished detectors and reports each one with the safe and review space it
+    /// found, judged by the same exclusions and protected-folder policy as the report.
+    /// </summary>
     private sealed class ProgressCounter
     {
         #region Fields
         private readonly int totalCount;
         private readonly IProgress<StorageScanProgress>? progress;
+        private readonly ProtectedStoragePolicy policy;
+        private readonly ExclusionList exclusions;
         private int completedCount;
         #endregion
 
-        public ProgressCounter(int totalCount, IProgress<StorageScanProgress>? progress)
+        public ProgressCounter(int totalCount, IProgress<StorageScanProgress>? progress, ProtectedStoragePolicy policy, ExclusionList exclusions)
         {
             this.totalCount = totalCount;
             this.progress = progress;
+            this.policy = policy;
+            this.exclusions = exclusions;
         }
 
         #region Public Methods
-        public void Complete(StorageCategory category)
+        public void Complete(StorageCategory category, IReadOnlyList<StorageFinding> findings)
         {
             int completed = Interlocked.Increment(ref completedCount);
-            progress?.Report(new StorageScanProgress { Category = category, CompletedCount = completed, TotalCount = totalCount });
+
+            if (progress == null)
+                return;
+
+            List<StorageFinding> counted = findings.Where(finding => !exclusions.IsExcluded(finding.Path)).Select(policy.Enforce).ToList();
+
+            progress.Report(new StorageScanProgress
+            {
+                Category = category,
+                CompletedCount = completed,
+                TotalCount = totalCount,
+                SafeSizeOnDisk = counted.Where(finding => finding.Safety == StorageSafety.Safe).Sum(finding => finding.SizeOnDisk),
+                ReviewSizeOnDisk = counted.Where(finding => finding.Safety == StorageSafety.Review).Sum(finding => finding.SizeOnDisk)
+            });
         }
         #endregion
     }

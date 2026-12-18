@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma: Components / Finding row. Name and path, the reason (220), the size (72) and "Open folder", over a divider. -->
+<UserControl
+    x:Class="Bastion.App.Controls.FindingRow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid
+      Padding="52,10,16,10"
+      ColumnSpacing="16"
+      BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+      BorderThickness="0,0,0,1">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="220" />
+      <ColumnDefinition Width="72" />
+      <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+    <StackPanel VerticalAlignment="Center">
+      <TextBlock Text="{x:Bind Item.Name, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+      <TextBlock Text="{x:Bind Item.Path, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Item.Path, Mode=OneWay}" />
+    </StackPanel>
+    <TextBlock Grid.Column="1" Text="{x:Bind Item.Reason, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Item.Reason, Mode=OneWay}" />
+    <TextBlock Grid.Column="2" Text="{x:Bind Item.SizeText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+    <Button x:Uid="FindingRowOpenFolder" Grid.Column="3" MinWidth="120" Command="{x:Bind Item.OpenFolderCommand, Mode=OneWay}" />
+  </Grid>
+</UserControl>

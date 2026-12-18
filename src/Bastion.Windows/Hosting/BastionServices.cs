@@ -4,6 +4,7 @@ using Bastion.Windows.Cleaning;
 using Bastion.Windows.Machine;
 using Bastion.Windows.Processes;
 using Bastion.Windows.Security;
+using Bastion.Windows.Settings;
 using Bastion.Windows.Storage;
 using Bastion.Windows.Storage.Detectors;
 using Bastion.Windows.Storage.Sources;
@@ -71,6 +72,8 @@ public static class BastionServices
         services.AddSingleton<IExclusionStore, ExclusionStore>();
         services.AddSingleton<ExclusionResolver>();
         services.AddSingleton<IAutomaticExclusionSource>(provider => new RunningRepositoryExclusion(provider.GetRequiredService<IGitRepository>(), programFolder));
+        services.AddSingleton<ISettingsStore, SettingsStore>();
+        services.AddSingleton<ICleaningEngine, CleaningEngine>();
         return services;
     }
 

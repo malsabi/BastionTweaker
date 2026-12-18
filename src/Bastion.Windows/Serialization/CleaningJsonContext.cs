@@ -6,16 +6,17 @@ using Bastion.Core.Models;
 namespace Bastion.Windows.Serialization;
 
 /// <summary>
-/// Source-generated serializer metadata for the files cleaning keeps: camelCase property
+/// Source-generated serializer metadata for the files cleaning and the app keep: camelCase property
 /// names and camelCase enum values, the same shape the agent prints.
 /// </summary>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     WriteIndented = true,
-    Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<CleanItemKind>), typeof(CamelCaseEnumConverter<CleanMode>), typeof(CamelCaseEnumConverter<CleanOutcome>), typeof(CamelCaseEnumConverter<CleanSkipReason>)])]
+    Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<CleanItemKind>), typeof(CamelCaseEnumConverter<CleanMode>), typeof(CamelCaseEnumConverter<CleanOutcome>), typeof(CamelCaseEnumConverter<CleanSkipReason>), typeof(CamelCaseEnumConverter<AppTheme>)])]
 [JsonSerializable(typeof(CleanPlan))]
 [JsonSerializable(typeof(CleanRun))]
 [JsonSerializable(typeof(List<string>))]
+[JsonSerializable(typeof(AppSettings))]
 internal sealed partial class CleaningJsonContext : JsonSerializerContext
 {
 }

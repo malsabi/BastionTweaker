@@ -48,10 +48,15 @@ public sealed class CleanPlanner : ICleanPlanner
     #region Public Methods
     public async Task<CleanPlan> CreatePlanAsync(StorageScanRequest request, CancellationToken cancellationToken)
     {
+        StorageScanReport report = await scanner.ScanAsync(request, null, cancellationToken);
+        return await CreatePlanAsync(report, request, cancellationToken);
+    }
+
+    public async Task<CleanPlan> CreatePlanAsync(StorageScanReport report, StorageScanRequest request, CancellationToken cancellationToken)
+    {
         DateTimeOffset now = timeProvider.GetUtcNow();
         StorageLocations locations = locationsProvider.GetLocations(request);
         string? currentUserTemp = CleanRules.GetCurrentUserTempFolder(locations);
-        StorageScanReport report = await scanner.ScanAsync(request, null, cancellationToken);
         List<CleanPlanItem> items = [];
 
         foreach (StorageFinding finding in report.Findings.Where(IsCleanable))
