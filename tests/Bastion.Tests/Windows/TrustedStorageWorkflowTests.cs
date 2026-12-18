@@ -108,6 +108,20 @@ public sealed class TrustedStorageWorkflowTests
         TrustedDataFolder data = new TrustedDataFolder(folder.PathOf("Bastion Tweaker"), null, new FixedElevationService(false));
 
         Assert.Throws<ArgumentException>(() => data.GetFolder(@"..\elsewhere"));
+        Assert.Throws<ArgumentException>(() => data.GetFolder(@"journal\..\..\elsewhere"));
+        Assert.Throws<ArgumentException>(() => data.GetFolder(@"C:\elsewhere"));
+        Assert.Throws<ArgumentException>(() => data.GetFolder(@"journal\\startup"));
+    }
+
+    [Fact]
+    public void AJournalFolderTwoLevelsDownIsHandedOutLikeAnyOther()
+    {
+        using TemporaryFolder folder = new TemporaryFolder();
+        string root = folder.PathOf("Bastion Tweaker");
+        TrustedDataFolder data = new TrustedDataFolder(root, null, new FixedElevationService(false));
+
+        Assert.Equal(Path.Join(root, "journal", "startup"), data.GetFolder(@"journal\startup"));
+        Assert.False(Directory.Exists(root));
     }
 
     [Fact]
@@ -122,9 +136,11 @@ public sealed class TrustedStorageWorkflowTests
         TrustedDataFolder data = new TrustedDataFolder(root, folder.PathOf("Bastion"), new FixedElevationService(true));
 
         string journal = data.GetFolder("journal");
+        string startup = data.GetFolder(@"journal\startup");
 
         Assert.Null(AdministratorsOnlyPolicy.FindProblem(new DirectoryInfo(root).GetAccessControl()));
         Assert.Null(AdministratorsOnlyPolicy.FindProblem(new DirectoryInfo(journal).GetAccessControl()));
+        Assert.Null(AdministratorsOnlyPolicy.FindProblem(new DirectoryInfo(startup).GetAccessControl()));
         Assert.Equal("{\"id\":1}", File.ReadAllText(Path.Join(journal, "clean-1.json")));
         Assert.False(Directory.Exists(folder.PathOf("Bastion")));
     }

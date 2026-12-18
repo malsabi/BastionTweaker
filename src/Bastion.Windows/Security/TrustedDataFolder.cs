@@ -62,24 +62,35 @@ public sealed class TrustedDataFolder : IAppDataFolder
         EnsureRoot();
     }
 
+    /// <summary>
+    /// The folder for a store, such as "settings" or "journal\startup": plain names only,
+    /// one or more levels deep. Each level is checked the same way as the root.
+    /// </summary>
     public string GetFolder(string name)
     {
-        if (name.Length == 0 || name.Contains(Path.DirectorySeparatorChar, StringComparison.Ordinal) || name.Contains(Path.AltDirectorySeparatorChar, StringComparison.Ordinal) || name.Contains("..", StringComparison.Ordinal))
-            throw new ArgumentException("A data folder name is one plain name.", nameof(name));
+        string[] segments = name.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]);
+
+        if (segments.Any(segment => !IsPlainName(segment)))
+            throw new ArgumentException("A data folder name is made of plain folder names.", nameof(name));
 
         bool canWrite = EnsureRoot();
-        string path = Path.Join(root, name);
+        string path = root;
 
-        if (Directory.Exists(path))
+        foreach (string segment in segments)
         {
-            Verify(path);
-            return path;
-        }
+            path = Path.Join(path, segment);
 
-        // Without administrator rights nothing is created; the stores treat a missing
-        // folder as empty.
-        if (canWrite)
-        {
+            if (Directory.Exists(path))
+            {
+                Verify(path);
+                continue;
+            }
+
+            // Without administrator rights nothing is created; the stores treat a missing
+            // folder as empty.
+            if (!canWrite)
+                return Path.Join(root, Path.Join(segments));
+
             Directory.CreateDirectory(path);
             Verify(path);
         }
@@ -135,6 +146,11 @@ public sealed class TrustedDataFolder : IAppDataFolder
     #endregion
 
     #region Static Methods
+    private static bool IsPlainName(string segment)
+    {
+        return segment.Length > 0 && !string.Equals(segment, ".", StringComparison.Ordinal) && !string.Equals(segment, "..", StringComparison.Ordinal) && segment.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+    }
+
     /// <summary>
     /// Throws <see cref="TrustedStorageException"/> unless the folder is a real folder, not
     /// a link, and only administrators and SYSTEM can change it.
