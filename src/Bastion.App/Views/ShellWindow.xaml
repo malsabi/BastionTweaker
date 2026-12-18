@@ -20,7 +20,7 @@
       </TitleBar.IconSource>
     </TitleBar>
 
-    <!-- Figma: Navigation pane (kit Side Nav List Items): Home, Clean, Startup; Settings at the bottom. -->
+    <!-- Figma: Navigation pane (kit Side Nav List Items): Home, Clean, Startup, Services, Apps, Tweaks, Unlock and History; Settings at the bottom. -->
     <NavigationView
         x:Name="ShellNavigationView"
         x:Uid="ShellNavigationView"
@@ -55,6 +55,20 @@
         <NavigationViewItem x:Uid="NavApps" Tag="Apps">
           <NavigationViewItem.Icon>
             <FontIcon Glyph="&#xE71D;" />
+          </NavigationViewItem.Icon>
+        </NavigationViewItem>
+        <NavigationViewItem x:Uid="NavTweaks" Tag="Tweaks">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xE9E9;" />
+          </NavigationViewItem.Icon>
+          <!-- The number of applied tweaks Windows has put back, while there are any. -->
+          <NavigationViewItem.InfoBadge>
+            <InfoBadge Value="{x:Bind ViewModel.ResetTweakCount, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasResetTweaks, Mode=OneWay}" />
+          </NavigationViewItem.InfoBadge>
+        </NavigationViewItem>
+        <NavigationViewItem x:Uid="NavUnlock" Tag="Unlock">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xE785;" />
           </NavigationViewItem.Icon>
         </NavigationViewItem>
         <NavigationViewItem x:Uid="NavHistory" Tag="History">

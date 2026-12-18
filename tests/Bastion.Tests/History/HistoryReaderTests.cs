@@ -7,6 +7,8 @@ using Bastion.Windows.Apps;
 using Bastion.Windows.Cleaning;
 using Bastion.Windows.Services;
 using Bastion.Windows.Startup;
+using Bastion.Windows.Tweaks;
+using Bastion.Windows.Unlock;
 
 namespace Bastion.Tests.History;
 
@@ -33,6 +35,8 @@ public sealed class HistoryReaderTests : IDisposable
     private readonly StartupJournal startup;
     private readonly ServiceJournal services;
     private readonly AppJournal apps;
+    private readonly TweakJournal tweaks;
+    private readonly UnlockJournal unlock;
     private readonly HistoryReader reader;
     #endregion
 
@@ -43,7 +47,9 @@ public sealed class HistoryReaderTests : IDisposable
         startup = new StartupJournal(appData);
         services = new ServiceJournal(appData);
         apps = new AppJournal(appData);
-        reader = new HistoryReader(cleans, startup, services, apps);
+        tweaks = new TweakJournal(appData);
+        unlock = new UnlockJournal(appData);
+        reader = new HistoryReader(cleans, startup, services, apps, tweaks, unlock);
     }
 
     #region Public Methods
@@ -89,6 +95,19 @@ public sealed class HistoryReaderTests : IDisposable
         IReadOnlyList<HistoryEntry> entries = reader.ReadAll();
 
         Assert.Equal([("sync-stop", HistoryState.CanUndo), ("sync-manual", HistoryState.CanUndo), ("steam-on", HistoryState.CanUndo), ("steam-off", HistoryState.ChangedLater)], entries.Select(entry => (entry.Id, entry.State)));
+    }
+
+    [Fact]
+    public void TweakChangesCanBeUndoneWhileLatestAndUnlockActionsNever()
+    {
+        tweaks.Write(new TweakChange { Id = "ext-on", TweakId = "explorer.file-extensions", TurnedOn = true, ChangedAt = now.AddHours(-4) });
+        tweaks.Write(new TweakChange { Id = "ads-on", TweakId = "privacy.advertising-id", TurnedOn = true, ChangedAt = now.AddHours(-3) });
+        tweaks.Write(new TweakChange { Id = "ads-off", TweakId = "privacy.advertising-id", TurnedOn = false, ChangedAt = now.AddHours(-2), RevertsChangeId = "ads-on" });
+        unlock.Write(new UnlockChange { Id = "deleted", Kind = UnlockChangeKind.Deleted, Subject = @"C:\Users\alex\Downloads\report.tmp", ChangedAt = now.AddHours(-1) });
+
+        IReadOnlyList<HistoryEntry> entries = reader.ReadAll();
+
+        Assert.Equal([("deleted", HistoryCategory.Unlock, HistoryState.CantBeUndone), ("ads-on", HistoryCategory.Tweak, HistoryState.Undone), ("ext-on", HistoryCategory.Tweak, HistoryState.CanUndo)], entries.Select(entry => (entry.Id, entry.Category, entry.State)));
     }
     #endregion
 

@@ -56,12 +56,35 @@ public sealed class WindowsSystemFileSettings : ISystemFileSettings
         return new HibernationSettings
         {
             HibernationEnabled = hibernateEnabled == 1,
-            FastStartupEnabled = fastStartupEnabled == 1
+            FastStartupEnabled = fastStartupEnabled == 1,
+            FileSize = HibernationFileSize()
         };
     }
     #endregion
 
     #region Static Methods
+    private static long HibernationFileSize()
+    {
+        string? root = Path.GetPathRoot(Environment.SystemDirectory);
+
+        if (root == null)
+            return 0;
+
+        try
+        {
+            FileInfo file = new FileInfo(Path.Join(root, "hiberfil.sys"));
+            return file.Exists ? file.Length : 0;
+        }
+        catch (IOException)
+        {
+            return 0;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return 0;
+        }
+    }
+
     private static long ToBytes(object? megabytes)
     {
         return megabytes == null ? 0 : Convert.ToInt64(megabytes, System.Globalization.CultureInfo.InvariantCulture) * Megabyte;

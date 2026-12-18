@@ -113,6 +113,16 @@ public sealed class TweakManager
     }
 
     /// <summary>
+    /// The name key of every tweak in the catalog, offered here or not, so History can
+    /// name a change made on another Windows build.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, string>> ReadNameKeysAsync(CancellationToken cancellationToken)
+    {
+        TweakCatalog catalog = await catalogSource.LoadAsync(cancellationToken);
+        return catalog.Tweaks.ToDictionary(tweak => tweak.Id, tweak => tweak.NameKey, StringComparer.Ordinal);
+    }
+
+    /// <summary>
     /// The offered tweak with this identifier, or null.
     /// </summary>
     public async Task<TweakDefinition?> FindAsync(string tweakId, CancellationToken cancellationToken)

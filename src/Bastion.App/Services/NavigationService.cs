@@ -21,6 +21,8 @@ public sealed class NavigationService : INavigationService
         [AppPage.Startup] = typeof(StartupPage),
         [AppPage.Services] = typeof(ServicesPage),
         [AppPage.Apps] = typeof(AppsPage),
+        [AppPage.Tweaks] = typeof(TweaksPage),
+        [AppPage.Unlock] = typeof(UnlockPage),
         [AppPage.History] = typeof(HistoryPage),
         [AppPage.Settings] = typeof(SettingsPage)
     };

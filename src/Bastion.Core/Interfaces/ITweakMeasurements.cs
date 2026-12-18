@@ -13,4 +13,10 @@ public interface ITweakMeasurements
     public string? Resolve(string name);
 
     public PageFileMeasurement? MeasurePageFile();
+
+    /// <summary>
+    /// About how many bytes a reduced hibernation file frees: half the full file, which is
+    /// what Windows' reduced type keeps. Null when there is no hibernation file.
+    /// </summary>
+    public long? MeasureHibernationSaving();
 }

@@ -243,7 +243,7 @@ public static class BastionServices
         services.TryAddSingleton<IInstallLocation, InstallLocation>();
         services.TryAddSingleton<ISecuredFolderFactory, AdministratorsOnlyFolderFactory>();
         services.TryAddSingleton<IInstallRegistration, WindowsInstallRegistration>();
-        services.TryAddSingleton(provider => new PackageInstaller(provider.GetRequiredService<IElevationService>(), provider.GetRequiredService<IInstallLocation>(), provider.GetRequiredService<IInstallRegistration>(), provider.GetRequiredService<ISecuredFolderFactory>(), IntegrityManifest.Running, AppContext.BaseDirectory));
+        services.TryAddSingleton<IAppInstaller>(provider => new PackageInstaller(provider.GetRequiredService<IElevationService>(), provider.GetRequiredService<IInstallLocation>(), provider.GetRequiredService<IInstallRegistration>(), provider.GetRequiredService<ISecuredFolderFactory>(), IntegrityManifest.Running, AppContext.BaseDirectory));
         services.TryAddSingleton<IAutoScanScheduler, WindowsAutoScanScheduler>();
         services.TryAddSingleton<IAutoScanSummaryStore, AutoScanSummaryStore>();
         services.TryAddSingleton<AutoScanManager>();

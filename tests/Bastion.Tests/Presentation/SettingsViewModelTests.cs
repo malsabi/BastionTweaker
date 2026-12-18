@@ -1,5 +1,7 @@
 using Bastion.Core.Enums;
+using Bastion.Core.Interfaces;
 using Bastion.Core.Models;
+using Bastion.Core.Services;
 using Bastion.Presentation.ViewModels;
 using Bastion.Tests.Doubles;
 using Bastion.Tests.Fixtures;
@@ -10,7 +12,8 @@ namespace Bastion.Tests.Presentation;
 
 /// <summary>
 /// The Settings page against the real exclusion and settings files in a temporary folder:
-/// what is listed, what can be removed, how folders are added and removed, and the theme.
+/// what is listed, what can be removed, how folders are added and removed, the theme, and
+/// automatic scans, which only the installed copy can turn on.
 /// </summary>
 public sealed class SettingsViewModelTests : IDisposable
 {
@@ -20,6 +23,10 @@ public sealed class SettingsViewModelTests : IDisposable
     private readonly SettingsStore settings;
     private readonly ScriptedFolderPicker picker = new ScriptedFolderPicker();
     private readonly RecordingThemeService themes = new RecordingThemeService();
+    private readonly FakeAutoScanScheduler scheduler = new FakeAutoScanScheduler();
+    private readonly FakeUnlockMachine install = new FakeUnlockMachine();
+    private readonly RecordingInstaller installer = new RecordingInstaller();
+    private readonly ScriptedDialogService dialogs = new ScriptedDialogService();
     private readonly string repository;
     private readonly string defaultSource;
     #endregion
@@ -107,13 +114,64 @@ public sealed class SettingsViewModelTests : IDisposable
         Assert.Equal(AppTheme.Light, settings.Load().Theme);
         Assert.Equal([AppTheme.Light], themes.Applied);
     }
+
+    [Fact]
+    public async Task AutomaticScansCanOnlyBeChangedFromTheInstalledCopy()
+    {
+        SettingsViewModel viewModel = await LoadAsync();
+
+        Assert.False(viewModel.CanChangeAutoScans);
+        Assert.True(viewModel.CanInstall);
+        Assert.Equal("Install Bastion Tweaker", viewModel.InstallTitle);
+
+        viewModel.ScanAtSignIn = true;
+
+        Assert.Empty(scheduler.Calls);
+        Assert.False(viewModel.ScanAtSignIn);
+        Assert.Equal("Automatic scans can only be turned on from the installed Bastion Tweaker.", viewModel.MessageText);
+    }
+
+    [Fact]
+    public async Task FromTheInstalledCopyTheSwitchesCreateAndRemoveTheTasks()
+    {
+        install.Installed = true;
+        SettingsViewModel viewModel = await LoadAsync();
+
+        Assert.True(viewModel.CanChangeAutoScans);
+        Assert.False(viewModel.CanInstall);
+        Assert.Equal("Installed for all users", viewModel.InstallTitle);
+
+        viewModel.ScanWeekly = true;
+        viewModel.CleanSafeItems = true;
+        viewModel.ScanWeekly = false;
+
+        Assert.Equal(["remove SignIn", "register Weekly", "remove SignIn", "register Weekly", "remove SignIn", "remove Weekly"], scheduler.Calls);
+        Assert.True(settings.Load().CleanSafeItemsAutomatically);
+    }
+
+    [Fact]
+    public async Task InstallingAsksFirstAndAMismatchIsReported()
+    {
+        SettingsViewModel viewModel = await LoadAsync();
+        installer.Outcome = new InstallOutcome(InstallResult.Mismatch, "Bastion.Agent.exe does not match this build.");
+
+        dialogs.Answer = false;
+        await viewModel.InstallCommand.ExecuteAsync(null);
+        Assert.Equal(0, installer.InstallCount);
+
+        dialogs.Answer = true;
+        await viewModel.InstallCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, installer.InstallCount);
+        Assert.Equal("Bastion was not installed: Bastion.Agent.exe does not match this build. The copied files were removed.", viewModel.MessageText);
+    }
     #endregion
 
     #region Private Methods
     private async Task<SettingsViewModel> LoadAsync()
     {
         StorageLocations locations = new StorageLocations { SystemDrive = "C:", WindowsDirectory = @"C:\Windows", ProgramFiles = @"C:\Program Files", ProgramFilesX86 = @"C:\Program Files (x86)", ProgramData = @"C:\ProgramData", BuildRoots = [defaultSource] };
-        SettingsViewModel viewModel = new SettingsViewModel(exclusions, [new FixedAutomaticExclusions([repository])], settings, new FixedLocationsProvider(locations), picker, themes, new ResourceFileStrings());
+        SettingsViewModel viewModel = new SettingsViewModel(exclusions, [new FixedAutomaticExclusions([repository])], settings, new FixedLocationsProvider(locations), picker, themes, new AutoScanManager(settings, scheduler, install), installer, install, dialogs, new ResourceFileStrings());
         await viewModel.LoadAsync(TestContext.Current.CancellationToken);
         return viewModel;
     }
@@ -125,4 +183,26 @@ public sealed class SettingsViewModelTests : IDisposable
         ((IDisposable)folder).Dispose();
     }
     #endregion
+
+    private sealed class RecordingInstaller : IAppInstaller
+    {
+        #region Properties
+        public InstallOutcome Outcome { get; set; } = new InstallOutcome(InstallResult.Installed, null);
+
+        public int InstallCount { get; private set; }
+        #endregion
+
+        #region Public Methods
+        public bool CanInstall()
+        {
+            return true;
+        }
+
+        public InstallOutcome Install()
+        {
+            InstallCount++;
+            return Outcome;
+        }
+        #endregion
+    }
 }

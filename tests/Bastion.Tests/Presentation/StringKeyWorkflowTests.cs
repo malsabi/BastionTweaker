@@ -2,6 +2,7 @@ using System.Reflection;
 using Bastion.Presentation.Constants;
 using Bastion.Presentation.ViewModels;
 using Bastion.Tests.Fixtures;
+using CommunityToolkit.Mvvm.Messaging;
 
 namespace Bastion.Tests.Presentation;
 
@@ -25,7 +26,8 @@ public sealed class StringKeyWorkflowTests
     [Fact]
     public void TheShellShowsTheProductNameFromTheResources()
     {
-        ShellViewModel shell = new ShellViewModel(new ResourceFileStrings());
+        using TweakMachine tweaks = new TweakMachine();
+        ShellViewModel shell = new ShellViewModel(tweaks.Manager, new ResourceFileStrings(), new WeakReferenceMessenger());
 
         Assert.Equal("Bastion Tweaker", shell.Title);
     }

@@ -5,5 +5,7 @@ public enum HistoryCategory
     Clean,
     Startup,
     Service,
-    App
+    App,
+    Tweak,
+    Unlock
 }

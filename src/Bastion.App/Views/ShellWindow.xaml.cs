@@ -69,6 +69,7 @@ public sealed partial class ShellWindow : Window
         RootGrid.Loaded -= OnRootLoaded;
         SizeToDesign();
         navigation.NavigateTo(AppPage.Home, null);
+        _ = ViewModel.CheckDriftAsync(CancellationToken.None);
     }
 
     private void OnNavigationSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)

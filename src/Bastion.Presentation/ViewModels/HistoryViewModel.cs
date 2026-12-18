@@ -24,6 +24,8 @@ public sealed partial class HistoryViewModel : ObservableObject
     private const string StartupGlyph = "\uE945";
     private const string ServiceGlyph = "\uE9F5";
     private const string AppGlyph = "\uE71D";
+    private const string TweakGlyph = "\uE9E9";
+    private const string UnlockGlyph = "\uE785";
     #endregion
 
     #region Static Fields
@@ -50,9 +52,11 @@ public sealed partial class HistoryViewModel : ObservableObject
     private readonly HistoryReader reader;
     private readonly StartupManager startup;
     private readonly ServiceManager services;
+    private readonly TweakManager tweaks;
     private readonly TimeProvider timeProvider;
     private readonly DisplayFormatter formatter;
     private readonly List<HistoryRowViewModel> allRows = [];
+    private IReadOnlyDictionary<string, string> tweakNameKeys = new Dictionary<string, string>();
     #endregion
 
     #region Bindable Properties
@@ -93,11 +97,12 @@ public sealed partial class HistoryViewModel : ObservableObject
     public ObservableCollection<HistoryRowViewModel> Earlier { get; } = [];
     #endregion
 
-    public HistoryViewModel(HistoryReader reader, StartupManager startup, ServiceManager services, ILocalizedStrings strings, TimeProvider timeProvider)
+    public HistoryViewModel(HistoryReader reader, StartupManager startup, ServiceManager services, TweakManager tweaks, ILocalizedStrings strings, TimeProvider timeProvider)
     {
         this.reader = reader;
         this.startup = startup;
         this.services = services;
+        this.tweaks = tweaks;
         this.timeProvider = timeProvider;
         formatter = new DisplayFormatter(strings);
     }
@@ -110,6 +115,7 @@ public sealed partial class HistoryViewModel : ObservableObject
     {
         IsLoading = true;
         IReadOnlyList<HistoryEntry> entries = await Task.Run(reader.ReadAll);
+        tweakNameKeys = await tweaks.ReadNameKeysAsync(CancellationToken.None);
         allRows.Clear();
 
         foreach (HistoryEntry entry in entries)
@@ -129,6 +135,8 @@ public sealed partial class HistoryViewModel : ObservableObject
             HistoryCategory.Clean => (CleanGlyph, formatter.Format(StringKeys.HistoryCleaned, formatter.FormatCompactSize(entry.Clean!.BytesFreed)), CleanDetail(entry.Clean)),
             HistoryCategory.Startup => (StartupGlyph, StartupTitle(entry.Startup!), formatter.Format(StringKeys.HistoryStartupDetail, formatter.GetString(sourceKeys[entry.Startup!.Location]))),
             HistoryCategory.Service => (ServiceGlyph, ServiceTitle(entry.Service!), ServiceDetail(entry.Service!)),
+            HistoryCategory.Tweak => (TweakGlyph, formatter.Format(entry.Tweak!.TurnedOn ? StringKeys.HistoryTweakOn : StringKeys.HistoryTweakOff, TweakName(entry.Tweak.TweakId)), formatter.GetString(StringKeys.HistoryTweakDetail)),
+            HistoryCategory.Unlock => (UnlockGlyph, UnlockTitle(entry.Unlock!), UnlockDetail(entry.Unlock!)),
             _ => (AppGlyph, formatter.Format(StringKeys.HistoryAppUninstalled, entry.App!.Name), formatter.GetString(entry.App.Kind == AppKind.Store ? StringKeys.HistoryAppStoreDetail : StringKeys.HistoryAppDesktopDetail))
         };
         string state = entry.State switch
@@ -175,6 +183,38 @@ public sealed partial class HistoryViewModel : ObservableObject
         return formatter.GetString(StringKeys.HistoryServiceStartTypeUnchanged);
     }
 
+    private string TweakName(string tweakId)
+    {
+        if (tweakNameKeys.TryGetValue(tweakId, out string? nameKey))
+            return formatter.GetString(nameKey);
+
+        return formatter.GetString(StringKeys.HistoryTweakRemoved);
+    }
+
+    private string UnlockTitle(UnlockChange change)
+    {
+        string key = change.Kind switch
+        {
+            UnlockChangeKind.ClosedApp => StringKeys.HistoryUnlockClosedApp,
+            UnlockChangeKind.EndedProcess => StringKeys.HistoryUnlockEndedProcess,
+            UnlockChangeKind.StoppedService => StringKeys.HistoryUnlockStoppedService,
+            UnlockChangeKind.Deleted => StringKeys.HistoryUnlockDeleted,
+            UnlockChangeKind.DeleteScheduled => StringKeys.HistoryUnlockDeleteScheduled,
+            _ => StringKeys.HistoryUnlockDeletedAtSignIn
+        };
+        return formatter.Format(key, IsDeletion(change.Kind) ? ItemName(change.Subject) : change.Subject);
+    }
+
+    private string UnlockDetail(UnlockChange change)
+    {
+        string? path = IsDeletion(change.Kind) ? change.Subject : change.Detail;
+
+        if (string.IsNullOrWhiteSpace(path))
+            return formatter.GetString(StringKeys.HistoryUnlockDetailNoPath);
+
+        return formatter.Format(StringKeys.HistoryUnlockDetail, path);
+    }
+
     private string TimeOf(DateTimeOffset at)
     {
         DateTimeOffset local = at.ToLocalTime();
@@ -186,7 +226,12 @@ public sealed partial class HistoryViewModel : ObservableObject
     {
         row.IsBusy = true;
         CloseMessage();
-        string? failure = row.Entry.Category == HistoryCategory.Startup ? await UndoStartupAsync(row.Entry.Id) : await UndoServiceAsync(row.Entry.Id);
+        string? failure = row.Entry.Category switch
+        {
+            HistoryCategory.Startup => await UndoStartupAsync(row.Entry.Id),
+            HistoryCategory.Tweak => await UndoTweakAsync(row.Entry.Id, TweakName(row.Entry.Tweak!.TweakId)),
+            _ => await UndoServiceAsync(row.Entry.Id)
+        };
         row.IsBusy = false;
 
         if (failure != null)
@@ -222,6 +267,19 @@ public sealed partial class HistoryViewModel : ObservableObject
             ServiceChangeResult.NeededByRunningService => formatter.Format(StringKeys.HistoryUndoNeededBy, outcome.Detail ?? string.Empty),
             ServiceChangeResult.TurnedOff => formatter.GetString(StringKeys.HistoryUndoTurnedOff),
             _ => string.IsNullOrWhiteSpace(outcome.Detail) ? formatter.GetString(StringKeys.HistoryUndoFailed) : outcome.Detail
+        };
+    }
+
+    private async Task<string?> UndoTweakAsync(string changeId, string name)
+    {
+        TweakChangeResult result = await tweaks.UndoAsync(changeId, CancellationToken.None);
+        return result switch
+        {
+            TweakChangeResult.Changed => null,
+            TweakChangeResult.Unchanged => formatter.GetString(StringKeys.HistoryUndoAlreadyThatWay),
+            TweakChangeResult.NoDesktopUser => formatter.Format(StringKeys.TweaksNoDesktopUser, name),
+            TweakChangeResult.NotOffered => formatter.Format(StringKeys.TweaksNotOffered, name),
+            _ => formatter.GetString(StringKeys.HistoryUndoFailed)
         };
     }
 
@@ -270,6 +328,17 @@ public sealed partial class HistoryViewModel : ObservableObject
     #endregion
 
     #region Static Methods
+    private static bool IsDeletion(UnlockChangeKind kind)
+    {
+        return kind is UnlockChangeKind.Deleted or UnlockChangeKind.DeleteScheduled or UnlockChangeKind.DeletedAtSignIn;
+    }
+
+    private static string ItemName(string path)
+    {
+        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+        return name.Length == 0 ? path : name;
+    }
+
     private static bool Matches(HistoryRowViewModel row, string search)
     {
         if (search.Length == 0)

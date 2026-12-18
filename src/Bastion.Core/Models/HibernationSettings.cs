@@ -15,5 +15,10 @@ public sealed class HibernationSettings
     /// True when fast startup is turned on; it uses the hibernation file at shutdown.
     /// </summary>
     public bool FastStartupEnabled { get; init; }
+
+    /// <summary>
+    /// The hibernation file's size in bytes; 0 when there is none or it cannot be read.
+    /// </summary>
+    public long FileSize { get; init; }
     #endregion
 }

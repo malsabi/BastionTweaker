@@ -4,7 +4,7 @@ namespace Bastion.Core.Models;
 
 /// <summary>
 /// One change in History, with the journal record it came from: exactly one of Clean,
-/// Startup, Service and App is set, as Category says.
+/// Startup, Service, App, Tweak and Unlock is set, as Category says.
 /// </summary>
 public sealed record HistoryEntry
 {
@@ -24,5 +24,9 @@ public sealed record HistoryEntry
     public ServiceChange? Service { get; init; }
 
     public AppChange? App { get; init; }
+
+    public TweakChange? Tweak { get; init; }
+
+    public UnlockChange? Unlock { get; init; }
     #endregion
 }

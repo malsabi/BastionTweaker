@@ -21,6 +21,7 @@
       "group": "performance",
       "risk": "safe",
       "requiresRestart": false,
+      "measurement": "hibernationFile",
       "operations": [
         { "kind": "powerSetting", "target": "hibernationFileType", "applied": "reduced", "default": "full", "previousPattern": "reduced|full" }
       ]
@@ -49,10 +50,10 @@
       ]
     },
     {
-      "id": "privacy.web-results-in-search",
+      "id": "annoyances.web-results-in-search",
       "nameKey": "Tweak_WebSearch_Name",
       "explanationKey": "Tweak_WebSearch_Explanation",
-      "group": "privacy",
+      "group": "annoyances",
       "risk": "safe",
       "requiresRestart": true,
       "operations": [

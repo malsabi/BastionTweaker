@@ -3,6 +3,7 @@ using System.Reflection;
 using Bastion.Core.Enums;
 using Bastion.Core.Interfaces;
 using Bastion.Core.Models;
+using Bastion.Core.Services;
 using Bastion.Presentation.Constants;
 using Bastion.Presentation.Interfaces;
 using Bastion.Presentation.Services;
@@ -12,13 +13,16 @@ using CommunityToolkit.Mvvm.Input;
 namespace Bastion.Presentation.ViewModels;
 
 /// <summary>
-/// The Settings page: exclusions, build folders, theme and About.
+/// The Settings page: exclusions, build folders, automatic scans, theme and About.
 ///
 /// Exclusions are the same list the agent's "exclude" command keeps, with Bastion's own
 /// repository shown beside them because it is always excluded. Build folders are where
 /// build output is looked for; while none is added, each profile's source folder is used,
 /// and those defaults are listed with a note. Adding a folder then keeps the defaults in
 /// the list so nothing silently stops being scanned.
+///
+/// Automatic scans need Bastion installed for all users: the Install card copies it to
+/// Program Files, and the three switches can be changed only from that installed copy.
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
@@ -37,6 +41,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IStorageLocationsProvider locationsProvider;
     private readonly IFolderPicker folderPicker;
     private readonly IThemeService themeService;
+    private readonly AutoScanManager autoScans;
+    private readonly IAppInstaller installer;
+    private readonly IInstallLocation installLocation;
+    private readonly IDialogService dialogs;
     private readonly DisplayFormatter formatter;
     private bool isLoading;
     #endregion
@@ -44,6 +52,30 @@ public sealed partial class SettingsViewModel : ObservableObject
     #region Bindable Properties
     [ObservableProperty]
     public partial int ThemeIndex { get; set; }
+
+    [ObservableProperty]
+    public partial bool ScanAtSignIn { get; set; }
+
+    [ObservableProperty]
+    public partial bool ScanWeekly { get; set; }
+
+    [ObservableProperty]
+    public partial bool CleanSafeItems { get; set; }
+
+    [ObservableProperty]
+    public partial bool CanChangeAutoScans { get; set; }
+
+    [ObservableProperty]
+    public partial bool CanInstall { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsInstalling { get; set; }
+
+    [ObservableProperty]
+    public partial string InstallTitle { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string InstallDetail { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMessage))]
@@ -68,8 +100,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
     #endregion
 
-    public SettingsViewModel(IExclusionStore exclusionStore, IEnumerable<IAutomaticExclusionSource> automaticExclusions, ISettingsStore settingsStore, IStorageLocationsProvider locationsProvider, IFolderPicker folderPicker, IThemeService themeService, ILocalizedStrings strings)
+    public SettingsViewModel(IExclusionStore exclusionStore, IEnumerable<IAutomaticExclusionSource> automaticExclusions, ISettingsStore settingsStore, IStorageLocationsProvider locationsProvider, IFolderPicker folderPicker, IThemeService themeService, AutoScanManager autoScans, IAppInstaller installer, IInstallLocation installLocation, IDialogService dialogs, ILocalizedStrings strings)
     {
+        this.autoScans = autoScans;
+        this.installer = installer;
+        this.installLocation = installLocation;
+        this.dialogs = dialogs;
         this.exclusionStore = exclusionStore;
         this.automaticExclusions = automaticExclusions;
         this.settingsStore = settingsStore;
@@ -87,6 +123,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         MessageText = string.Empty;
         AppSettings settings = settingsStore.Load();
         ThemeIndex = Math.Max(0, Array.IndexOf(themes, settings.Theme));
+        ShowAutoScans();
         isLoading = false;
 
         ShowBuildFolders(settings);
@@ -129,6 +166,78 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         foreach (string path in locationsProvider.GetLocations(new StorageScanRequest()).BuildRoots)
             BuildFolders.Add(new PathRowViewModel(path, note, null));
+    }
+
+    /// <summary>
+    /// The Install card and the switches, as this copy of Bastion can change them.
+    /// </summary>
+    private void ShowAutoScans()
+    {
+        AutoScanSettings choices = autoScans.Read();
+        ScanAtSignIn = choices.ScanAtSignIn;
+        ScanWeekly = choices.ScanWeekly;
+        CleanSafeItems = choices.CleanSafeItems;
+        CanChangeAutoScans = autoScans.CanSchedule();
+        CanInstall = installer.CanInstall();
+
+        if (installLocation.IsInstalled())
+        {
+            InstallTitle = formatter.GetString(StringKeys.SettingsInstalledTitle);
+            InstallDetail = formatter.Format(installLocation.IsRunningInstalled() ? StringKeys.SettingsInstalledDetail : StringKeys.SettingsInstalledElsewhereDetail, installLocation.InstalledFolder);
+            CanInstall = false;
+            return;
+        }
+
+        InstallTitle = formatter.GetString(StringKeys.SettingsInstallTitle);
+        InstallDetail = formatter.GetString(CanInstall ? StringKeys.SettingsInstallDetail : StringKeys.SettingsInstallNoManifestDetail);
+    }
+
+    private void SaveAutoScans()
+    {
+        if (isLoading)
+            return;
+
+        AutoScanSaveResult result = autoScans.Save(new AutoScanSettings(ScanAtSignIn, ScanWeekly, CleanSafeItems));
+
+        if (result == AutoScanSaveResult.Saved)
+        {
+            MessageText = string.Empty;
+            return;
+        }
+
+        MessageText = formatter.GetString(result switch
+        {
+            AutoScanSaveResult.NeedsInstall => StringKeys.SettingsAutoScanNeedsInstall,
+            AutoScanSaveResult.AgentNotVerified => StringKeys.SettingsAutoScanAgentNotVerified,
+            _ => StringKeys.SettingsAutoScanFailed
+        });
+        isLoading = true;
+        ShowAutoScans();
+        isLoading = false;
+    }
+
+    [RelayCommand]
+    private async Task InstallAsync()
+    {
+        string folder = installLocation.InstalledFolder;
+        bool confirmed = await dialogs.ConfirmAsync(formatter.GetString(StringKeys.SettingsInstallConfirmTitle), formatter.Format(StringKeys.SettingsInstallConfirmMessage, folder), formatter.GetString(StringKeys.SettingsInstallConfirm), formatter.GetString(StringKeys.SettingsInstallCancel));
+
+        if (!confirmed)
+            return;
+
+        IsInstalling = true;
+        InstallOutcome outcome = await Task.Run(installer.Install);
+        IsInstalling = false;
+
+        MessageText = outcome.Result switch
+        {
+            InstallResult.Installed => string.Empty,
+            InstallResult.Mismatch => formatter.Format(StringKeys.SettingsInstallMismatch, outcome.Detail ?? string.Empty),
+            _ => formatter.Format(StringKeys.SettingsInstallFailed, outcome.Detail ?? string.Empty)
+        };
+        isLoading = true;
+        ShowAutoScans();
+        isLoading = false;
     }
 
     [RelayCommand]
@@ -196,6 +305,21 @@ public sealed partial class SettingsViewModel : ObservableObject
     #endregion
 
     #region Partial Methods
+    partial void OnScanAtSignInChanged(bool value)
+    {
+        SaveAutoScans();
+    }
+
+    partial void OnScanWeeklyChanged(bool value)
+    {
+        SaveAutoScans();
+    }
+
+    partial void OnCleanSafeItemsChanged(bool value)
+    {
+        SaveAutoScans();
+    }
+
     partial void OnThemeIndexChanged(int value)
     {
         if (isLoading || value < 0 || value >= themes.Length)

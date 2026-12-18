@@ -1958,4 +1958,548 @@
     <value>Shows endings like .exe and .pdf so you can tell files apart.</value>
     <comment>Tweak explanation.</comment>
   </data>
+  <data name="NavTweaks.Content" xml:space="preserve">
+    <value>Tweaks</value>
+    <comment>Navigation item.</comment>
+  </data>
+  <data name="NavUnlock.Content" xml:space="preserve">
+    <value>Unlock</value>
+    <comment>Navigation item.</comment>
+  </data>
+  <data name="TweaksTitle.Text" xml:space="preserve">
+    <value>Tweaks</value>
+    <comment>Tweaks page title.</comment>
+  </data>
+  <data name="TweaksSubtitle.Text" xml:space="preserve">
+    <value>Small changes to Windows settings. Each one can be turned back from here or from History.</value>
+    <comment>Tweaks page description.</comment>
+  </data>
+  <data name="TweaksRecommendedButton.Content" xml:space="preserve">
+    <value>Recommended for this PC</value>
+    <comment>Applies every Safe tweak after a confirmation.</comment>
+  </data>
+  <data name="TweaksApplyAgainButton.Content" xml:space="preserve">
+    <value>Apply again</value>
+    <comment>Banner button: applies the tweaks Windows reset.</comment>
+  </data>
+  <data name="TweaksResetBar.Message" xml:space="preserve">
+    <value>A Windows update put them back. Apply them again to keep your choices.</value>
+    <comment>Banner text under the reset title.</comment>
+  </data>
+  <data name="Tweaks_ResetTitle_One" xml:space="preserve">
+    <value>1 tweak was reset by Windows</value>
+    <comment>Banner title for one reset tweak.</comment>
+  </data>
+  <data name="Tweaks_ResetTitle" xml:space="preserve">
+    <value>{0} tweaks were reset by Windows</value>
+    <comment>Banner title. {0} is the number of tweaks.</comment>
+  </data>
+  <data name="Tweaks_GroupPerformance" xml:space="preserve">
+    <value>Performance</value>
+    <comment>Group heading.</comment>
+  </data>
+  <data name="Tweaks_GroupPerformanceDetail" xml:space="preserve">
+    <value>Speed and disk space</value>
+    <comment>Group caption.</comment>
+  </data>
+  <data name="Tweaks_GroupPrivacy" xml:space="preserve">
+    <value>Privacy</value>
+    <comment>Group heading.</comment>
+  </data>
+  <data name="Tweaks_GroupPrivacyDetail" xml:space="preserve">
+    <value>What Windows shares and keeps</value>
+    <comment>Group caption.</comment>
+  </data>
+  <data name="Tweaks_GroupAnnoyances" xml:space="preserve">
+    <value>Annoyances</value>
+    <comment>Group heading.</comment>
+  </data>
+  <data name="Tweaks_GroupAnnoyancesDetail" xml:space="preserve">
+    <value>Ads, tips and suggestions</value>
+    <comment>Group caption.</comment>
+  </data>
+  <data name="Tweaks_GroupFileExplorer" xml:space="preserve">
+    <value>File Explorer</value>
+    <comment>Group heading.</comment>
+  </data>
+  <data name="Tweaks_GroupFileExplorerDetail" xml:space="preserve">
+    <value>How files are shown</value>
+    <comment>Group caption.</comment>
+  </data>
+  <data name="Tweaks_RiskSafe" xml:space="preserve">
+    <value>Safe</value>
+    <comment>Risk label.</comment>
+  </data>
+  <data name="Tweaks_RiskYourChoice" xml:space="preserve">
+    <value>Your choice</value>
+    <comment>Risk label.</comment>
+  </data>
+  <data name="Tweaks_RestartNeeded" xml:space="preserve">
+    <value>Restart needed</value>
+    <comment>Shown on tweaks that take effect after a restart.</comment>
+  </data>
+  <data name="Tweak_FixedPageFile_Measured" xml:space="preserve">
+    <value>Highest use measured: {0}. Sets the page file to {1} so it never grows.</value>
+    <comment>{0} is the peak page file use, {1} the fixed size.</comment>
+  </data>
+  <data name="Tweak_ReducedHibernation_Measured" xml:space="preserve">
+    <value>Frees about {0} on the system drive and keeps Fast Startup.</value>
+    <comment>{0} is the space freed.</comment>
+  </data>
+  <data name="Tweaks_RecommendedTitle_One" xml:space="preserve">
+    <value>Apply 1 recommended tweak?</value>
+    <comment>Dialog title.</comment>
+  </data>
+  <data name="Tweaks_RecommendedTitle" xml:space="preserve">
+    <value>Apply {0} recommended tweaks?</value>
+    <comment>Dialog title. {0} is the number of tweaks.</comment>
+  </data>
+  <data name="Tweaks_RecommendedMessage" xml:space="preserve">
+    <value>These tweaks are marked Safe. Each one can be turned back from Tweaks or from History.
+
+{0}
+
+{1}</value>
+    <comment>{0} is the list of tweaks, one per line; {1} says whether a restart is needed.</comment>
+  </data>
+  <data name="Tweaks_RecommendedNoRestart" xml:space="preserve">
+    <value>No restart is needed.</value>
+    <comment>Dialog line.</comment>
+  </data>
+  <data name="Tweaks_RecommendedRestart" xml:space="preserve">
+    <value>Some of them take effect after you restart Windows.</value>
+    <comment>Dialog line.</comment>
+  </data>
+  <data name="Tweaks_RecommendedConfirm_One" xml:space="preserve">
+    <value>Apply 1 tweak</value>
+    <comment>Dialog button.</comment>
+  </data>
+  <data name="Tweaks_RecommendedConfirm" xml:space="preserve">
+    <value>Apply {0} tweaks</value>
+    <comment>Dialog button. {0} is the number of tweaks.</comment>
+  </data>
+  <data name="Tweaks_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Dialog button.</comment>
+  </data>
+  <data name="Tweaks_RecommendedNone" xml:space="preserve">
+    <value>Every tweak marked Safe is already on.</value>
+    <comment>Shown when there is nothing to apply.</comment>
+  </data>
+  <data name="Tweaks_Failed" xml:space="preserve">
+    <value>{0} could not be changed, so nothing was changed.</value>
+    <comment>{0} is the tweak's name.</comment>
+  </data>
+  <data name="Tweaks_NoDesktopUser" xml:space="preserve">
+    <value>{0} changes the signed-in user's settings, and Bastion could not tell who is signed in. Nothing was changed.</value>
+    <comment>{0} is the tweak's name.</comment>
+  </data>
+  <data name="Tweaks_NotOffered" xml:space="preserve">
+    <value>{0} is not offered on this PC.</value>
+    <comment>{0} is the tweak's name.</comment>
+  </data>
+  <data name="UnlockTitle.Text" xml:space="preserve">
+    <value>Unlock</value>
+    <comment>Unlock page title.</comment>
+  </data>
+  <data name="UnlockSubtitle.Text" xml:space="preserve">
+    <value>Find out which programs are holding a file or folder, close them, then delete it.</value>
+    <comment>Unlock page description.</comment>
+  </data>
+  <data name="UnlockPathBox.PlaceholderText" xml:space="preserve">
+    <value>Choose a file or folder</value>
+    <comment>Path box placeholder.</comment>
+  </data>
+  <data name="UnlockBrowseFileButton.Content" xml:space="preserve">
+    <value>Browse file</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="UnlockBrowseFolderButton.Content" xml:space="preserve">
+    <value>Browse folder</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="UnlockNothingChosenTitle.Text" xml:space="preserve">
+    <value>Nothing chosen yet</value>
+    <comment>Empty state title.</comment>
+  </data>
+  <data name="UnlockNothingChosenText.Text" xml:space="preserve">
+    <value>Choose a file or folder that Windows says is in use. Bastion shows which programs hold it.</value>
+    <comment>Empty state text.</comment>
+  </data>
+  <data name="UnlockNothingHoldingBar.Message" xml:space="preserve">
+    <value>You can delete it now.</value>
+    <comment>Shown when nothing holds the path.</comment>
+  </data>
+  <data name="UnlockAppsHeading.Text" xml:space="preserve">
+    <value>Apps</value>
+    <comment>Group heading.</comment>
+  </data>
+  <data name="UnlockServicesHeading.Text" xml:space="preserve">
+    <value>Services</value>
+    <comment>Group heading.</comment>
+  </data>
+  <data name="UnlockServicesDetail.Text" xml:space="preserve">
+    <value>Stopped through Windows, never ended</value>
+    <comment>Services group caption.</comment>
+  </data>
+  <data name="UnlockCloseAppButton.Content" xml:space="preserve">
+    <value>Close app</value>
+    <comment>Asks the app to close normally.</comment>
+  </data>
+  <data name="UnlockEndProcessButton.Content" xml:space="preserve">
+    <value>End process</value>
+    <comment>Ends the process after a confirmation.</comment>
+  </data>
+  <data name="UnlockStopServiceButton.Content" xml:space="preserve">
+    <value>Stop service</value>
+    <comment>Stops the service through Windows.</comment>
+  </data>
+  <data name="UnlockDeleteButton.Content" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Deletes the chosen file or folder.</comment>
+  </data>
+  <data name="UnlockDeleteAtRestartButton.Content" xml:space="preserve">
+    <value>Delete at next restart</value>
+    <comment>Queues the deletion for the next sign-in.</comment>
+  </data>
+  <data name="Unlock_NotFoundTitle" xml:space="preserve">
+    <value>Bastion can't find this</value>
+    <comment>Title when the path does not exist.</comment>
+  </data>
+  <data name="Unlock_RefusedTitle" xml:space="preserve">
+    <value>Bastion won't unlock this file</value>
+    <comment>Refusal title.</comment>
+  </data>
+  <data name="Unlock_RefusedTitleFolder" xml:space="preserve">
+    <value>Bastion won't unlock this folder</value>
+    <comment>Refusal title for a folder.</comment>
+  </data>
+  <data name="Unlock_RefusedNotFound" xml:space="preserve">
+    <value>Nothing is there now. Check the path and choose it again.</value>
+    <comment>Refusal: path missing.</comment>
+  </data>
+  <data name="Unlock_RefusedWindowsFolder" xml:space="preserve">
+    <value>It is inside the Windows folder. Windows needs the files there to keep running, so Bastion never closes their programs or deletes them.</value>
+    <comment>Refusal.</comment>
+  </data>
+  <data name="Unlock_RefusedProgramFiles" xml:space="preserve">
+    <value>It is inside Program Files. Remove the program from Apps or from Installed apps instead, so its own uninstaller tidies up.</value>
+    <comment>Refusal.</comment>
+  </data>
+  <data name="Unlock_RefusedProtectedFolder" xml:space="preserve">
+    <value>It is inside a folder Bastion protects, such as the caches Windows and installers need to repair or remove programs.</value>
+    <comment>Refusal.</comment>
+  </data>
+  <data name="Unlock_RefusedDriveRoot" xml:space="preserve">
+    <value>It is the root of a drive. Bastion never deletes a whole drive.</value>
+    <comment>Refusal.</comment>
+  </data>
+  <data name="Unlock_RefusedBastionFiles" xml:space="preserve">
+    <value>It is part of Bastion itself or of Bastion's data.</value>
+    <comment>Refusal.</comment>
+  </data>
+  <data name="Unlock_RefusedCriticalProcess" xml:space="preserve">
+    <value>{0} is a process Windows needs to keep running, so Bastion won't close or end it.</value>
+    <comment>{0} is the program's name.</comment>
+  </data>
+  <data name="Unlock_RefusedAntivirus" xml:space="preserve">
+    <value>{0} is part of your antivirus, so Bastion won't close or end it.</value>
+    <comment>{0} is the program's name.</comment>
+  </data>
+  <data name="Unlock_RefusedBastion" xml:space="preserve">
+    <value>{0} is Bastion itself or the core of Windows, so Bastion won't close or end it.</value>
+    <comment>{0} is the program's name.</comment>
+  </data>
+  <data name="Unlock_RefusedWindowsService" xml:space="preserve">
+    <value>{0} is a Windows service, so Bastion won't stop it.</value>
+    <comment>{0} is the service's name.</comment>
+  </data>
+  <data name="Unlock_RefusedProcessChanged" xml:space="preserve">
+    <value>{0} closed or restarted since it was listed, so nothing was done. The list below is up to date.</value>
+    <comment>{0} is the program's name.</comment>
+  </data>
+  <data name="Unlock_RefusedNoAccess" xml:space="preserve">
+    <value>Windows doesn't let Bastion close or end {0}.</value>
+    <comment>{0} is the program's name.</comment>
+  </data>
+  <data name="Unlock_StillRunning" xml:space="preserve">
+    <value>{0} is still open. It may be asking you to save: check its window, or use End process.</value>
+    <comment>{0} is the app's name.</comment>
+  </data>
+  <data name="Unlock_ActionFailed" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>{0} is the program or file name, {1} what Windows said.</comment>
+  </data>
+  <data name="Unlock_Process" xml:space="preserve">
+    <value>Process {0}</value>
+    <comment>{0} is the process number.</comment>
+  </data>
+  <data name="Unlock_KindApp" xml:space="preserve">
+    <value>App</value>
+    <comment>Holder kind.</comment>
+  </data>
+  <data name="Unlock_KindBackgroundProcess" xml:space="preserve">
+    <value>Background process</value>
+    <comment>Holder kind.</comment>
+  </data>
+  <data name="Unlock_KindService" xml:space="preserve">
+    <value>Service</value>
+    <comment>Holder kind.</comment>
+  </data>
+  <data name="Unlock_AppsHoldingFile_One" xml:space="preserve">
+    <value>1 app is holding this file</value>
+    <comment>Apps group caption.</comment>
+  </data>
+  <data name="Unlock_AppsHoldingFile" xml:space="preserve">
+    <value>{0} apps are holding this file</value>
+    <comment>Apps group caption. {0} is the number of apps.</comment>
+  </data>
+  <data name="Unlock_AppsHoldingFolder_One" xml:space="preserve">
+    <value>1 app is holding this folder</value>
+    <comment>Apps group caption.</comment>
+  </data>
+  <data name="Unlock_AppsHoldingFolder" xml:space="preserve">
+    <value>{0} apps are holding this folder</value>
+    <comment>Apps group caption. {0} is the number of apps.</comment>
+  </data>
+  <data name="Unlock_NothingHoldingFile" xml:space="preserve">
+    <value>Nothing is holding this file</value>
+    <comment>Success bar title.</comment>
+  </data>
+  <data name="Unlock_NothingHoldingFolder" xml:space="preserve">
+    <value>Nothing is holding this folder</value>
+    <comment>Success bar title.</comment>
+  </data>
+  <data name="Unlock_DeleteTitle" xml:space="preserve">
+    <value>Delete {0}</value>
+    <comment>Delete card title. {0} is the file or folder name.</comment>
+  </data>
+  <data name="Unlock_DeleteDetail" xml:space="preserve">
+    <value>Deleting can't be undone.</value>
+    <comment>Delete card text.</comment>
+  </data>
+  <data name="Unlock_DeleteHeldDetail" xml:space="preserve">
+    <value>Close the programs above first, or delete it at the next restart. Deleting can't be undone.</value>
+    <comment>Delete card text while held.</comment>
+  </data>
+  <data name="Unlock_DeleteHeldNotInstalledDetail" xml:space="preserve">
+    <value>Close the programs above first. Deleting at the next restart needs Bastion installed for all users, from Settings. Deleting can't be undone.</value>
+    <comment>Delete card text while held, Bastion not installed.</comment>
+  </data>
+  <data name="Unlock_EndTitle" xml:space="preserve">
+    <value>End {0}?</value>
+    <comment>Dialog title. {0} is the program's name.</comment>
+  </data>
+  <data name="Unlock_EndMessageApp" xml:space="preserve">
+    <value>{0} (process {1}) will stop at once. Any work you haven't saved in it will be lost.
+
+Try Close app first: it lets the app ask you to save.</value>
+    <comment>{0} is the app's name, {1} its process number.</comment>
+  </data>
+  <data name="Unlock_EndMessage" xml:space="preserve">
+    <value>{0} (process {1}) will stop at once. Any work you haven't saved in it will be lost.</value>
+    <comment>{0} is the program's name, {1} its process number.</comment>
+  </data>
+  <data name="Unlock_EndConfirm" xml:space="preserve">
+    <value>End process</value>
+    <comment>Dialog button.</comment>
+  </data>
+  <data name="Unlock_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Dialog button.</comment>
+  </data>
+  <data name="Unlock_StopTitle" xml:space="preserve">
+    <value>Stop {0}?</value>
+    <comment>Dialog title. {0} is the service's name.</comment>
+  </data>
+  <data name="Unlock_StopMessage" xml:space="preserve">
+    <value>Windows stops {0} through the service manager. You can start it again from Services or from History.</value>
+    <comment>{0} is the service's name.</comment>
+  </data>
+  <data name="Unlock_StopConfirm" xml:space="preserve">
+    <value>Stop service</value>
+    <comment>Dialog button.</comment>
+  </data>
+  <data name="Unlock_DeleteConfirmTitle" xml:space="preserve">
+    <value>Delete {0}?</value>
+    <comment>Dialog title.</comment>
+  </data>
+  <data name="Unlock_DeleteConfirmMessage" xml:space="preserve">
+    <value>{0} will be deleted for good. Deleting can't be undone.</value>
+    <comment>Dialog text.</comment>
+  </data>
+  <data name="Unlock_DeleteConfirm" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Dialog button.</comment>
+  </data>
+  <data name="Unlock_RestartConfirmTitle" xml:space="preserve">
+    <value>Delete {0} at the next restart?</value>
+    <comment>Dialog title.</comment>
+  </data>
+  <data name="Unlock_RestartConfirmMessage" xml:space="preserve">
+    <value>Bastion deletes {0} the next time you sign in, if nothing holds it then and it is still somewhere Bastion may delete. Deleting can't be undone.</value>
+    <comment>Dialog text.</comment>
+  </data>
+  <data name="Unlock_RestartConfirm" xml:space="preserve">
+    <value>Delete at next restart</value>
+    <comment>Dialog button.</comment>
+  </data>
+  <data name="Unlock_Deleted" xml:space="preserve">
+    <value>{0} was deleted.</value>
+    <comment>Success message.</comment>
+  </data>
+  <data name="Unlock_Scheduled" xml:space="preserve">
+    <value>{0} will be deleted the next time you sign in.</value>
+    <comment>Success message.</comment>
+  </data>
+  <data name="SettingsSectionAutoScans.Text" xml:space="preserve">
+    <value>Automatic scans</value>
+    <comment>Settings section heading.</comment>
+  </data>
+  <data name="SettingsInstallButton.Content" xml:space="preserve">
+    <value>Install</value>
+    <comment>Installs Bastion Tweaker for all users.</comment>
+  </data>
+  <data name="SettingsScanAtSignIn.Header" xml:space="preserve">
+    <value>Scan when I sign in</value>
+    <comment>Setting.</comment>
+  </data>
+  <data name="SettingsScanAtSignIn.Description" xml:space="preserve">
+    <value>Scans a minute after you sign in and tells you what it found.</value>
+    <comment>Setting description.</comment>
+  </data>
+  <data name="SettingsScanWeekly.Header" xml:space="preserve">
+    <value>Scan every week</value>
+    <comment>Setting.</comment>
+  </data>
+  <data name="SettingsScanWeekly.Description" xml:space="preserve">
+    <value>Scans once a week, on Sunday at 10:00 or the next time the PC is on.</value>
+    <comment>Setting description.</comment>
+  </data>
+  <data name="SettingsCleanSafeItems.Header" xml:space="preserve">
+    <value>Clean safe items automatically</value>
+    <comment>Setting.</comment>
+  </data>
+  <data name="SettingsCleanSafeItems.Description" xml:space="preserve">
+    <value>After an automatic scan, cleans only items marked safe. Off by default.</value>
+    <comment>Setting description.</comment>
+  </data>
+  <data name="Settings_InstallTitle" xml:space="preserve">
+    <value>Install Bastion Tweaker</value>
+    <comment>Install card title.</comment>
+  </data>
+  <data name="Settings_InstallDetail" xml:space="preserve">
+    <value>Automatic scans need Bastion installed for all users, where only administrators can change it.</value>
+    <comment>Install card text.</comment>
+  </data>
+  <data name="Settings_InstallNoManifestDetail" xml:space="preserve">
+    <value>Automatic scans need Bastion installed for all users. This copy can't install itself: install from a release package.</value>
+    <comment>Install card text for a developer build.</comment>
+  </data>
+  <data name="Settings_InstalledTitle" xml:space="preserve">
+    <value>Installed for all users</value>
+    <comment>Install card title once installed.</comment>
+  </data>
+  <data name="Settings_InstalledDetail" xml:space="preserve">
+    <value>In {0}. Remove it from Installed apps in Windows Settings.</value>
+    <comment>{0} is the installed folder.</comment>
+  </data>
+  <data name="Settings_InstalledElsewhereDetail" xml:space="preserve">
+    <value>In {0}. Open Bastion Tweaker from the Start menu to turn on automatic scans.</value>
+    <comment>{0} is the installed folder.</comment>
+  </data>
+  <data name="Settings_InstallConfirmTitle" xml:space="preserve">
+    <value>Install Bastion Tweaker for all users?</value>
+    <comment>Dialog title.</comment>
+  </data>
+  <data name="Settings_InstallConfirmMessage" xml:space="preserve">
+    <value>Bastion copies itself to {0}, where only administrators can change it, checks every copied file, and adds itself to the Start menu and to Installed apps. Nothing else changes until you turn on an automatic scan.</value>
+    <comment>{0} is the installed folder.</comment>
+  </data>
+  <data name="Settings_InstallConfirm" xml:space="preserve">
+    <value>Install</value>
+    <comment>Dialog button.</comment>
+  </data>
+  <data name="Settings_InstallCancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Dialog button.</comment>
+  </data>
+  <data name="Settings_InstallMismatch" xml:space="preserve">
+    <value>Bastion was not installed: {0} The copied files were removed.</value>
+    <comment>{0} names the file that did not match.</comment>
+  </data>
+  <data name="Settings_InstallFailed" xml:space="preserve">
+    <value>Bastion was not installed: {0}</value>
+    <comment>{0} is what went wrong.</comment>
+  </data>
+  <data name="Settings_AutoScanNeedsInstall" xml:space="preserve">
+    <value>Automatic scans can only be turned on from the installed Bastion Tweaker.</value>
+    <comment>Shown when a scan is turned on from another copy.</comment>
+  </data>
+  <data name="Settings_AutoScanAgentNotVerified" xml:space="preserve">
+    <value>The installed Bastion Tweaker doesn't match this version, so no automatic scan was set up. Install it again.</value>
+    <comment>Shown when the installed files don't match.</comment>
+  </data>
+  <data name="Settings_AutoScanFailed" xml:space="preserve">
+    <value>Windows didn't let Bastion change the automatic scans.</value>
+    <comment>Shown when the task can't be created or removed.</comment>
+  </data>
+  <data name="History_TweakOn" xml:space="preserve">
+    <value>Turned on {0}</value>
+    <comment>History title of a tweak turned on. {0} is the tweak's name.</comment>
+  </data>
+  <data name="History_TweakOff" xml:space="preserve">
+    <value>Turned off {0}</value>
+    <comment>History title of a tweak turned off. {0} is the tweak's name.</comment>
+  </data>
+  <data name="History_TweakDetail" xml:space="preserve">
+    <value>Tweaks</value>
+    <comment>History detail of a tweak change: where it was made.</comment>
+  </data>
+  <data name="History_TweakRemoved" xml:space="preserve">
+    <value>a tweak no longer in Bastion</value>
+    <comment>Stands in for the name of a tweak the catalog no longer has.</comment>
+  </data>
+  <data name="History_UnlockClosedApp" xml:space="preserve">
+    <value>Closed {0}</value>
+    <comment>History title. {0} is the app's name.</comment>
+  </data>
+  <data name="History_UnlockEndedProcess" xml:space="preserve">
+    <value>Ended {0}</value>
+    <comment>History title. {0} is the program's name.</comment>
+  </data>
+  <data name="History_UnlockStoppedService" xml:space="preserve">
+    <value>Stopped {0}</value>
+    <comment>History title. {0} is the service's name.</comment>
+  </data>
+  <data name="History_UnlockDeleted" xml:space="preserve">
+    <value>Deleted {0}</value>
+    <comment>History title. {0} is the file or folder name.</comment>
+  </data>
+  <data name="History_UnlockDeleteScheduled" xml:space="preserve">
+    <value>Set {0} to be deleted at next restart</value>
+    <comment>History title. {0} is the file or folder name.</comment>
+  </data>
+  <data name="History_UnlockDeletedAtSignIn" xml:space="preserve">
+    <value>Deleted {0} after the restart</value>
+    <comment>History title. {0} is the file or folder name, deleted when the user signed in after a restart.</comment>
+  </data>
+  <data name="History_UnlockDetail" xml:space="preserve">
+    <value>Unlock · {0}</value>
+    <comment>History detail of an Unlock action. {0} is the program's or the item's full path.</comment>
+  </data>
+  <data name="History_UnlockDetailNoPath" xml:space="preserve">
+    <value>Unlock</value>
+    <comment>History detail of an Unlock action with no path to show.</comment>
+  </data>
+  <data name="App_TrustedStorageTitle" xml:space="preserve">
+    <value>Bastion Tweaker can't start</value>
+    <comment>Title of the message shown when Bastion's data folder is not protected.</comment>
+  </data>
+  <data name="App_TrustedStorageText" xml:space="preserve">
+    <value>Bastion keeps its records in {0}, and an account other than administrators can change that folder. Bastion won't use it, because a program could plant records there that Bastion would then act on with administrator rights.
+
+Reason: {1}</value>
+    <comment>Message shown at start when the data folder is not protected. {0} is the folder, {1} the reason.</comment>
+  </data>
 </root>

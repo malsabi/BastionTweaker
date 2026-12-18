@@ -70,6 +70,14 @@ public sealed partial class RecommendationBadge : UserControl
     #endregion
 
     #region Static Methods
+    /// <summary>
+    /// The reason line takes no room when there is no reason, as on the Tweaks page.
+    /// </summary>
+    public static Visibility VisibleWhenText(string text)
+    {
+        return string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private static void OnValueChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
     {
         RecommendationBadge badge = (RecommendationBadge)sender;

@@ -3,7 +3,8 @@
 <UserControl
     x:Class="Bastion.App.Controls.RecommendationBadge"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Bastion.App.Controls">
   <StackPanel Spacing="2" VerticalAlignment="Center">
     <VisualStateManager.VisualStateGroups>
       <VisualStateGroup x:Name="RecommendationStates">
@@ -52,6 +53,6 @@
         <TextBlock Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
       </StackPanel>
     </Border>
-    <TextBlock Text="{x:Bind Reason, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Reason, Mode=OneWay}" />
+    <TextBlock Text="{x:Bind Reason, Mode=OneWay}" Visibility="{x:Bind local:RecommendationBadge.VisibleWhenText(Reason), Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Reason, Mode=OneWay}" />
   </StackPanel>
 </UserControl>

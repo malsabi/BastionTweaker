@@ -85,7 +85,7 @@
         },
         "measurement": {
           "description": "A measurement shown with the tweak.",
-          "enum": [ "pageFile" ]
+          "enum": [ "pageFile", "hibernationFile" ]
         },
         "operations": {
           "type": "array",

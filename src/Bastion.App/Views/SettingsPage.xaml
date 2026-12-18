@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Figma: Screens / Settings. Cleaning (exclusions, build folders), Appearance (theme) and About, as CommunityToolkit settings cards. -->
+<!-- Figma: Screens / Settings. Cleaning (exclusions, build folders), Automatic scans (22:2132; installed 76:6409), Appearance (theme) and About, as CommunityToolkit settings cards. -->
 <Page
     x:Class="Bastion.App.Views.SettingsPage"
     NavigationCacheMode="Required"
@@ -44,6 +44,37 @@
             <StackLayout Spacing="4" />
           </ItemsRepeater.Layout>
         </ItemsRepeater>
+      </StackPanel>
+
+      <StackPanel Spacing="4">
+        <TextBlock x:Uid="SettingsSectionAutoScans" Style="{StaticResource BodyStrongTextBlockStyle}" />
+        <toolkit:SettingsCard Header="{x:Bind ViewModel.InstallTitle, Mode=OneWay}" Description="{x:Bind ViewModel.InstallDetail, Mode=OneWay}">
+          <toolkit:SettingsCard.HeaderIcon>
+            <FontIcon Glyph="&#xE896;" />
+          </toolkit:SettingsCard.HeaderIcon>
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.IsInstalling, Mode=OneWay}" />
+            <Button x:Uid="SettingsInstallButton" MinWidth="120" Visibility="{x:Bind ViewModel.CanInstall, Mode=OneWay}" Command="{x:Bind ViewModel.InstallCommand}" />
+          </StackPanel>
+        </toolkit:SettingsCard>
+        <toolkit:SettingsCard x:Uid="SettingsScanAtSignIn" IsEnabled="{x:Bind ViewModel.CanChangeAutoScans, Mode=OneWay}">
+          <toolkit:SettingsCard.HeaderIcon>
+            <FontIcon Glyph="&#xE77B;" />
+          </toolkit:SettingsCard.HeaderIcon>
+          <ToggleSwitch IsOn="{x:Bind ViewModel.ScanAtSignIn, Mode=TwoWay}" />
+        </toolkit:SettingsCard>
+        <toolkit:SettingsCard x:Uid="SettingsScanWeekly" IsEnabled="{x:Bind ViewModel.CanChangeAutoScans, Mode=OneWay}">
+          <toolkit:SettingsCard.HeaderIcon>
+            <FontIcon Glyph="&#xE787;" />
+          </toolkit:SettingsCard.HeaderIcon>
+          <ToggleSwitch IsOn="{x:Bind ViewModel.ScanWeekly, Mode=TwoWay}" />
+        </toolkit:SettingsCard>
+        <toolkit:SettingsCard x:Uid="SettingsCleanSafeItems" IsEnabled="{x:Bind ViewModel.CanChangeAutoScans, Mode=OneWay}">
+          <toolkit:SettingsCard.HeaderIcon>
+            <FontIcon Glyph="&#xEA99;" />
+          </toolkit:SettingsCard.HeaderIcon>
+          <ToggleSwitch IsOn="{x:Bind ViewModel.CleanSafeItems, Mode=TwoWay}" />
+        </toolkit:SettingsCard>
       </StackPanel>
 
       <StackPanel Spacing="4">

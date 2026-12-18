@@ -53,6 +53,15 @@ public sealed class TrustedDataFolder : IAppDataFolder
     }
 
     #region Public Methods
+    /// <summary>
+    /// Creates and checks the folder now, as the app does on every start, so a folder
+    /// others can change stops the app before anything is read from it.
+    /// </summary>
+    public void CheckNow()
+    {
+        EnsureRoot();
+    }
+
     public string GetFolder(string name)
     {
         if (name.Length == 0 || name.Contains(Path.DirectorySeparatorChar, StringComparison.Ordinal) || name.Contains(Path.AltDirectorySeparatorChar, StringComparison.Ordinal) || name.Contains("..", StringComparison.Ordinal))

@@ -17,7 +17,7 @@ namespace Bastion.Windows.Install;
 /// notification's Open action. Scheduled tasks are registered later, from the installed
 /// copy, when the user turns automatic scans on.
 /// </summary>
-public sealed class PackageInstaller
+public sealed class PackageInstaller : IAppInstaller
 {
     #region Constants
     private const string NotElevatedMessage = "Installing needs administrator rights.";

@@ -1,11 +1,14 @@
+using System.Globalization;
 using Bastion.App.Services;
 using Bastion.App.Views;
 using Bastion.Catalog;
 using Bastion.Core.Interfaces;
 using Bastion.Core.Services;
+using Bastion.Presentation.Constants;
 using Bastion.Presentation.Interfaces;
 using Bastion.Presentation.ViewModels;
 using Bastion.Windows.Hosting;
+using Bastion.Windows.Install;
 using Bastion.Windows.Processes;
 using Bastion.Windows.Security;
 using CommunityToolkit.Mvvm.Messaging;
@@ -31,10 +34,37 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+
+        // The file list Install checks copies against, read before anything can change
+        // the files next to the app.
+        IntegrityManifest.CaptureRunningApp();
         services = ConfigureServices();
     }
 
     #region Private Methods
+    /// <summary>
+    /// Creates or checks Bastion's data folder before anything reads from it, and stops
+    /// with the reason when an account other than administrators can change it.
+    /// </summary>
+    private static bool CheckTrustedData()
+    {
+        if (GetService<IAppDataFolder>() is not TrustedDataFolder folder)
+            return true;
+
+        try
+        {
+            folder.CheckNow();
+            return true;
+        }
+        catch (TrustedStorageException exception)
+        {
+            ILocalizedStrings strings = GetService<ILocalizedStrings>();
+            string message = string.Format(CultureInfo.CurrentCulture, strings.GetString(StringKeys.AppTrustedStorageText), exception.FolderPath, exception.Reason);
+            StartupProblem.Show(strings.GetString(StringKeys.AppTrustedStorageTitle), message);
+            return false;
+        }
+    }
+
     private static ServiceProvider ConfigureServices()
     {
         ServiceCollection collection = new ServiceCollection();
@@ -54,6 +84,9 @@ public partial class App : Application
         collection.AddBastionStartup();
         collection.AddBastionServices();
         collection.AddBastionApps();
+        collection.AddBastionTweaks();
+        collection.AddBastionUnlock();
+        collection.AddBastionAutoScan();
         collection.AddSingleton<HistoryReader>();
         collection.AddSingleton<ISuggestionSource, SuggestionCounter>();
         collection.AddSingleton<IElevatedAgentRunner, NotElevatedAgentRunner>();
@@ -68,6 +101,8 @@ public partial class App : Application
         collection.AddSingleton<StartupViewModel>();
         collection.AddSingleton<ServicesViewModel>();
         collection.AddSingleton<AppsViewModel>();
+        collection.AddSingleton<TweaksViewModel>();
+        collection.AddSingleton<UnlockViewModel>();
         collection.AddSingleton<HistoryViewModel>();
         collection.AddSingleton<SettingsViewModel>();
         collection.AddSingleton<ShellWindow>();
@@ -79,6 +114,12 @@ public partial class App : Application
     #region Override Methods
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        if (!CheckTrustedData())
+        {
+            Exit();
+            return;
+        }
+
         AccentContrastService accent = GetService<AccentContrastService>();
         accent.Start(Resources);
         shellWindow = GetService<ShellWindow>();

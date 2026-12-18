@@ -8,6 +8,7 @@ using Bastion.Tests.Fixtures;
 using Bastion.Windows.Apps;
 using Bastion.Windows.Cleaning;
 using Bastion.Windows.Services;
+using Bastion.Windows.Unlock;
 
 namespace Bastion.Tests.History;
 
@@ -26,10 +27,12 @@ public sealed class HistoryViewModelTests : IDisposable
 
     #region Fields
     private readonly StartupMachine machine = new StartupMachine(FixtureName);
+    private readonly TweakMachine tweaks = new TweakMachine();
     private readonly CultureInfo originalCulture = CultureInfo.CurrentCulture;
     private readonly FakeServiceHost host = new FakeServiceHost(new ServiceInfo { Name = SyncName, DisplayName = "Contoso Sync", Publisher = "Contoso Ltd.", StartType = ServiceStartType.Automatic, State = ServiceState.Running });
     private readonly CleanJournal cleans;
     private readonly AppJournal apps;
+    private readonly UnlockJournal unlock;
     private readonly StartupManager startup;
     private readonly ServiceManager services;
     private readonly HistoryViewModel history;
@@ -41,10 +44,11 @@ public sealed class HistoryViewModelTests : IDisposable
         FixedAppDataFolder appData = new FixedAppDataFolder(machine.Folder.CreateFolder("History"));
         cleans = new CleanJournal(appData);
         apps = new AppJournal(appData);
+        unlock = new UnlockJournal(appData);
         ServiceJournal serviceJournal = new ServiceJournal(appData);
         startup = machine.CreateManager(true);
         services = new ServiceManager(host, host, serviceJournal, machine.Time);
-        history = new HistoryViewModel(new HistoryReader(cleans, machine.Journal, serviceJournal, apps), startup, services, new ResourceFileStrings(), machine.Time);
+        history = new HistoryViewModel(new HistoryReader(cleans, machine.Journal, serviceJournal, apps, tweaks.Journal, unlock), startup, services, tweaks.Manager, new ResourceFileStrings(), machine.Time);
     }
 
     #region Public Methods
@@ -108,6 +112,24 @@ public sealed class HistoryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task ATweakCanBeUndoneFromHistoryAndADeletionCantAsync()
+    {
+        const string extensionsTitle = "Turned on Show file name extensions";
+        await tweaks.Manager.TurnOnAsync("file-explorer.file-name-extensions", TestContext.Current.CancellationToken);
+        unlock.Write(new UnlockChange { Id = "deleted", Kind = UnlockChangeKind.Deleted, Subject = @"C:\Users\alex\Downloads\report.tmp", ChangedAt = tweaks.Time.GetUtcNow().AddMinutes(1) });
+        await history.LoadAsync();
+
+        HistoryRowViewModel deleted = Row("Deleted report.tmp");
+        Assert.Equal(("Unlock · C:\\Users\\alex\\Downloads\\report.tmp", false, "Can't be undone"), (deleted.DetailText, deleted.CanUndo, deleted.StateText));
+        Assert.Equal(("Tweaks", true), (Row(extensionsTitle).DetailText, Row(extensionsTitle).CanUndo));
+
+        await Row(extensionsTitle).UndoCommand.ExecuteAsync(null);
+
+        Assert.Equal(TweakMachine.Dword(1), tweaks.Registry.ReadValue(RegistryRoot.CurrentUser, TweakMachine.ExplorerAdvanced, "HideFileExt"));
+        Assert.Equal("Undone", Row(extensionsTitle).StateText);
+    }
+
+    [Fact]
     public async Task SearchNarrowsTheListAsync()
     {
         await MakeChangesAsync();
@@ -157,6 +179,7 @@ public sealed class HistoryViewModelTests : IDisposable
     {
         CultureInfo.CurrentCulture = originalCulture;
         ((IDisposable)machine).Dispose();
+        ((IDisposable)tweaks).Dispose();
     }
     #endregion
 }

@@ -49,3 +49,4 @@ GetFileType
 GetCurrentProcessId
 IsProcessCritical
 WaitForSingleObject
+MessageBox

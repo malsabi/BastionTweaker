@@ -14,6 +14,12 @@ public sealed class SystemTweakMeasurements : ITweakMeasurements
     #region Constants
     public const string SystemDrive = "systemDrive";
     public const string PageFileMegabytes = "pageFileMegabytes";
+
+    /// <summary>
+    /// The measurement names a tweak's "measurement" can hold, shown in its explanation.
+    /// </summary>
+    public const string PageFileMeasurement = "pageFile";
+    public const string HibernationFileMeasurement = "hibernationFile";
     private const long Megabyte = 1024L * 1024;
     private const long Gigabyte = 1024L * Megabyte;
     private const long SmallestFixedPageFile = 4 * Gigabyte;
@@ -52,6 +58,12 @@ public sealed class SystemTweakMeasurements : ITweakMeasurements
 
         long peak = pageFiles.Sum(pageFile => pageFile.PeakUsage);
         return new PageFileMeasurement(peak, FixedSizeFor(peak));
+    }
+
+    public long? MeasureHibernationSaving()
+    {
+        long size = systemFiles.GetHibernationSettings().FileSize;
+        return size > 0 ? size / 2 : null;
     }
     #endregion
 
