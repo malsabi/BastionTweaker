@@ -1334,4 +1334,156 @@
     <value>Uninstall</value>
     <comment>Button on an app row</comment>
   </data>
+  <data name="NavHistory.Content" xml:space="preserve">
+    <value>History</value>
+    <comment>Navigation item</comment>
+  </data>
+  <data name="HistoryTitle.Text" xml:space="preserve">
+    <value>History</value>
+    <comment>History page title</comment>
+  </data>
+  <data name="HistorySearch.PlaceholderText" xml:space="preserve">
+    <value>Search history</value>
+    <comment>History page search box</comment>
+  </data>
+  <data name="HistoryToday.Text" xml:space="preserve">
+    <value>Today</value>
+    <comment>History group heading</comment>
+  </data>
+  <data name="HistoryEarlier.Text" xml:space="preserve">
+    <value>Earlier</value>
+    <comment>History group heading</comment>
+  </data>
+  <data name="HistoryUndo.Content" xml:space="preserve">
+    <value>Undo</value>
+    <comment>Button on a History row</comment>
+  </data>
+  <data name="History_Count" xml:space="preserve">
+    <value>{0} · newest first</value>
+    <comment>History count. {0} = number of changes</comment>
+  </data>
+  <data name="History_ChangeCountOne" xml:space="preserve">
+    <value>1 change</value>
+    <comment>Number of changes, one</comment>
+  </data>
+  <data name="History_ChangeCountOther" xml:space="preserve">
+    <value>{0} changes</value>
+    <comment>Number of changes, several</comment>
+  </data>
+  <data name="History_Empty" xml:space="preserve">
+    <value>Changes you make with Bastion show here.</value>
+    <comment>History page with no changes</comment>
+  </data>
+  <data name="History_NoMatches" xml:space="preserve">
+    <value>No changes match your search.</value>
+    <comment>History search with no result</comment>
+  </data>
+  <data name="History_CantBeUndone" xml:space="preserve">
+    <value>Can't be undone</value>
+    <comment>History row state</comment>
+  </data>
+  <data name="History_Undone" xml:space="preserve">
+    <value>Undone</value>
+    <comment>History row state</comment>
+  </data>
+  <data name="History_ChangedLater" xml:space="preserve">
+    <value>Changed again later</value>
+    <comment>History row state when a newer change replaced this one</comment>
+  </data>
+  <data name="History_TimeEarlier" xml:space="preserve">
+    <value>ddd d MMM, HH:mm</value>
+    <comment>Date and time of an earlier change, .NET format</comment>
+  </data>
+  <data name="History_TimeToday" xml:space="preserve">
+    <value>HH:mm</value>
+    <comment>Time of a change made today, .NET format</comment>
+  </data>
+  <data name="History_Cleaned" xml:space="preserve">
+    <value>Cleaned {0} of caches and temporary files</value>
+    <comment>History title. {0} = size freed</comment>
+  </data>
+  <data name="History_CleanFilesOne" xml:space="preserve">
+    <value>Clean · 1 file deleted</value>
+    <comment>History detail</comment>
+  </data>
+  <data name="History_CleanFilesOther" xml:space="preserve">
+    <value>Clean · {0} files deleted</value>
+    <comment>History detail</comment>
+  </data>
+  <data name="History_StartupOff" xml:space="preserve">
+    <value>Turned off {0} at sign-in</value>
+    <comment>History title. {0} = startup entry</comment>
+  </data>
+  <data name="History_StartupOn" xml:space="preserve">
+    <value>Turned on {0} at sign-in</value>
+    <comment>History title. {0} = startup entry</comment>
+  </data>
+  <data name="History_StartupDetail" xml:space="preserve">
+    <value>Startup · {0}</value>
+    <comment>History detail. {0} = where the entry is</comment>
+  </data>
+  <data name="History_ServiceStartType" xml:space="preserve">
+    <value>Changed {0} to {1}</value>
+    <comment>History title. {0} = service, {1} = start type</comment>
+  </data>
+  <data name="History_ServiceStarted" xml:space="preserve">
+    <value>Started {0}</value>
+    <comment>History title. {0} = service</comment>
+  </data>
+  <data name="History_ServiceStopped" xml:space="preserve">
+    <value>Stopped {0}</value>
+    <comment>History title. {0} = service</comment>
+  </data>
+  <data name="History_ServiceWas" xml:space="preserve">
+    <value>Services · was {0}</value>
+    <comment>History detail. {0} = the start type before</comment>
+  </data>
+  <data name="History_ServiceStartTypeUnchanged" xml:space="preserve">
+    <value>Services · start type unchanged</value>
+    <comment>History detail for Start and Stop</comment>
+  </data>
+  <data name="History_AppUninstalled" xml:space="preserve">
+    <value>Uninstalled {0}</value>
+    <comment>History title. {0} = app</comment>
+  </data>
+  <data name="History_AppDesktopDetail" xml:space="preserve">
+    <value>Apps · the app's own uninstaller</value>
+    <comment>History detail</comment>
+  </data>
+  <data name="History_AppStoreDetail" xml:space="preserve">
+    <value>Apps · removed for your account</value>
+    <comment>History detail</comment>
+  </data>
+  <data name="History_UndoFailedTitle" xml:space="preserve">
+    <value>Couldn't undo: {0}</value>
+    <comment>InfoBar title. {0} = the change</comment>
+  </data>
+  <data name="History_UndoDeclined" xml:space="preserve">
+    <value>Administrator rights were declined.</value>
+    <comment>Undo of a startup change</comment>
+  </data>
+  <data name="History_UndoNeedsAdministrator" xml:space="preserve">
+    <value>Bastion needs administrator rights for this change.</value>
+    <comment>Undo of a startup change</comment>
+  </data>
+  <data name="History_UndoAlreadyThatWay" xml:space="preserve">
+    <value>It is already that way.</value>
+    <comment>Undo when nothing needed changing</comment>
+  </data>
+  <data name="History_UndoNotFound" xml:space="preserve">
+    <value>It is no longer installed.</value>
+    <comment>Undo when the entry or service is gone</comment>
+  </data>
+  <data name="History_UndoNeededBy" xml:space="preserve">
+    <value>{0} is running and depends on it. Stop that service first.</value>
+    <comment>Undo refused because of a running dependent</comment>
+  </data>
+  <data name="History_UndoTurnedOff" xml:space="preserve">
+    <value>Its start type is Off. Change it to Manual or Automatic first.</value>
+    <comment>Undo of a Stop while the service is Off</comment>
+  </data>
+  <data name="History_UndoFailed" xml:space="preserve">
+    <value>Windows did not make the change.</value>
+    <comment>Undo failed without a reason</comment>
+  </data>
 </root>

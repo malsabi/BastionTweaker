@@ -2,6 +2,7 @@ using Bastion.App.Services;
 using Bastion.App.Views;
 using Bastion.Catalog;
 using Bastion.Core.Interfaces;
+using Bastion.Core.Services;
 using Bastion.Presentation.Interfaces;
 using Bastion.Presentation.ViewModels;
 using Bastion.Windows.Hosting;
@@ -53,6 +54,7 @@ public partial class App : Application
         collection.AddBastionStartup();
         collection.AddBastionServices();
         collection.AddBastionApps();
+        collection.AddSingleton<HistoryReader>();
         collection.AddSingleton<IElevatedAgentRunner, NotElevatedAgentRunner>();
         collection.AddSingleton<ExecutableIconLoader>();
         collection.AddSingleton<IFolderPicker, FolderPickerService>();
@@ -65,6 +67,7 @@ public partial class App : Application
         collection.AddSingleton<StartupViewModel>();
         collection.AddSingleton<ServicesViewModel>();
         collection.AddSingleton<AppsViewModel>();
+        collection.AddSingleton<HistoryViewModel>();
         collection.AddSingleton<SettingsViewModel>();
         collection.AddSingleton<ShellWindow>();
 

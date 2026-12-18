@@ -10,5 +10,6 @@ public enum AppPage
     Startup,
     Services,
     Apps,
+    History,
     Settings
 }

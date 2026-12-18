@@ -57,6 +57,11 @@
             <FontIcon Glyph="&#xE71D;" />
           </NavigationViewItem.Icon>
         </NavigationViewItem>
+        <NavigationViewItem x:Uid="NavHistory" Tag="History">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xE81C;" />
+          </NavigationViewItem.Icon>
+        </NavigationViewItem>
       </NavigationView.MenuItems>
       <Frame x:Name="ContentFrame" />
     </NavigationView>
