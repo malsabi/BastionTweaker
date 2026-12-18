@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Bastion.Core.Enums;
 using Bastion.Core.Interfaces;
 using Bastion.Core.Models;
@@ -16,8 +17,9 @@ namespace Bastion.Presentation.ViewModels;
 
 /// <summary>
 /// The Home page: a card per fixed drive, the number of running processes, the last
-/// clean, and "Scan now". While the page is open, drives and processes refresh every few
-/// seconds; everything refreshes as soon as a clean finishes.
+/// clean, "Scan now" and suggestions that link to Services, Apps and Startup. While the
+/// page is open, drives and processes refresh every few seconds; everything refreshes as
+/// soon as a clean finishes.
 /// </summary>
 public sealed partial class HomeViewModel : ObservableObject
 {
@@ -31,7 +33,34 @@ public sealed partial class HomeViewModel : ObservableObject
     private readonly IProcessCounter processCounter;
     private readonly ICleanJournal journal;
     private readonly INavigationService navigation;
+    private readonly ISuggestionSource suggestionSource;
     private readonly DisplayFormatter formatter;
+    #endregion
+
+    #region Bindable Properties
+    [ObservableProperty]
+    public partial bool HasSuggestionsCard { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasNoSuggestions { get; set; }
+
+    [ObservableProperty]
+    public partial string ServicesSuggestion { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasServicesSuggestion { get; set; }
+
+    [ObservableProperty]
+    public partial string AppsSuggestion { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasAppsSuggestion { get; set; }
+
+    [ObservableProperty]
+    public partial string StartupSuggestion { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasStartupSuggestion { get; set; }
     #endregion
 
     #region Properties
@@ -42,12 +71,13 @@ public sealed partial class HomeViewModel : ObservableObject
     public StatCardViewModel LastClean { get; }
     #endregion
 
-    public HomeViewModel(IDriveSummaryProvider driveProvider, IProcessCounter processCounter, ICleanJournal journal, INavigationService navigation, ILocalizedStrings strings, IMessenger messenger)
+    public HomeViewModel(IDriveSummaryProvider driveProvider, IProcessCounter processCounter, ICleanJournal journal, INavigationService navigation, ISuggestionSource suggestionSource, ILocalizedStrings strings, IMessenger messenger)
     {
         this.driveProvider = driveProvider;
         this.processCounter = processCounter;
         this.journal = journal;
         this.navigation = navigation;
+        this.suggestionSource = suggestionSource;
         formatter = new DisplayFormatter(strings);
         Processes = new StatCardViewModel { Glyph = ProcessesGlyph, Label = strings.GetString(StringKeys.HomeProcessesLabel) };
         LastClean = new StatCardViewModel { Glyph = LastCleanGlyph, Label = strings.GetString(StringKeys.HomeLastCleanLabel) };
@@ -66,6 +96,27 @@ public sealed partial class HomeViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Counts the suggestions away from the interface thread. The card stays hidden until
+    /// the first count, and when the count cannot be read.
+    /// </summary>
+    public async Task RefreshSuggestionsAsync()
+    {
+        SuggestionCounts counts;
+
+        try
+        {
+            counts = await Task.Run(suggestionSource.Read);
+        }
+        catch (Exception exception) when (exception is UnauthorizedAccessException || exception is IOException || exception is InvalidOperationException || exception is COMException)
+        {
+            HasSuggestionsCard = false;
+            return;
+        }
+
+        ShowSuggestions(counts);
+    }
+
+    /// <summary>
     /// Reads drives and processes again; the page calls this every few seconds while open.
     /// </summary>
     public void RefreshLiveData()
@@ -80,6 +131,36 @@ public sealed partial class HomeViewModel : ObservableObject
     private void ScanNow()
     {
         navigation.NavigateTo(AppPage.Clean, NavigationParameters.StartScan);
+    }
+
+    [RelayCommand]
+    private void ReviewServices()
+    {
+        navigation.NavigateTo(AppPage.Services, null);
+    }
+
+    [RelayCommand]
+    private void ReviewApps()
+    {
+        navigation.NavigateTo(AppPage.Apps, null);
+    }
+
+    [RelayCommand]
+    private void ReviewStartup()
+    {
+        navigation.NavigateTo(AppPage.Startup, null);
+    }
+
+    private void ShowSuggestions(SuggestionCounts counts)
+    {
+        ServicesSuggestion = formatter.FormatPlural(counts.Services, StringKeys.HomeSuggestionServicesOne, StringKeys.HomeSuggestionServices, counts.Services);
+        HasServicesSuggestion = counts.Services > 0;
+        AppsSuggestion = formatter.FormatPlural(counts.Apps, StringKeys.HomeSuggestionAppsOne, StringKeys.HomeSuggestionApps, counts.Apps);
+        HasAppsSuggestion = counts.Apps > 0;
+        StartupSuggestion = formatter.FormatPlural(counts.Startup, StringKeys.HomeSuggestionStartupOne, StringKeys.HomeSuggestionStartup, counts.Startup);
+        HasStartupSuggestion = counts.Startup > 0;
+        HasNoSuggestions = counts.IsEmpty;
+        HasSuggestionsCard = true;
     }
 
     private void RefreshDrives()

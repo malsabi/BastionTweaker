@@ -33,6 +33,7 @@ public sealed class HomeViewModelTests : IDisposable
     private readonly FixedDriveSummaryProvider drives = new FixedDriveSummaryProvider();
     private readonly FixedProcessCounter processes = new FixedProcessCounter { Count = 377 };
     private readonly RecordingNavigationService navigation = new RecordingNavigationService();
+    private readonly FixedSuggestionSource suggestions = new FixedSuggestionSource();
     private readonly WeakReferenceMessenger messenger = new WeakReferenceMessenger();
     private readonly CleanJournal journal;
     private readonly HomeViewModel home;
@@ -44,7 +45,7 @@ public sealed class HomeViewModelTests : IDisposable
         journal = new CleanJournal(new FixedAppDataFolder(folder.Root));
         drives.Drives.Add(new DriveSummary { RootPath = @"C:\", Label = string.Empty, TotalSize = 930 * Gigabyte + Gigabyte / 4, FreeSpace = 354 * Gigabyte });
         drives.Drives.Add(new DriveSummary { RootPath = @"D:\", Label = "Games", TotalSize = 932 * Gigabyte, FreeSpace = 534 * Gigabyte });
-        home = new HomeViewModel(drives, processes, journal, navigation, new ResourceFileStrings(), messenger);
+        home = new HomeViewModel(drives, processes, journal, navigation, suggestions, new ResourceFileStrings(), messenger);
     }
 
     #region Public Methods
@@ -101,6 +102,45 @@ public sealed class HomeViewModelTests : IDisposable
         home.ScanNowCommand.Execute(null);
 
         Assert.Equal([(AppPage.Clean, (object?)NavigationParameters.StartScan)], navigation.Navigations);
+    }
+
+    [Fact]
+    public async Task SuggestionsShowOnlyLinesWithACountAndLinkToTheirPagesAsync()
+    {
+        Assert.False(home.HasSuggestionsCard);
+        suggestions.Counts = new SuggestionCounts(4, 1, 0);
+
+        await home.RefreshSuggestionsAsync();
+
+        Assert.True(home.HasSuggestionsCard);
+        Assert.False(home.HasNoSuggestions);
+        Assert.Equal((true, "4 services are safe to turn off"), (home.HasServicesSuggestion, home.ServicesSuggestion));
+        Assert.Equal((true, "1 app hasn't been used for 90 days"), (home.HasAppsSuggestion, home.AppsSuggestion));
+        Assert.False(home.HasStartupSuggestion);
+
+        home.ReviewServicesCommand.Execute(null);
+        home.ReviewAppsCommand.Execute(null);
+        home.ReviewStartupCommand.Execute(null);
+
+        Assert.Equal([AppPage.Services, AppPage.Apps, AppPage.Startup], navigation.Navigations.Select(navigation => navigation.Page));
+    }
+
+    [Fact]
+    public async Task WithNothingToSuggestTheCardSaysSoAndAFailedReadHidesItAsync()
+    {
+        suggestions.Counts = new SuggestionCounts(0, 0, 3);
+        await home.RefreshSuggestionsAsync();
+        Assert.Equal("3 startup apps can wait until you need them", home.StartupSuggestion);
+
+        suggestions.Counts = new SuggestionCounts(0, 0, 0);
+        await home.RefreshSuggestionsAsync();
+        Assert.True(home.HasSuggestionsCard);
+        Assert.True(home.HasNoSuggestions);
+        Assert.False(home.HasServicesSuggestion || home.HasAppsSuggestion || home.HasStartupSuggestion);
+
+        suggestions.Failure = new InvalidOperationException("WMI is not available.");
+        await home.RefreshSuggestionsAsync();
+        Assert.False(home.HasSuggestionsCard);
     }
     #endregion
 

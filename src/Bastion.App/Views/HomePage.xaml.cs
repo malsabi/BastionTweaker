@@ -6,7 +6,8 @@ using Microsoft.UI.Xaml.Navigation;
 namespace Bastion.App.Views;
 
 /// <summary>
-/// Home: drives, running processes and the last clean, refreshed while the page is open.
+/// Home: drives, running processes, the last clean and suggestions, refreshed while the
+/// page is open.
 /// </summary>
 public sealed partial class HomePage : Page
 {
@@ -36,6 +37,7 @@ public sealed partial class HomePage : Page
     {
         base.OnNavigatedTo(e);
         ViewModel.Refresh();
+        _ = ViewModel.RefreshSuggestionsAsync();
         liveTimer.Start();
     }
 

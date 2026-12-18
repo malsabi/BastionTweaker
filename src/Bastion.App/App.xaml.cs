@@ -55,6 +55,7 @@ public partial class App : Application
         collection.AddBastionServices();
         collection.AddBastionApps();
         collection.AddSingleton<HistoryReader>();
+        collection.AddSingleton<ISuggestionSource, SuggestionCounter>();
         collection.AddSingleton<IElevatedAgentRunner, NotElevatedAgentRunner>();
         collection.AddSingleton<ExecutableIconLoader>();
         collection.AddSingleton<IFolderPicker, FolderPickerService>();

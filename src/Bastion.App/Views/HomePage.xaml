@@ -34,6 +34,52 @@
       </Grid>
 
       <Button x:Uid="HomeScanNow" MinWidth="120" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ScanNowCommand}" />
+
+      <!-- Figma: Suggestions card (51:2658). Lines with a count of zero are hidden. -->
+      <StackPanel
+          Padding="16"
+          Spacing="12"
+          CornerRadius="{ThemeResource OverlayCornerRadius}"
+          BorderThickness="1"
+          Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+          BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+          Visibility="{x:Bind ViewModel.HasSuggestionsCard, Mode=OneWay}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xEA80;" FontSize="16" />
+          <TextBlock x:Uid="HomeSuggestionsHeading" Style="{StaticResource BodyStrongTextBlockStyle}" />
+        </StackPanel>
+        <TextBlock x:Uid="HomeSuggestionsNone" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind ViewModel.HasNoSuggestions, Mode=OneWay}" />
+        <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.HasServicesSuggestion, Mode=OneWay}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <FontIcon Glyph="&#xE9F5;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+          <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.ServicesSuggestion, Mode=OneWay}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <HyperlinkButton x:Uid="HomeReviewServices" Grid.Column="2" Command="{x:Bind ViewModel.ReviewServicesCommand}" />
+        </Grid>
+        <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.HasAppsSuggestion, Mode=OneWay}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <FontIcon Glyph="&#xE71D;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+          <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.AppsSuggestion, Mode=OneWay}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <HyperlinkButton x:Uid="HomeReviewApps" Grid.Column="2" Command="{x:Bind ViewModel.ReviewAppsCommand}" />
+        </Grid>
+        <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.HasStartupSuggestion, Mode=OneWay}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <FontIcon Glyph="&#xE945;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+          <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.StartupSuggestion, Mode=OneWay}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <HyperlinkButton x:Uid="HomeReviewStartup" Grid.Column="2" Command="{x:Bind ViewModel.ReviewStartupCommand}" />
+        </Grid>
+      </StackPanel>
     </StackPanel>
   </ScrollViewer>
 </Page>

@@ -247,6 +247,12 @@ public static class StringKeys
     public const string HistoryUndoTurnedOff = "History_UndoTurnedOff";
     public const string HistoryUndoFailed = "History_UndoFailed";
     public const string HomeLastCleanOnOne = "Home_LastCleanOn_One";
+    public const string HomeSuggestionServices = "Home_SuggestionServices";
+    public const string HomeSuggestionServicesOne = "Home_SuggestionServices_One";
+    public const string HomeSuggestionApps = "Home_SuggestionApps";
+    public const string HomeSuggestionAppsOne = "Home_SuggestionApps_One";
+    public const string HomeSuggestionStartup = "Home_SuggestionStartup";
+    public const string HomeSuggestionStartupOne = "Home_SuggestionStartup_One";
     public const string CleanCleaningTitleOne = "Clean_CleaningTitle_One";
     public const string CleanSafeSummaryOne = "Clean_SafeSummary_One";
     public const string CleanConfirmTitleOne = "Clean_ConfirmTitle_One";

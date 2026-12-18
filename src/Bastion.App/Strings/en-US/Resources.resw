@@ -1606,4 +1606,48 @@
     <value>No third-party background tasks.</value>
     <comment>Startup page group with no entries</comment>
   </data>
+  <data name="HomeSuggestionsHeading.Text" xml:space="preserve">
+    <value>Suggestions</value>
+    <comment>Home suggestions card heading.</comment>
+  </data>
+  <data name="HomeSuggestionsNone.Text" xml:space="preserve">
+    <value>Nothing to suggest right now</value>
+    <comment>Home suggestions card when there is nothing to suggest.</comment>
+  </data>
+  <data name="HomeReviewServices.Content" xml:space="preserve">
+    <value>Review services</value>
+    <comment>Home suggestion link that opens Services.</comment>
+  </data>
+  <data name="HomeReviewApps.Content" xml:space="preserve">
+    <value>Review apps</value>
+    <comment>Home suggestion link that opens Apps.</comment>
+  </data>
+  <data name="HomeReviewStartup.Content" xml:space="preserve">
+    <value>Review startup</value>
+    <comment>Home suggestion link that opens Startup.</comment>
+  </data>
+  <data name="Home_SuggestionServices" xml:space="preserve">
+    <value>{0} services are safe to turn off</value>
+    <comment>Home suggestion. {0} = number of third-party services marked Safe to turn off.</comment>
+  </data>
+  <data name="Home_SuggestionServices_One" xml:space="preserve">
+    <value>1 service is safe to turn off</value>
+    <comment>Home suggestion for one service.</comment>
+  </data>
+  <data name="Home_SuggestionApps" xml:space="preserve">
+    <value>{0} apps haven't been used for 90 days</value>
+    <comment>Home suggestion. {0} = number of apps not used for 90 days.</comment>
+  </data>
+  <data name="Home_SuggestionApps_One" xml:space="preserve">
+    <value>1 app hasn't been used for 90 days</value>
+    <comment>Home suggestion for one app.</comment>
+  </data>
+  <data name="Home_SuggestionStartup" xml:space="preserve">
+    <value>{0} startup apps can wait until you need them</value>
+    <comment>Home suggestion. {0} = number of startup apps that can wait.</comment>
+  </data>
+  <data name="Home_SuggestionStartup_One" xml:space="preserve">
+    <value>1 startup app can wait until you need it</value>
+    <comment>Home suggestion for one startup app.</comment>
+  </data>
 </root>
