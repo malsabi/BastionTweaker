@@ -52,6 +52,7 @@ public partial class App : Application
         collection.AddBastionMachine();
         collection.AddBastionStartup();
         collection.AddBastionServices();
+        collection.AddBastionApps();
         collection.AddSingleton<IElevatedAgentRunner, NotElevatedAgentRunner>();
         collection.AddSingleton<ExecutableIconLoader>();
         collection.AddSingleton<IFolderPicker, FolderPickerService>();
@@ -63,6 +64,7 @@ public partial class App : Application
         collection.AddSingleton<CleanViewModel>();
         collection.AddSingleton<StartupViewModel>();
         collection.AddSingleton<ServicesViewModel>();
+        collection.AddSingleton<AppsViewModel>();
         collection.AddSingleton<SettingsViewModel>();
         collection.AddSingleton<ShellWindow>();
 

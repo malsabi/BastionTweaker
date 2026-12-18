@@ -1166,4 +1166,172 @@
     <value>Stop all</value>
     <comment>Button on a service group card</comment>
   </data>
+  <data name="NavApps.Content" xml:space="preserve">
+    <value>Apps</value>
+    <comment>Navigation item</comment>
+  </data>
+  <data name="AppsTitle.Text" xml:space="preserve">
+    <value>Apps</value>
+    <comment>Apps page title</comment>
+  </data>
+  <data name="AppsSearch.PlaceholderText" xml:space="preserve">
+    <value>Search apps</value>
+    <comment>Apps page search box</comment>
+  </data>
+  <data name="AppsSuggestedFilter.Content" xml:space="preserve">
+    <value>Suggested to remove</value>
+    <comment>Toggle that shows only apps suggested for removal</comment>
+  </data>
+  <data name="AppsDesktopHeading.Text" xml:space="preserve">
+    <value>Desktop apps</value>
+    <comment>Apps page section heading</comment>
+  </data>
+  <data name="AppsDesktopDetail.Text" xml:space="preserve">
+    <value>Removed with the app's own uninstaller</value>
+    <comment>Apps page section detail</comment>
+  </data>
+  <data name="AppsStoreHeading.Text" xml:space="preserve">
+    <value>Store apps</value>
+    <comment>Apps page section heading</comment>
+  </data>
+  <data name="AppsStoreDetail.Text" xml:space="preserve">
+    <value>Removed for your account only</value>
+    <comment>Apps page section detail</comment>
+  </data>
+  <data name="Apps_Count" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>Apps page count. {0} = number of apps, {1} = their total size</comment>
+  </data>
+  <data name="Apps_AppCountOne" xml:space="preserve">
+    <value>1 app</value>
+    <comment>Number of apps, one</comment>
+  </data>
+  <data name="Apps_AppCountOther" xml:space="preserve">
+    <value>{0} apps</value>
+    <comment>Number of apps, several</comment>
+  </data>
+  <data name="Apps_SizeMegabytes" xml:space="preserve">
+    <value>{0} MB</value>
+    <comment>A size under a gigabyte</comment>
+  </data>
+  <data name="Apps_SizeAndInstalled" xml:space="preserve">
+    <value>{0} · Installed {1}</value>
+    <comment>App row. {0} = size, {1} = install date</comment>
+  </data>
+  <data name="Apps_Installed" xml:space="preserve">
+    <value>Installed {0}</value>
+    <comment>App row when the size is unknown. {0} = install date</comment>
+  </data>
+  <data name="Apps_LastUsed" xml:space="preserve">
+    <value>Last used {0}</value>
+    <comment>App row. {0} = today, yesterday or how long ago</comment>
+  </data>
+  <data name="Apps_LastUsedUnknown" xml:space="preserve">
+    <value>Last used unknown</value>
+    <comment>App row when Windows has no record of the app running</comment>
+  </data>
+  <data name="Apps_Today" xml:space="preserve">
+    <value>today</value>
+    <comment>Last used today</comment>
+  </data>
+  <data name="Apps_Yesterday" xml:space="preserve">
+    <value>yesterday</value>
+    <comment>Last used yesterday</comment>
+  </data>
+  <data name="Apps_DaysAgo" xml:space="preserve">
+    <value>{0} days ago</value>
+    <comment>Last used, days</comment>
+  </data>
+  <data name="Apps_WeekAgo" xml:space="preserve">
+    <value>1 week ago</value>
+    <comment>Last used, one week</comment>
+  </data>
+  <data name="Apps_WeeksAgo" xml:space="preserve">
+    <value>{0} weeks ago</value>
+    <comment>Last used, weeks</comment>
+  </data>
+  <data name="Apps_MonthAgo" xml:space="preserve">
+    <value>1 month ago</value>
+    <comment>Last used, one month</comment>
+  </data>
+  <data name="Apps_MonthsAgo" xml:space="preserve">
+    <value>{0} months ago</value>
+    <comment>Last used, months</comment>
+  </data>
+  <data name="Apps_YearAgo" xml:space="preserve">
+    <value>1 year ago</value>
+    <comment>Last used, one year</comment>
+  </data>
+  <data name="Apps_YearsAgo" xml:space="preserve">
+    <value>{0} years ago</value>
+    <comment>Last used, years</comment>
+  </data>
+  <data name="Apps_UnknownPublisher" xml:space="preserve">
+    <value>Unknown publisher</value>
+    <comment>App row when the publisher is unknown</comment>
+  </data>
+  <data name="Apps_NoDesktopApps" xml:space="preserve">
+    <value>No desktop apps are installed.</value>
+    <comment>Empty desktop apps section</comment>
+  </data>
+  <data name="Apps_NoStoreApps" xml:space="preserve">
+    <value>No Store apps are installed.</value>
+    <comment>Empty Store apps section</comment>
+  </data>
+  <data name="Apps_NoMatches" xml:space="preserve">
+    <value>No apps match.</value>
+    <comment>Section empty because of the search or the filter</comment>
+  </data>
+  <data name="Apps_UninstallTitle" xml:space="preserve">
+    <value>Uninstall {0}?</value>
+    <comment>Confirmation title. {0} = app name</comment>
+  </data>
+  <data name="Apps_UninstallDesktopMessage" xml:space="preserve">
+    <value>{0}'s own uninstaller opens. Follow its steps to finish. An uninstall can't be undone in Bastion.</value>
+    <comment>Confirmation for a desktop app</comment>
+  </data>
+  <data name="Apps_UninstallStoreMessage" xml:space="preserve">
+    <value>{0} is removed for your account only. You can install it again from the Microsoft Store.</value>
+    <comment>Confirmation for a Store app</comment>
+  </data>
+  <data name="Apps_KeepUninstallMessage" xml:space="preserve">
+    <value>Bastion recommends keeping this app. {0} An uninstall can't be undone in Bastion.</value>
+    <comment>Confirmation for an app marked Keep. {0} = the reason</comment>
+  </data>
+  <data name="Apps_UninstallConfirm" xml:space="preserve">
+    <value>Uninstall</value>
+    <comment>Confirmation button</comment>
+  </data>
+  <data name="Apps_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Confirmation button</comment>
+  </data>
+  <data name="Apps_StillInstalledTitle" xml:space="preserve">
+    <value>{0} is still installed</value>
+    <comment>After the uninstaller closed without removing the app</comment>
+  </data>
+  <data name="Apps_StillInstalledMessage" xml:space="preserve">
+    <value>The uninstaller closed without removing it. If its window is still open, finish there; the list is read again each time Apps opens.</value>
+    <comment>After the uninstaller closed without removing the app</comment>
+  </data>
+  <data name="Apps_FailedTitle" xml:space="preserve">
+    <value>{0} was not uninstalled</value>
+    <comment>When the uninstaller could not run</comment>
+  </data>
+  <data name="Apps_NotFoundTitle" xml:space="preserve">
+    <value>{0} is no longer installed</value>
+    <comment>When the app was already gone</comment>
+  </data>
+  <data name="Apps_NotFoundMessage" xml:space="preserve">
+    <value>The list has been read again.</value>
+    <comment>When the app was already gone</comment>
+  </data>
+  <data name="Apps_LoadFailedTitle" xml:space="preserve">
+    <value>Apps could not be read</value>
+    <comment>When reading installed apps failed</comment>
+  </data>
+  <data name="AppsUninstall.Content" xml:space="preserve">
+    <value>Uninstall</value>
+    <comment>Button on an app row</comment>
+  </data>
 </root>

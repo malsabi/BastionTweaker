@@ -54,5 +54,21 @@ public static class StartupCommandLine
         int space = expanded.IndexOf(' ', StringComparison.Ordinal);
         return space > 0 ? expanded[..space] : expanded;
     }
+
+    /// <summary>
+    /// Everything after the program in the command line, with environment variables
+    /// expanded; empty when there is nothing after it.
+    /// </summary>
+    public static string GetArguments(string command)
+    {
+        string expanded = Environment.ExpandEnvironmentVariables(command).Trim();
+        string? path = GetExecutablePath(command);
+
+        if (path == null)
+            return string.Empty;
+
+        int start = expanded[0] == '"' ? path.Length + 2 : path.Length;
+        return start >= expanded.Length ? string.Empty : expanded[start..].Trim();
+    }
     #endregion
 }

@@ -2,6 +2,7 @@ using Bastion.Catalog;
 using Bastion.Core.Interfaces;
 using Bastion.Core.Models;
 using Bastion.Core.Services;
+using Bastion.Windows.Apps;
 using Bastion.Windows.Cleaning;
 using Bastion.Windows.Machine;
 using Bastion.Windows.Processes;
@@ -126,12 +127,33 @@ public static class BastionServices
         services.TryAddSingleton<IAppDataFolder, LocalAppDataFolder>();
         services.TryAddSingleton<ICatalogSource, EmbeddedCatalogSource>();
         services.TryAddSingleton<IFileDescriber, VersionInfoFileDescriber>();
-        services.AddSingleton<IHardwareInventory, WmiHardwareInventory>();
-        services.AddSingleton<RecommendationEngine>();
+        services.TryAddSingleton<IHardwareInventory, WmiHardwareInventory>();
+        services.TryAddSingleton<RecommendationEngine>();
         services.AddSingleton<IServiceSource, WindowsServiceSource>();
         services.AddSingleton<IServiceController, WindowsServiceController>();
         services.AddSingleton<IServiceJournal, ServiceJournal>();
         services.AddSingleton<ServiceManager>();
+        return services;
+    }
+
+    /// <summary>
+    /// Installed apps: the Uninstall keys, the current user's packages, last use from
+    /// Prefetch, uninstalling and the journal History reads.
+    /// </summary>
+    public static IServiceCollection AddBastionApps(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IAppDataFolder, LocalAppDataFolder>();
+        services.TryAddSingleton<ICatalogSource, EmbeddedCatalogSource>();
+        services.TryAddSingleton<IHardwareInventory, WmiHardwareInventory>();
+        services.TryAddSingleton<RecommendationEngine>();
+        services.AddSingleton<IUninstallRegistry, WindowsUninstallRegistry>();
+        services.AddSingleton<IStorePackageSource, StorePackageSource>();
+        services.AddSingleton<IProgramRunHistory>(provider => new PrefetchRunHistory(provider.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IInstalledAppSource, WindowsInstalledAppSource>();
+        services.AddSingleton<IAppUninstaller, WindowsAppUninstaller>();
+        services.AddSingleton<IAppJournal, AppJournal>();
+        services.AddSingleton<AppManager>();
         return services;
     }
     #endregion

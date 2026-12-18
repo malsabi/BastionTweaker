@@ -13,6 +13,7 @@ public sealed class DisplayFormatter
 {
     #region Constants
     private const double BytesPerGigabyte = 1024d * 1024d * 1024d;
+    private const double BytesPerMegabyte = 1024d * 1024d;
     private const string WholeFormat = "0";
     private const string TotalFormat = "0.0";
     private const string ItemFormat = "0.00";
@@ -65,6 +66,18 @@ public sealed class DisplayFormatter
         return FormatSize(bytes, ItemFormat);
     }
 
+    /// <summary>
+    /// A gigabyte or more with one decimal, as 1.4 GB; less in whole megabytes, as 312 MB.
+    /// </summary>
+    public string FormatCompactSize(long bytes)
+    {
+        if (bytes >= BytesPerGigabyte)
+            return FormatTotalSize(bytes);
+
+        long megabytes = Math.Max(1L, (long)Math.Round(bytes / BytesPerMegabyte));
+        return Format(StringKeys.AppsSizeMegabytes, megabytes.ToString("N0", CultureInfo.CurrentCulture));
+    }
+
     public string FormatShortDate(DateTimeOffset time)
     {
         return time.ToLocalTime().ToString(strings.GetString(StringKeys.FormatShortDate), CultureInfo.CurrentCulture);
@@ -73,6 +86,11 @@ public sealed class DisplayFormatter
     public string FormatLongDate(DateTimeOffset time)
     {
         return time.ToLocalTime().ToString(strings.GetString(StringKeys.FormatLongDate), CultureInfo.CurrentCulture);
+    }
+
+    public string FormatLongDate(DateOnly date)
+    {
+        return date.ToString(strings.GetString(StringKeys.FormatLongDate), CultureInfo.CurrentCulture);
     }
     #endregion
 

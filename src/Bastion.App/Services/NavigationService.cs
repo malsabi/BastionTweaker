@@ -20,6 +20,7 @@ public sealed class NavigationService : INavigationService
         [AppPage.Clean] = typeof(CleanPage),
         [AppPage.Startup] = typeof(StartupPage),
         [AppPage.Services] = typeof(ServicesPage),
+        [AppPage.Apps] = typeof(AppsPage),
         [AppPage.Settings] = typeof(SettingsPage)
     };
     #endregion

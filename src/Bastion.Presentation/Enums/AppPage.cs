@@ -9,5 +9,6 @@ public enum AppPage
     Clean,
     Startup,
     Services,
+    Apps,
     Settings
 }
