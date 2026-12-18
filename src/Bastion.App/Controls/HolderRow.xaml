@@ -17,7 +17,8 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="100" />
         <ColumnDefinition Width="130" />
-        <ColumnDefinition Width="Auto" />
+        <!-- Fixed, so the process and kind columns line up whichever buttons a row has. -->
+        <ColumnDefinition Width="200" />
       </Grid.ColumnDefinitions>
       <Border
           Width="24"
@@ -38,7 +39,7 @@
       </StackPanel>
       <TextBlock Grid.Column="2" Text="{x:Bind Item.ProcessText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
       <TextBlock Grid.Column="3" Text="{x:Bind Item.KindText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-      <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+      <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
         <Button x:Uid="UnlockCloseAppButton" MinWidth="80" Visibility="{x:Bind Item.CanCloseApp, Mode=OneWay}" Command="{x:Bind Item.CloseAppCommand, Mode=OneWay}" CommandParameter="{x:Bind Item, Mode=OneWay}" />
         <Button x:Uid="UnlockEndProcessButton" MinWidth="96" Visibility="{x:Bind Item.CanEndProcess, Mode=OneWay}" Command="{x:Bind Item.EndProcessCommand, Mode=OneWay}" CommandParameter="{x:Bind Item, Mode=OneWay}" />
         <Button x:Uid="UnlockStopServiceButton" MinWidth="96" Visibility="{x:Bind Item.IsService, Mode=OneWay}" Command="{x:Bind Item.StopServiceCommand, Mode=OneWay}" CommandParameter="{x:Bind Item, Mode=OneWay}" />

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Bastion.App.SampleData;
 using Bastion.App.Services;
 using Bastion.App.Views;
 using Bastion.Catalog;
@@ -25,6 +26,7 @@ public partial class App : Application
 {
     #region Static Fields
     private static ServiceProvider? services;
+    private static readonly bool isSampleData = SampleDataMode.IsRequested(Environment.GetCommandLineArgs());
     #endregion
 
     #region Fields
@@ -107,6 +109,9 @@ public partial class App : Application
         collection.AddSingleton<SettingsViewModel>();
         collection.AddSingleton<ShellWindow>();
 
+        if (isSampleData)
+            SampleDataMode.Use(collection);
+
         return collection.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
     #endregion
@@ -120,6 +125,9 @@ public partial class App : Application
             return;
         }
 
+        if (isSampleData)
+            Task.Run(() => SampleDataMode.SeedAsync(GetServiceProvider(), CancellationToken.None)).GetAwaiter().GetResult();
+
         AccentContrastService accent = GetService<AccentContrastService>();
         accent.Start(Resources);
         shellWindow = GetService<ShellWindow>();
@@ -128,11 +136,29 @@ public partial class App : Application
         if (shellWindow.Content is FrameworkElement root)
             accent.Attach(root);
 
+        if (isSampleData)
+        {
+            shellWindow.Closed += OnSampleWindowClosed;
+            _ = GetService<UnlockViewModel>().InspectAsync(SampleUnlockMachine.HeldFile);
+        }
+
         shellWindow.Activate();
     }
     #endregion
 
+    #region Event Handlers
+    private static void OnSampleWindowClosed(object sender, WindowEventArgs args)
+    {
+        SampleDataMode.CleanUp(GetServiceProvider());
+    }
+    #endregion
+
     #region Static Methods
+    private static ServiceProvider GetServiceProvider()
+    {
+        return services ?? throw new InvalidOperationException("The app's services are not ready yet.");
+    }
+
     public static T GetService<T>() where T : notnull
     {
         if (services == null)

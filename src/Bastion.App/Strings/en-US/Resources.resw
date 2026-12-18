@@ -2445,11 +2445,11 @@ Try Close app first: it lets the app ask you to save.</value>
     <comment>Shown when the task can't be created or removed.</comment>
   </data>
   <data name="History_TweakOn" xml:space="preserve">
-    <value>Turned on {0}</value>
-    <comment>History title of a tweak turned on. {0} is the tweak's name.</comment>
+    <value>Tweak applied: {0}</value>
+    <comment>History title of a tweak turned on. {0} is the tweak's name, such as "Turn off the advertising ID".</comment>
   </data>
   <data name="History_TweakOff" xml:space="preserve">
-    <value>Turned off {0}</value>
+    <value>Tweak turned back: {0}</value>
     <comment>History title of a tweak turned off. {0} is the tweak's name.</comment>
   </data>
   <data name="History_TweakDetail" xml:space="preserve">
@@ -2501,5 +2501,9 @@ Try Close app first: it lets the app ask you to save.</value>
 
 Reason: {1}</value>
     <comment>Message shown at start when the data folder is not protected. {0} is the folder, {1} the reason.</comment>
+  </data>
+  <data name="Sample_InstallRefused" xml:space="preserve">
+    <value>Sample data mode doesn't install anything. Start Bastion without --sample-data to install it.</value>
+    <comment>Shown when Install is pressed while the app shows sample data. --sample-data is the start-up switch; keep it as it is.</comment>
   </data>
 </root>

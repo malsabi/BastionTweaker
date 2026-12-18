@@ -114,7 +114,7 @@ public sealed class HistoryViewModelTests : IDisposable
     [Fact]
     public async Task ATweakCanBeUndoneFromHistoryAndADeletionCantAsync()
     {
-        const string extensionsTitle = "Turned on Show file name extensions";
+        const string extensionsTitle = "Tweak applied: Show file name extensions";
         await tweaks.Manager.TurnOnAsync("file-explorer.file-name-extensions", TestContext.Current.CancellationToken);
         unlock.Write(new UnlockChange { Id = "deleted", Kind = UnlockChangeKind.Deleted, Subject = @"C:\Users\alex\Downloads\report.tmp", ChangedAt = tweaks.Time.GetUtcNow().AddMinutes(1) });
         await history.LoadAsync();

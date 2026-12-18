@@ -8,7 +8,8 @@ namespace Bastion.Presentation.Services;
 /// Turns sizes, dates and resource formats into the text the pages show. Sizes use units of
 /// 1024 as Windows shows them: gigabytes from 1 GB, megabytes from 1 MB and kilobytes below,
 /// so a small size never reads "0.00 GB". Gigabytes have no decimals for drives, one for
-/// totals and two for single items; megabytes have one decimal below 10 MB.
+/// totals and two for single items, with thousands separators (1,188 GB); megabytes have
+/// one decimal below 10 MB.
 /// </summary>
 public sealed class DisplayFormatter
 {
@@ -19,9 +20,9 @@ public sealed class DisplayFormatter
     private const double BytesPerKilobyte = 1024d;
     private const double SmallMegabytes = 10d;
     private const string SmallMegabyteFormat = "0.#";
-    private const string WholeFormat = "0";
-    private const string TotalFormat = "0.0";
-    private const string ItemFormat = "0.00";
+    private const string WholeFormat = "#,0";
+    private const string TotalFormat = "#,0.0";
+    private const string ItemFormat = "#,0.00";
     #endregion
 
     #region Fields
@@ -117,7 +118,7 @@ public sealed class DisplayFormatter
     {
         // Nothing at all reads as "0 GB" in totals; a single empty item as "0 KB".
         if (bytes <= 0 && !string.Equals(gigabyteFormat, ItemFormat, StringComparison.Ordinal))
-            return Format(StringKeys.SizeGigabytes, WholeFormat);
+            return Format(StringKeys.SizeGigabytes, 0.ToString(CultureInfo.CurrentCulture));
 
         if (bytes >= BytesPerGigabyte)
             return Format(StringKeys.SizeGigabytes, (bytes / BytesPerGigabyte).ToString(gigabyteFormat, CultureInfo.CurrentCulture));

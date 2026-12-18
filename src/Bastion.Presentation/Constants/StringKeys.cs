@@ -441,5 +441,6 @@ public static class StringKeys
     public const string HistoryUnlockDetailNoPath = "History_UnlockDetailNoPath";
     public const string AppTrustedStorageTitle = "App_TrustedStorageTitle";
     public const string AppTrustedStorageText = "App_TrustedStorageText";
+    public const string SampleInstallRefused = "Sample_InstallRefused";
     #endregion
 }

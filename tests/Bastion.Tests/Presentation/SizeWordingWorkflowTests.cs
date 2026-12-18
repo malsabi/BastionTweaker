@@ -41,6 +41,7 @@ public sealed class SizeWordingWorkflowTests : IDisposable
         Assert.Equal("1.50 GB", formatter.FormatItemSize(Gigabyte + Gigabyte / 2));
         Assert.Equal("1.5 GB", formatter.FormatTotalSize(Gigabyte + Gigabyte / 2));
         Assert.Equal("476 GB", formatter.FormatWholeSize(476 * Gigabyte));
+        Assert.Equal("1,863 GB", formatter.FormatWholeSize(1863 * Gigabyte));
         Assert.Equal("312 MB", formatter.FormatCompactSize(312 * Megabyte));
         Assert.Equal("1,284", DisplayFormatter.FormatNumber(1284));
     }
