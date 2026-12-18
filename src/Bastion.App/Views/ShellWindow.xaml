@@ -47,6 +47,11 @@
             <FontIcon Glyph="&#xE945;" />
           </NavigationViewItem.Icon>
         </NavigationViewItem>
+        <NavigationViewItem x:Uid="NavServices" Tag="Services">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xE9F5;" />
+          </NavigationViewItem.Icon>
+        </NavigationViewItem>
       </NavigationView.MenuItems>
       <Frame x:Name="ContentFrame" />
     </NavigationView>

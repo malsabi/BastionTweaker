@@ -41,6 +41,15 @@ public sealed class DisplayFormatter
         return string.Format(CultureInfo.CurrentCulture, strings.GetString(key), values);
     }
 
+    /// <summary>
+    /// A count with the singular wording for one and the plural for any other number,
+    /// such as "1 change" and "3 changes".
+    /// </summary>
+    public string FormatCount(int count, string oneKey, string otherKey)
+    {
+        return count == 1 ? GetString(oneKey) : Format(otherKey, count.ToString("N0", CultureInfo.CurrentCulture));
+    }
+
     public string FormatWholeSize(long bytes)
     {
         return FormatSize(bytes, WholeFormat);

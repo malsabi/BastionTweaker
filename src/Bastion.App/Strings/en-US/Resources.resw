@@ -918,4 +918,252 @@
     <value>Temporary files of another account on this computer. Only files neither created nor changed in the last 24 hours are cleaned; files still in use are skipped.</value>
     <comment>Explanation for another account's temporary folder.</comment>
   </data>
+  <data name="NavServices.Content" xml:space="preserve">
+    <value>Services</value>
+    <comment>Navigation pane item.</comment>
+  </data>
+  <data name="ServicesTitle.Text" xml:space="preserve">
+    <value>Services</value>
+    <comment>Services page title.</comment>
+  </data>
+  <data name="ServicesSearch.PlaceholderText" xml:space="preserve">
+    <value>Search services</value>
+    <comment>Services page search box.</comment>
+  </data>
+  <data name="Services_Count" xml:space="preserve">
+    <value>{0} of {1} running</value>
+    <comment>Services page count of third-party services. {0}: running, {1}: total.</comment>
+  </data>
+  <data name="Services_ThirdPartyEmpty" xml:space="preserve">
+    <value>No third-party services are installed.</value>
+    <comment>Shown when there are no third-party services.</comment>
+  </data>
+  <data name="Services_NoMatches" xml:space="preserve">
+    <value>No services match your search.</value>
+    <comment>Shown when the search hides every service.</comment>
+  </data>
+  <data name="Services_GroupSummary" xml:space="preserve">
+    <value>{0} · {1} running</value>
+    <comment>Service group summary. {0}: service count text, {1}: number running.</comment>
+  </data>
+  <data name="Services_ServiceCountOne" xml:space="preserve">
+    <value>1 service</value>
+    <comment>Count of services, singular.</comment>
+  </data>
+  <data name="Services_ServiceCountOther" xml:space="preserve">
+    <value>{0} services</value>
+    <comment>Count of services, plural. {0}: number.</comment>
+  </data>
+  <data name="Services_WindowsDetail" xml:space="preserve">
+    <value>{0}. Shown for information; they can't be changed in this version.</value>
+    <comment>Detail of the Windows services card. {0}: service count text.</comment>
+  </data>
+  <data name="Services_StateRunning" xml:space="preserve">
+    <value>Running</value>
+    <comment>Service state.</comment>
+  </data>
+  <data name="Services_StateStopped" xml:space="preserve">
+    <value>Stopped</value>
+    <comment>Service state.</comment>
+  </data>
+  <data name="Services_StateChanging" xml:space="preserve">
+    <value>Changing</value>
+    <comment>Service state while it starts, stops or is paused.</comment>
+  </data>
+  <data name="Services_StartTypeAutomatic" xml:space="preserve">
+    <value>Automatic</value>
+    <comment>Service start type.</comment>
+  </data>
+  <data name="Services_StartTypeManual" xml:space="preserve">
+    <value>Manual</value>
+    <comment>Service start type.</comment>
+  </data>
+  <data name="Services_StartTypeOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>Service start type Disabled.</comment>
+  </data>
+  <data name="Services_Start" xml:space="preserve">
+    <value>Start</value>
+    <comment>Button that starts a service now.</comment>
+  </data>
+  <data name="Services_Stop" xml:space="preserve">
+    <value>Stop</value>
+    <comment>Button that stops a service now.</comment>
+  </data>
+  <data name="Services_UnknownPublisher" xml:space="preserve">
+    <value>Unknown publisher</value>
+    <comment>Shown when a service's program names no company.</comment>
+  </data>
+  <data name="Services_ChangesOne" xml:space="preserve">
+    <value>1 change</value>
+    <comment>Changes bar count, singular.</comment>
+  </data>
+  <data name="Services_ChangesOther" xml:space="preserve">
+    <value>{0} changes</value>
+    <comment>Changes bar count, plural. {0}: number.</comment>
+  </data>
+  <data name="ServicesChangesHint.Text" xml:space="preserve">
+    <value>Not applied yet. Apply to change the services' start type.</value>
+    <comment>Changes bar hint.</comment>
+  </data>
+  <data name="ServicesDiscard.Content" xml:space="preserve">
+    <value>Discard</value>
+    <comment>Changes bar button that forgets the start type changes.</comment>
+  </data>
+  <data name="ServicesApply.Content" xml:space="preserve">
+    <value>Apply</value>
+    <comment>Changes bar button that applies the start type changes.</comment>
+  </data>
+  <data name="Services_NeededTurnOffTitle" xml:space="preserve">
+    <value>Can't turn off {0}</value>
+    <comment>Message title when a running service depends on the service. {0}: service name.</comment>
+  </data>
+  <data name="Services_NeededStopTitle" xml:space="preserve">
+    <value>Can't stop {0}</value>
+    <comment>Message title when a running service depends on the service. {0}: service name.</comment>
+  </data>
+  <data name="Services_NeededMessage" xml:space="preserve">
+    <value>{0} is running and depends on it. Stop that service first.</value>
+    <comment>Message body. {0}: the dependent service's name.</comment>
+  </data>
+  <data name="Services_TurnedOffTitle" xml:space="preserve">
+    <value>Can't start {0}</value>
+    <comment>Message title when the service's start type is Off. {0}: service name.</comment>
+  </data>
+  <data name="Services_TurnedOffMessage" xml:space="preserve">
+    <value>Its start type is Off. Change it to Manual or Automatic first.</value>
+    <comment>Message body when a service that is Off cannot start.</comment>
+  </data>
+  <data name="Services_WindowsTitle" xml:space="preserve">
+    <value>{0} is part of Windows</value>
+    <comment>Message title. {0}: service name.</comment>
+  </data>
+  <data name="Services_WindowsMessage" xml:space="preserve">
+    <value>Bastion doesn't change Windows services.</value>
+    <comment>Message body.</comment>
+  </data>
+  <data name="Services_NotFoundTitle" xml:space="preserve">
+    <value>{0} is no longer installed</value>
+    <comment>Message title. {0}: service name.</comment>
+  </data>
+  <data name="Services_NotFoundMessage" xml:space="preserve">
+    <value>The list has been read again.</value>
+    <comment>Message body.</comment>
+  </data>
+  <data name="Services_FailedTitle" xml:space="preserve">
+    <value>{0} was not changed</value>
+    <comment>Message title when Windows refused a change. {0}: service name.</comment>
+  </data>
+  <data name="Services_LoadFailedTitle" xml:space="preserve">
+    <value>Services could not be read</value>
+    <comment>Message title when the services could not be listed.</comment>
+  </data>
+  <data name="Services_KeepStopTitle" xml:space="preserve">
+    <value>Stop {0}?</value>
+    <comment>Keep confirmation title. {0}: service name.</comment>
+  </data>
+  <data name="Services_KeepStartTypeTitle" xml:space="preserve">
+    <value>Change {0} to {1}?</value>
+    <comment>Keep confirmation title. {0}: service name, {1}: start type.</comment>
+  </data>
+  <data name="Services_KeepStopMessage" xml:space="preserve">
+    <value>Bastion recommends keeping this service. {0} You can start it again from this page or undo it in History.</value>
+    <comment>Keep confirmation body. {0}: the reason to keep it.</comment>
+  </data>
+  <data name="Services_KeepStartTypeMessage" xml:space="preserve">
+    <value>Bastion recommends keeping this service. {0} You can change it back from this page or undo it in History.</value>
+    <comment>Keep confirmation body. {0}: the reason to keep it.</comment>
+  </data>
+  <data name="Services_KeepStopConfirm" xml:space="preserve">
+    <value>Stop service</value>
+    <comment>Keep confirmation button that stops the service.</comment>
+  </data>
+  <data name="Services_KeepStartTypeConfirm" xml:space="preserve">
+    <value>Change start type</value>
+    <comment>Keep confirmation button that changes the start type.</comment>
+  </data>
+  <data name="Services_KeepCancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Keep confirmation cancel button; the default button.</comment>
+  </data>
+  <data name="Recommendation_YourChoice" xml:space="preserve">
+    <value>Your choice</value>
+    <comment>Badge: nothing is known either way.</comment>
+  </data>
+  <data name="Recommendation_Keep" xml:space="preserve">
+    <value>Keep</value>
+    <comment>Badge: leave it as it is.</comment>
+  </data>
+  <data name="Recommendation_StartWhenNeeded" xml:space="preserve">
+    <value>Start when needed</value>
+    <comment>Badge: Manual is enough.</comment>
+  </data>
+  <data name="Recommendation_SafeToTurnOff" xml:space="preserve">
+    <value>Safe to turn off</value>
+    <comment>Badge: this PC does not need the service.</comment>
+  </data>
+  <data name="Recommendation_SuggestedToRemove" xml:space="preserve">
+    <value>Suggested to remove</value>
+    <comment>Badge: this PC does not seem to need the app.</comment>
+  </data>
+  <data name="Recommendation_NoInformationService" xml:space="preserve">
+    <value>No information about this service.</value>
+    <comment>Reason under a badge.</comment>
+  </data>
+  <data name="Recommendation_NoInformationApp" xml:space="preserve">
+    <value>No information about this app.</value>
+    <comment>Reason under a badge.</comment>
+  </data>
+  <data name="Recommendation_WindowsComponent" xml:space="preserve">
+    <value>Part of Windows.</value>
+    <comment>Reason under a badge.</comment>
+  </data>
+  <data name="Recommendation_HardwareAbsent" xml:space="preserve">
+    <value>No {0} in this PC.</value>
+    <comment>Reason under a badge. {0}: the hardware, such as Samsung drive.</comment>
+  </data>
+  <data name="Recommendation_NeededBy" xml:space="preserve">
+    <value>{0} needs it while it runs.</value>
+    <comment>Reason under a badge. {0}: the running service that depends on it.</comment>
+  </data>
+  <data name="Recommendation_NotUsedRecently" xml:space="preserve">
+    <value>Not used for 90 days.</value>
+    <comment>Reason under a badge.</comment>
+  </data>
+  <data name="Recommendation_UsedRecently" xml:space="preserve">
+    <value>Used in the last 90 days.</value>
+    <comment>Reason under a badge.</comment>
+  </data>
+  <data name="Recommendation_NoUsageInformation" xml:space="preserve">
+    <value>No usage information.</value>
+    <comment>Reason under a badge.</comment>
+  </data>
+  <data name="ServicesThirdPartyHeading.Text" xml:space="preserve">
+    <value>Third-party services</value>
+    <comment>Services page section heading</comment>
+  </data>
+  <data name="ServicesThirdPartyDetail.Text" xml:space="preserve">
+    <value>Installed by apps and drivers</value>
+    <comment>Services page section detail</comment>
+  </data>
+  <data name="ServicesGroupsHeading.Text" xml:space="preserve">
+    <value>Groups</value>
+    <comment>Services page section heading</comment>
+  </data>
+  <data name="ServicesGroupsDetail.Text" xml:space="preserve">
+    <value>Services that belong together</value>
+    <comment>Services page section detail</comment>
+  </data>
+  <data name="ServicesWindowsHeading.Text" xml:space="preserve">
+    <value>Windows services</value>
+    <comment>Heading of the collapsed Windows services card</comment>
+  </data>
+  <data name="ServicesStartAll.Content" xml:space="preserve">
+    <value>Start all</value>
+    <comment>Button on a service group card</comment>
+  </data>
+  <data name="ServicesStopAll.Content" xml:space="preserve">
+    <value>Stop all</value>
+    <comment>Button on a service group card</comment>
+  </data>
 </root>

@@ -8,5 +8,6 @@ public enum AppPage
     Home,
     Clean,
     Startup,
+    Services,
     Settings
 }

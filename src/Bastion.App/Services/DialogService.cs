@@ -25,10 +25,22 @@ public sealed class DialogService : IDialogService
 
     #region Public Methods
     /// <summary>
-    /// The confirm button is styled as the accent button, as designed, but is not the
+    /// The confirm button is styled as the accent button, as designed, but is never the
     /// default button, so Enter never confirms by itself.
     /// </summary>
-    public async Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText)
+    public Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText)
+    {
+        return ShowAsync(title, message, confirmText, cancelText, ContentDialogButton.None);
+    }
+
+    public Task<bool> ConfirmAgainstAdviceAsync(string title, string message, string confirmText, string cancelText)
+    {
+        return ShowAsync(title, message, confirmText, cancelText, ContentDialogButton.Close);
+    }
+    #endregion
+
+    #region Private Methods
+    private async Task<bool> ShowAsync(string title, string message, string confirmText, string cancelText, ContentDialogButton defaultButton)
     {
         FrameworkElement root = (FrameworkElement)window.Content;
         ContentDialog dialog = new ContentDialog
@@ -40,7 +52,7 @@ public sealed class DialogService : IDialogService
             PrimaryButtonText = confirmText,
             PrimaryButtonStyle = (Style)Application.Current.Resources[AccentButtonStyleKey],
             CloseButtonText = cancelText,
-            DefaultButton = ContentDialogButton.None
+            DefaultButton = defaultButton
         };
 
         ContentDialogResult result = await dialog.ShowAsync();
