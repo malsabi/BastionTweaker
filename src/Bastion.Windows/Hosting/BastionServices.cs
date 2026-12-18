@@ -1,3 +1,4 @@
+using Bastion.Catalog;
 using Bastion.Core.Interfaces;
 using Bastion.Core.Models;
 using Bastion.Core.Services;
@@ -5,6 +6,7 @@ using Bastion.Windows.Cleaning;
 using Bastion.Windows.Machine;
 using Bastion.Windows.Processes;
 using Bastion.Windows.Security;
+using Bastion.Windows.Services;
 using Bastion.Windows.Settings;
 using Bastion.Windows.Startup;
 using Bastion.Windows.Storage;
@@ -103,7 +105,7 @@ public static class BastionServices
         services.TryAddSingleton<IAppDataFolder, LocalAppDataFolder>();
         services.TryAddSingleton<IElevationService, ElevationService>();
         services.AddSingleton<IRegistryAccess, WindowsRegistryAccess>();
-        services.AddSingleton<IFileDescriber, VersionInfoFileDescriber>();
+        services.TryAddSingleton<IFileDescriber, VersionInfoFileDescriber>();
         services.AddSingleton<IShortcutReader, ShellShortcutReader>();
         services.AddSingleton<IScheduledTaskService, WindowsScheduledTaskService>();
         services.AddSingleton(new StartupFolderPaths(Environment.GetFolderPath(Environment.SpecialFolder.Startup), Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup)));
@@ -112,6 +114,24 @@ public static class BastionServices
         services.AddSingleton<IStartupSource, ScheduledTaskSource>();
         services.AddSingleton<IStartupJournal, StartupJournal>();
         services.AddSingleton<StartupManager>();
+        return services;
+    }
+
+    /// <summary>
+    /// Recommendations for services and apps, and reading and changing services.
+    /// </summary>
+    public static IServiceCollection AddBastionServices(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IAppDataFolder, LocalAppDataFolder>();
+        services.TryAddSingleton<ICatalogSource, EmbeddedCatalogSource>();
+        services.TryAddSingleton<IFileDescriber, VersionInfoFileDescriber>();
+        services.AddSingleton<IHardwareInventory, WmiHardwareInventory>();
+        services.AddSingleton<RecommendationEngine>();
+        services.AddSingleton<IServiceSource, WindowsServiceSource>();
+        services.AddSingleton<IServiceController, WindowsServiceController>();
+        services.AddSingleton<IServiceJournal, ServiceJournal>();
+        services.AddSingleton<ServiceManager>();
         return services;
     }
     #endregion
