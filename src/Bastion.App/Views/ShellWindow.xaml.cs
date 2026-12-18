@@ -17,6 +17,7 @@ public sealed partial class ShellWindow : Window
     #region Constants
     private const int DesignWidth = 1280;
     private const int DesignHeight = 800;
+    private const string IconFile = @"Assets\Bastion.ico";
     #endregion
 
     #region Fields
@@ -38,6 +39,7 @@ public sealed partial class ShellWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(ShellTitleBar);
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+        AppWindow.SetIcon(Path.Join(AppContext.BaseDirectory, IconFile));
 
         navigation.Attach(ContentFrame);
         navigation.Navigated += OnNavigated;

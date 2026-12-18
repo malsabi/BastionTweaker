@@ -8,6 +8,7 @@
     <RootNamespace>Bastion.App</RootNamespace>
     <AssemblyName>Bastion</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Bastion.ico</ApplicationIcon>
     <DefaultLanguage>en-US</DefaultLanguage>
     <Description>Bastion desktop app.</Description>
   </PropertyGroup>
@@ -60,6 +61,12 @@
     <ProjectReference Include="..\Bastion.Core\Bastion.Core.csproj" />
     <ProjectReference Include="..\Bastion.Presentation\Bastion.Presentation.csproj" />
     <ProjectReference Include="..\Bastion.Windows\Bastion.Windows.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The window and title bar icons, from the Figma App icon (47:1987). -->
+    <Content Include="Assets\Bastion.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Bastion.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
