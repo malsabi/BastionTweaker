@@ -45,7 +45,7 @@ public sealed class AndroidEmulatorDetector : IStorageDetector
     }
 
     #region Public Methods
-    public async Task<StorageDetectorResult> DetectAsync(StorageLocations locations, CancellationToken cancellationToken)
+    public async Task<StorageDetectorResult> DetectAsync(StorageLocations locations, IProgress<StorageStepProgress>? progress, CancellationToken cancellationToken)
     {
         List<StorageFinding> findings = [];
         Dictionary<string, List<DateTimeOffset?>> imageUse = new Dictionary<string, List<DateTimeOffset?>>(StringComparer.OrdinalIgnoreCase);

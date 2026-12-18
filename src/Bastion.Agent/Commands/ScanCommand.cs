@@ -150,6 +150,10 @@ public sealed class ScanCommand : IAgentCommand
         #region Public Methods
         public void Report(StorageScanProgress value)
         {
+            // One line for each finished category; steps inside a category are not written.
+            if (value.Step != null)
+                return;
+
             lock (writer)
             {
                 writer.WriteLine(string.Format(CultureInfo.InvariantCulture, progressFormat, value.CompletedCount, value.TotalCount, value.Category));

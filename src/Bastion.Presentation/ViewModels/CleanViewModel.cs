@@ -45,6 +45,7 @@ public sealed partial class CleanViewModel : ObservableObject
     private ComponentStoreMeasurement? componentStoreMeasurement;
     private long foundSafeSize;
     private long foundReviewSize;
+    private readonly Dictionary<StorageCategory, StorageStepProgress> scanSteps = [];
     #endregion
 
     #region Bindable Properties
@@ -255,6 +256,7 @@ public sealed partial class CleanViewModel : ObservableObject
         ErrorText = string.Empty;
         foundSafeSize = 0;
         foundReviewSize = 0;
+        scanSteps.Clear();
         ProgressTitle = formatter.GetString(StringKeys.CleanScanningTitle);
         ProgressDetail = formatter.GetString(StringKeys.CleanScanStarting);
         ProgressValue = 0;
@@ -448,20 +450,35 @@ public sealed partial class CleanViewModel : ObservableObject
         if (State != CleanPageState.Scanning)
             return;
 
-        foundSafeSize += progress.SafeSizeOnDisk;
-        foundReviewSize += progress.ReviewSizeOnDisk;
-        UpdateFoundSoFar();
-        ProgressValue = progress.TotalCount == 0 ? FullProgress : FullProgress * progress.CompletedCount / progress.TotalCount;
-
-        if (progress.CompletedCount >= progress.TotalCount)
+        if (progress.Step != null)
         {
-            ProgressDetail = formatter.GetString(StringKeys.CleanScanPlanning);
-            IsProgressIndeterminate = true;
+            scanSteps[progress.Category] = progress.Step;
         }
         else
         {
-            ProgressDetail = formatter.Format(StringKeys.CleanScanChecking, builder.GetCategoryName(progress.Category), progress.CompletedCount, progress.TotalCount);
+            scanSteps.Remove(progress.Category);
+            foundSafeSize += progress.SafeSizeOnDisk;
+            foundReviewSize += progress.ReviewSizeOnDisk;
+            UpdateFoundSoFar();
         }
+
+        ProgressValue = progress.TotalCount == 0 ? FullProgress : FullProgress * progress.CompletedCount / progress.TotalCount;
+
+        if (progress.RunningCategories.Count == 0)
+        {
+            ProgressDetail = formatter.GetString(StringKeys.CleanScanPlanning);
+            IsProgressIndeterminate = true;
+            return;
+        }
+
+        // Name what is still running: a check that says how far it has come first.
+        StorageCategory shown = progress.RunningCategories.FirstOrDefault(scanSteps.ContainsKey, progress.RunningCategories[0]);
+        string name = builder.GetCategoryName(shown);
+
+        if (scanSteps.TryGetValue(shown, out StorageStepProgress? step) && step.TotalCount > 0)
+            ProgressDetail = formatter.Format(StringKeys.CleanScanCheckingFolders, name, step.CompletedCount, step.TotalCount, progress.CompletedCount, progress.TotalCount);
+        else
+            ProgressDetail = formatter.Format(StringKeys.CleanScanChecking, name, progress.CompletedCount, progress.TotalCount);
     }
     #endregion
 

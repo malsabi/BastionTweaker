@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Bastion.Core.Constants;
 using Bastion.Core.Enums;
@@ -82,6 +83,26 @@ public sealed class CleanViewModelTests : IDisposable
         Assert.Equal(OtherAccountTemp, Assert.Single(clean.ReviewGroups[4].Rows).Path);
         List<string> listed = clean.SafeGroups.Concat(clean.ReviewGroups).SelectMany(group => group.AllRows).Select(row => row.Path).ToList();
         Assert.DoesNotContain(InstallerFolder, listed);
+    }
+
+    [Fact]
+    public async Task TheScanSaysWhatIsStillRunningAndHowFarBuildOutputHasCome()
+    {
+        List<StorageCategory> all = [StorageCategory.NuGetCache, StorageCategory.BuildOutput, StorageCategory.TemporaryFiles];
+        engine.DuringScan = async progress =>
+        {
+            await ReportAsync(progress, Step(StorageCategory.BuildOutput, 0, 0, all, 0), "Checking build output (0 of 3 done)");
+            await ReportAsync(progress, Step(StorageCategory.BuildOutput, 120, 259, all, 0), "Checking build output, folder 120 of 259 (0 of 3 done)");
+            await ReportAsync(progress, Finished(StorageCategory.BuildOutput, [StorageCategory.NuGetCache, StorageCategory.TemporaryFiles], 1), "Checking NuGet caches (1 of 3 done)");
+            await ReportAsync(progress, Finished(StorageCategory.NuGetCache, [StorageCategory.TemporaryFiles], 2), "Checking temporary files (2 of 3 done)");
+            await ReportAsync(progress, Finished(StorageCategory.TemporaryFiles, [], 3), "Working out what can be cleaned");
+            Assert.True(clean.IsProgressIndeterminate);
+            Assert.Equal(100, clean.ProgressValue);
+        };
+
+        await clean.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal(CleanPageState.Results, clean.State);
     }
 
     [Fact]
@@ -406,6 +427,33 @@ public sealed class CleanViewModelTests : IDisposable
         items = keepPlanItems ? [.. scan.Plan.Items, .. items] : [];
         CleanPlan plan = new CleanPlan { Id = scan.Plan.Id, CreatedAt = scan.Plan.CreatedAt, Items = items, TotalSizeOnDisk = items.Sum(item => item.SizeOnDisk) };
         return new CleanScanResult { Request = scan.Request, Report = new StorageScanReport { Findings = findings }, Plan = plan };
+    }
+
+    /// <summary>
+    /// Reports one step and waits until the page shows the expected text; reports are posted,
+    /// so the page sees them a moment later.
+    /// </summary>
+    private async Task ReportAsync(IProgress<StorageScanProgress> progress, StorageScanProgress report, string expected)
+    {
+        progress.Report(report);
+        Stopwatch waited = Stopwatch.StartNew();
+
+        while (clean.ProgressDetail != expected && waited.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(expected, clean.ProgressDetail);
+    }
+
+    private static StorageScanProgress Step(StorageCategory category, int completed, int total, List<StorageCategory> running, int completedCategories)
+    {
+        return new StorageScanProgress { Category = category, Step = new StorageStepProgress { CompletedCount = completed, TotalCount = total }, RunningCategories = running, CompletedCount = completedCategories, TotalCount = 3 };
+    }
+
+    private static StorageScanProgress Finished(StorageCategory category, List<StorageCategory> running, int completedCategories)
+    {
+        return new StorageScanProgress { Category = category, RunningCategories = running, CompletedCount = completedCategories, TotalCount = 3 };
     }
 
     private static ComponentStoreMeasurement Measurement(long size, DateTimeOffset measuredAt)

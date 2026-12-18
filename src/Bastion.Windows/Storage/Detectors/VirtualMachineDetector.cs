@@ -44,7 +44,7 @@ public sealed partial class VirtualMachineDetector : IStorageDetector
     }
 
     #region Public Methods
-    public async Task<StorageDetectorResult> DetectAsync(StorageLocations locations, CancellationToken cancellationToken)
+    public async Task<StorageDetectorResult> DetectAsync(StorageLocations locations, IProgress<StorageStepProgress>? progress, CancellationToken cancellationToken)
     {
         VirtualMachineInventory found = await inventory.GetInventoryAsync(locations, cancellationToken);
         Dictionary<string, DiskMapFile> files = new Dictionary<string, DiskMapFile>(StringComparer.OrdinalIgnoreCase);

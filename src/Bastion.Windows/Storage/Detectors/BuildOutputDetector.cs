@@ -17,6 +17,9 @@ namespace Bastion.Windows.Storage.Detectors;
 /// reason when git took too long. Outside a repository, or without git, the evidence alone
 /// decides. Git is asked about every verified folder at once, so it runs once for each
 /// repository.
+///
+/// Progress says when the search starts, then how many bin and obj folders have been
+/// measured out of how many were found; a few are measured at a time.
 /// </summary>
 public sealed class BuildOutputDetector : IStorageDetector
 {
@@ -24,6 +27,7 @@ public sealed class BuildOutputDetector : IStorageDetector
     private const string ProjectFact = "project";
     private const string TrackedFileFact = "trackedFile";
     private const string GitDetailFact = "gitDetail";
+    private const int MeasureParallelism = 4;
     #endregion
 
     #region Static Fields
@@ -56,8 +60,9 @@ public sealed class BuildOutputDetector : IStorageDetector
     }
 
     #region Public Methods
-    public async Task<StorageDetectorResult> DetectAsync(StorageLocations locations, CancellationToken cancellationToken)
+    public async Task<StorageDetectorResult> DetectAsync(StorageLocations locations, IProgress<StorageStepProgress>? progress, CancellationToken cancellationToken)
     {
+        progress?.Report(new StorageStepProgress());
         DiskMapOptions searchOptions = new DiskMapOptions { ExcludedFolderNames = skippedFolderNames, FileFilter = IsProjectFile };
         Dictionary<string, string> projectFolders = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -74,19 +79,12 @@ public sealed class BuildOutputDetector : IStorageDetector
             }
         }
 
-        List<Candidate> candidates = [];
-
-        foreach (KeyValuePair<string, string> projectFolder in projectFolders.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
-        {
-            foreach (string outputFolderName in outputFolderNames)
-            {
-                FolderMeasurement measurement = await measurer.MeasureAsync(Path.Join(projectFolder.Key, outputFolderName), cancellationToken);
-
-                if (measurement.Node != null)
-                    candidates.Add(new Candidate(measurement, measurement.Node, projectFolder.Value));
-            }
-        }
-
+        List<OutputFolder> outputFolders = projectFolders
+            .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+            .SelectMany(pair => outputFolderNames.Select(name => new OutputFolder(Path.Join(pair.Key, name), pair.Value)))
+            .Where(folder => Directory.Exists(folder.Path))
+            .ToList();
+        List<Candidate> candidates = await MeasureAsync(outputFolders, progress, cancellationToken);
         List<Candidate> verified = candidates.Where(candidate => BuildOutputEvidence.IsVerified(candidate.Measurement.Path)).ToList();
         IReadOnlyList<GitTrackingResult> tracking = await gitRepository.GetTrackingAsync(verified.Select(candidate => candidate.Measurement.Path).ToList(), cancellationToken);
         Dictionary<string, GitTrackingResult> trackingByPath = new Dictionary<string, GitTrackingResult>(StringComparer.OrdinalIgnoreCase);
@@ -102,6 +100,37 @@ public sealed class BuildOutputDetector : IStorageDetector
     #endregion
 
     #region Private Methods
+    /// <summary>
+    /// Measures the folders a few at a time, keeping their order, and reports each one
+    /// measured. A folder that turns out to be a link or gone is left out.
+    /// </summary>
+    private async Task<List<Candidate>> MeasureAsync(List<OutputFolder> outputFolders, IProgress<StorageStepProgress>? progress, CancellationToken cancellationToken)
+    {
+        Candidate?[] measured = new Candidate?[outputFolders.Count];
+        object progressLock = new object();
+        int measuredCount = 0;
+        progress?.Report(new StorageStepProgress { TotalCount = outputFolders.Count });
+        ParallelOptions parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = MeasureParallelism, CancellationToken = cancellationToken };
+
+        await Parallel.ForEachAsync(Enumerable.Range(0, outputFolders.Count), parallelOptions, async (index, token) =>
+        {
+            OutputFolder folder = outputFolders[index];
+            FolderMeasurement measurement = await measurer.MeasureAsync(folder.Path, token);
+
+            if (measurement.Node != null)
+                measured[index] = new Candidate(measurement, measurement.Node, folder.ProjectFileName);
+
+            // Reported in order, so the count never goes back.
+            lock (progressLock)
+            {
+                measuredCount++;
+                progress?.Report(new StorageStepProgress { CompletedCount = measuredCount, TotalCount = outputFolders.Count });
+            }
+        });
+
+        return measured.Where(candidate => candidate != null).Select(candidate => candidate!.Value).ToList();
+    }
+
     /// <summary>
     /// Decides a folder from its evidence and git's answer; a folder without evidence has
     /// no answer because git was not asked.
@@ -149,6 +178,8 @@ public sealed class BuildOutputDetector : IStorageDetector
         return projectExtensions.Any(extension => fileName.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
     }
     #endregion
+
+    private readonly record struct OutputFolder(string Path, string ProjectFileName);
 
     private readonly record struct Candidate(FolderMeasurement Measurement, DiskMapNode Node, string ProjectFileName);
 }

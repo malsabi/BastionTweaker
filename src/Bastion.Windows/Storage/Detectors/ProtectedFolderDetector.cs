@@ -33,7 +33,7 @@ public sealed class ProtectedFolderDetector : IStorageDetector
     }
 
     #region Public Methods
-    public async Task<StorageDetectorResult> DetectAsync(StorageLocations locations, CancellationToken cancellationToken)
+    public async Task<StorageDetectorResult> DetectAsync(StorageLocations locations, IProgress<StorageStepProgress>? progress, CancellationToken cancellationToken)
     {
         ProtectedStoragePolicy policy = new ProtectedStoragePolicy(locations);
         List<StorageFinding> findings = [];

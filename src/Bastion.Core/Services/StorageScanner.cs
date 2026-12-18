@@ -16,6 +16,9 @@ namespace Bastion.Core.Services;
 /// total per category. A detector
 /// that throws becomes an issue in the report instead of failing the scan. The component
 /// store's detector runs only when the request asks to measure it.
+///
+/// Progress names the detectors still running and passes on how far each has come.
+/// Cancelling ends the scan at once, even when a detector is slow to notice.
 /// </summary>
 public sealed class StorageScanner
 {
@@ -38,8 +41,10 @@ public sealed class StorageScanner
 
     #region Public Methods
     /// <summary>
-    /// Scans the machine and returns the report. Progress is reported once per detector
-    /// as it finishes. Cancelling stops the detectors and throws.
+    /// Scans the machine and returns the report. Progress is reported once per detector as
+    /// it finishes, and whenever a detector reports a step. Cancelling stops the detectors
+    /// and throws straight away; a detector that has not stopped yet is left to finish on
+    /// its own and its result is dropped.
     /// </summary>
     public async Task<StorageScanReport> ScanAsync(StorageScanRequest request, IProgress<StorageScanProgress>? progress, CancellationToken cancellationToken)
     {
@@ -49,10 +54,10 @@ public sealed class StorageScanner
         ProtectedStoragePolicy policy = new ProtectedStoragePolicy(locations);
         ExclusionList exclusions = new ExclusionList(request.Exclusions);
         List<IStorageDetector> active = detectors.Where(detector => request.MeasureComponentStore || detector.Category != StorageCategory.ComponentStore).ToList();
-        ProgressCounter counter = new ProgressCounter(active.Count, progress, policy, exclusions);
+        ProgressCounter counter = new ProgressCounter(active.Select(detector => detector.Category).ToList(), progress, policy, exclusions);
 
         List<Task<DetectorOutcome>> runs = active.Select(detector => RunDetectorAsync(detector, locations, counter, cancellationToken)).ToList();
-        DetectorOutcome[] outcomes = await Task.WhenAll(runs);
+        DetectorOutcome[] outcomes = await Task.WhenAll(runs).WaitAsync(cancellationToken);
 
         List<StorageFinding> findings = CollectFindings(outcomes, policy, exclusions);
         List<StorageScanIssue> issues = outcomes.SelectMany(outcome => outcome.Issues).ToList();
@@ -76,7 +81,8 @@ public sealed class StorageScanner
 
         try
         {
-            StorageDetectorResult result = await Task.Run(() => detector.DetectAsync(locations, cancellationToken), cancellationToken);
+            IProgress<StorageStepProgress> steps = new StepReporter(counter, detector.Category);
+            StorageDetectorResult result = await Task.Run(() => detector.DetectAsync(locations, steps, cancellationToken), cancellationToken);
             List<StorageScanIssue> issues = result.Issues.Select(message => new StorageScanIssue { Category = detector.Category, Message = message }).ToList();
             List<StorageFinding> findings = result.Findings.Where(finding => finding.Category == detector.Category).ToList();
             outcome = new DetectorOutcome(detector.Category, findings, issues);
@@ -147,21 +153,22 @@ public sealed class StorageScanner
 
     /// <summary>
     /// Counts finished detectors and reports each one with the safe and review space it
-    /// found, judged by the same exclusions and protected-folder policy as the report.
+    /// found, judged by the same exclusions and protected-folder policy as the report, and
+    /// passes on each detector's steps. Every report names the detectors still running.
     /// </summary>
     private sealed class ProgressCounter
     {
         #region Fields
-        private readonly int totalCount;
+        private readonly List<StorageCategory> categories;
+        private readonly HashSet<StorageCategory> finished = [];
         private readonly IProgress<StorageScanProgress>? progress;
         private readonly ProtectedStoragePolicy policy;
         private readonly ExclusionList exclusions;
-        private int completedCount;
         #endregion
 
-        public ProgressCounter(int totalCount, IProgress<StorageScanProgress>? progress, ProtectedStoragePolicy policy, ExclusionList exclusions)
+        public ProgressCounter(List<StorageCategory> categories, IProgress<StorageScanProgress>? progress, ProtectedStoragePolicy policy, ExclusionList exclusions)
         {
-            this.totalCount = totalCount;
+            this.categories = categories;
             this.progress = progress;
             this.policy = policy;
             this.exclusions = exclusions;
@@ -170,21 +177,68 @@ public sealed class StorageScanner
         #region Public Methods
         public void Complete(StorageCategory category, IReadOnlyList<StorageFinding> findings)
         {
-            int completed = Interlocked.Increment(ref completedCount);
+            List<StorageFinding> counted = progress == null ? [] : findings.Where(finding => !exclusions.IsExcluded(finding.Path)).Select(policy.Enforce).ToList();
 
+            lock (finished)
+            {
+                finished.Add(category);
+
+                progress?.Report(new StorageScanProgress
+                {
+                    Category = category,
+                    RunningCategories = Running(),
+                    CompletedCount = finished.Count,
+                    TotalCount = categories.Count,
+                    SafeSizeOnDisk = counted.Where(finding => finding.Safety == StorageSafety.Safe).Sum(finding => finding.SizeOnDisk),
+                    ReviewSizeOnDisk = counted.Where(finding => finding.Safety == StorageSafety.Review).Sum(finding => finding.SizeOnDisk)
+                });
+            }
+        }
+
+        public void Step(StorageCategory category, StorageStepProgress step)
+        {
             if (progress == null)
                 return;
 
-            List<StorageFinding> counted = findings.Where(finding => !exclusions.IsExcluded(finding.Path)).Select(policy.Enforce).ToList();
-
-            progress.Report(new StorageScanProgress
+            lock (finished)
             {
-                Category = category,
-                CompletedCount = completed,
-                TotalCount = totalCount,
-                SafeSizeOnDisk = counted.Where(finding => finding.Safety == StorageSafety.Safe).Sum(finding => finding.SizeOnDisk),
-                ReviewSizeOnDisk = counted.Where(finding => finding.Safety == StorageSafety.Review).Sum(finding => finding.SizeOnDisk)
-            });
+                // A step that arrives after its detector finished would undo the finish.
+                if (finished.Contains(category))
+                    return;
+
+                progress.Report(new StorageScanProgress { Category = category, Step = step, RunningCategories = Running(), CompletedCount = finished.Count, TotalCount = categories.Count });
+            }
+        }
+        #endregion
+
+        #region Private Methods
+        private List<StorageCategory> Running()
+        {
+            return categories.Where(category => !finished.Contains(category)).ToList();
+        }
+        #endregion
+    }
+
+    /// <summary>
+    /// Hands one detector's steps to the counter under the detector's category.
+    /// </summary>
+    private sealed class StepReporter : IProgress<StorageStepProgress>
+    {
+        #region Fields
+        private readonly ProgressCounter counter;
+        private readonly StorageCategory category;
+        #endregion
+
+        public StepReporter(ProgressCounter counter, StorageCategory category)
+        {
+            this.counter = counter;
+            this.category = category;
+        }
+
+        #region Public Methods
+        public void Report(StorageStepProgress value)
+        {
+            counter.Step(category, value);
         }
         #endregion
     }

@@ -25,7 +25,7 @@ public sealed class ScriptedStorageDetector : IStorageDetector
     }
 
     #region Public Methods
-    public Task<StorageDetectorResult> DetectAsync(StorageLocations locations, CancellationToken cancellationToken)
+    public Task<StorageDetectorResult> DetectAsync(StorageLocations locations, IProgress<StorageStepProgress>? progress, CancellationToken cancellationToken)
     {
         return Task.FromResult(new StorageDetectorResult { Findings = script(locations) });
     }

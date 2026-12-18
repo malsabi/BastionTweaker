@@ -148,9 +148,43 @@ public sealed class StorageScanWorkflowTests : IDisposable
         Assert.Contains(report.Issues, issue => issue.Category == StorageCategory.TemporaryFiles && issue.Message.Contains(@"alice\AppData\Local\Temp", StringComparison.Ordinal));
         Assert.Contains(report.Issues, issue => issue.Category == StorageCategory.GameInstall && issue.Message.Contains("simulated failure", StringComparison.Ordinal));
         Assert.DoesNotContain(FindingsOf(report, StorageCategory.TemporaryFiles), finding => finding.Facts.ContainsKey("user"));
-        Assert.Equal(detectors.Count, progress.Reports.Count);
+        Assert.Equal(detectors.Count, progress.Reports.Count(step => step.Step == null));
         Assert.Equal(detectors.Count, progress.Reports.Max(report => report.CompletedCount));
         Assert.False(report.IsElevated);
+    }
+
+    [Fact]
+    public async Task ProgressNamesWhatIsStillRunningAndCountsTheBuildFoldersAsync()
+    {
+        List<IStorageDetector> detectors = machine.CreateDetectors(null);
+        CollectingProgress<StorageScanProgress> progress = new CollectingProgress<StorageScanProgress>();
+        StorageScanner scanner = new StorageScanner(detectors, new FixedLocationsProvider(machine.Locations), new FixedElevationService(true));
+
+        StorageScanReport report = await scanner.ScanAsync(new StorageScanRequest(), progress, TestContext.Current.CancellationToken);
+
+        List<StorageScanProgress> reports = progress.Reports.ToList();
+        int total = detectors.Count - 1;
+        Assert.All(reports, step =>
+        {
+            Assert.Equal(total, step.TotalCount);
+            Assert.Equal(total - step.CompletedCount, step.RunningCategories.Count);
+            Assert.DoesNotContain(StorageCategory.ComponentStore, step.RunningCategories);
+        });
+
+        List<StorageScanProgress> finished = reports.Where(step => step.Step == null).ToList();
+        Assert.Equal(Enumerable.Range(1, total), finished.Select(step => step.CompletedCount));
+        Assert.All(finished, step => Assert.DoesNotContain(step.Category, step.RunningCategories));
+        Assert.Empty(finished[^1].RunningCategories);
+
+        // Build output says when its search starts, then counts every folder it measures,
+        // including one that turns out to be a link and is never reported.
+        List<StorageStepProgress> buildSteps = reports.Where(step => step.Category == StorageCategory.BuildOutput && step.Step != null).Select(step => step.Step!).ToList();
+        int folderCount = buildSteps[^1].TotalCount;
+        Assert.Equal((0, 0), (buildSteps[0].CompletedCount, buildSteps[0].TotalCount));
+        Assert.Equal(Enumerable.Range(0, folderCount + 1), buildSteps.Skip(1).Select(step => step.CompletedCount));
+        Assert.All(buildSteps.Skip(1), step => Assert.Equal(folderCount, step.TotalCount));
+        Assert.Equal(folderCount - 1, FindingsOf(report, StorageCategory.BuildOutput).Count);
+        Assert.All(reports.Where(step => step.Step != null), step => Assert.Contains(step.Category, step.RunningCategories));
     }
     #endregion
 

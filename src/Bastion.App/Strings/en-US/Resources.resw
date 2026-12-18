@@ -291,8 +291,8 @@
     <comment>Progress before any category finishes.</comment>
   </data>
   <data name="Clean_ScanChecking" xml:space="preserve">
-    <value>Checking {0} ({1} of {2})</value>
-    <comment>Scan progress. {0} is a category such as build output, {1} and {2} are counts.</comment>
+    <value>Checking {0} ({1} of {2} done)</value>
+    <comment>Scan progress. {0} is a category still being checked, such as 'NuGet caches'; {1} of {2} categories are done.</comment>
   </data>
   <data name="Clean_ScanPlanning" xml:space="preserve">
     <value>Working out what can be cleaned</value>
@@ -1693,5 +1693,9 @@
   <data name="Clean_Reason_BuildOutputGitTimedOut" xml:space="preserve">
     <value>Git took too long to check it</value>
     <comment>Why a build folder needs review: git did not answer within 10 seconds.</comment>
+  </data>
+  <data name="Clean_ScanCheckingFolders" xml:space="preserve">
+    <value>Checking {0}, folder {1} of {2} ({3} of {4} done)</value>
+    <comment>Scan progress while build folders are measured. {0} is the category, such as 'build output'; folder {1} of {2}; {3} of {4} categories are done.</comment>
   </data>
 </root>

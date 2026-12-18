@@ -23,6 +23,11 @@ public sealed class FakeCleaningEngine : ICleaningEngine
 
     public int ScanCount { get; private set; }
 
+    /// <summary>
+    /// Runs during each scan with the scan's progress, before the scan returns.
+    /// </summary>
+    public Func<IProgress<StorageScanProgress>, Task>? DuringScan { get; set; }
+
     public List<CleanScanResult> Cleaned { get; } = [];
 
     /// <summary>
@@ -51,6 +56,9 @@ public sealed class FakeCleaningEngine : ICleaningEngine
     public async Task<CleanScanResult> ScanAsync(IProgress<StorageScanProgress>? progress, CancellationToken cancellationToken)
     {
         ScanCount++;
+
+        if (DuringScan != null && progress != null)
+            await DuringScan(progress);
 
         if (HoldScanUntilCancelled)
             await Task.Delay(Timeout.Infinite, cancellationToken);

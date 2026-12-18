@@ -48,7 +48,7 @@ public sealed class GameInstallDetector : IStorageDetector
     }
 
     #region Public Methods
-    public async Task<StorageDetectorResult> DetectAsync(StorageLocations locations, CancellationToken cancellationToken)
+    public async Task<StorageDetectorResult> DetectAsync(StorageLocations locations, IProgress<StorageStepProgress>? progress, CancellationToken cancellationToken)
     {
         List<string> issues = [];
         List<InstalledGame> games = [];

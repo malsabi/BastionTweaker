@@ -29,6 +29,7 @@ public static class StringKeys
     public const string CleanScanningTitle = "Clean_ScanningTitle";
     public const string CleanScanStarting = "Clean_ScanStarting";
     public const string CleanScanChecking = "Clean_ScanChecking";
+    public const string CleanScanCheckingFolders = "Clean_ScanCheckingFolders";
     public const string CleanScanPlanning = "Clean_ScanPlanning";
     public const string CleanFoundSoFar = "Clean_FoundSoFar";
     public const string CleanCleaningTitle = "Clean_CleaningTitle";
