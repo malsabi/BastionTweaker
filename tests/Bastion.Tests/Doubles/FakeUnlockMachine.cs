@@ -21,6 +21,14 @@ public sealed class FakeUnlockMachine : IHolderFinder, IUnlockFileSystem, IInsta
 
     public bool Installed { get; set; }
 
+    /// <summary>
+    /// Whether this process runs from the installed folder; follows <see cref="Installed"/>
+    /// unless set.
+    /// </summary>
+    public bool? RunningInstalled { get; set; }
+
+    public string? AgentProblem { get; set; }
+
     public string InstalledFolder
     {
         get
@@ -61,7 +69,12 @@ public sealed class FakeUnlockMachine : IHolderFinder, IUnlockFileSystem, IInsta
 
     public bool IsRunningInstalled()
     {
-        return Installed;
+        return RunningInstalled ?? Installed;
+    }
+
+    public string? FindAgentProblem()
+    {
+        return AgentProblem;
     }
     #endregion
 }

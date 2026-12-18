@@ -18,8 +18,22 @@ public static class SizeText
     #region Static Methods
     public static string Format(long bytes)
     {
+        return Format(bytes, "0.00");
+    }
+
+    /// <summary>
+    /// As <see cref="Format(long)"/>, with at most one decimal for gigabytes ("12.4 GB"), as
+    /// notifications show sizes.
+    /// </summary>
+    public static string FormatBrief(long bytes)
+    {
+        return Format(bytes, "0.#");
+    }
+
+    private static string Format(long bytes, string gigabyteFormat)
+    {
         if (bytes >= BytesPerGigabyte)
-            return (bytes / BytesPerGigabyte).ToString("0.00", CultureInfo.InvariantCulture) + " GB";
+            return (bytes / BytesPerGigabyte).ToString(gigabyteFormat, CultureInfo.InvariantCulture) + " GB";
 
         if (bytes >= BytesPerMegabyte)
             return (bytes / BytesPerMegabyte).ToString("0.#", CultureInfo.InvariantCulture) + " MB";

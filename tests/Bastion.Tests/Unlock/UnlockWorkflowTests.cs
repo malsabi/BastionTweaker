@@ -111,6 +111,7 @@ public sealed class UnlockWorkflowTests : IDisposable
         FakeHeldProcess editor = new FakeHeldProcess();
 
         UnlockOutcome closed = await manager.CloseAppAsync(editor, TestContext.Current.CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(1));
         UnlockOutcome ended = await manager.EndProcessAsync(editor, TestContext.Current.CancellationToken);
 
         Assert.Equal(UnlockActionResult.Done, closed.Result);

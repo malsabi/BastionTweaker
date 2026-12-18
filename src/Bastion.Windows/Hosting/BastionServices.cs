@@ -3,7 +3,9 @@ using Bastion.Core.Interfaces;
 using Bastion.Core.Models;
 using Bastion.Core.Services;
 using Bastion.Windows.Apps;
+using Bastion.Windows.AutoScan;
 using Bastion.Windows.Cleaning;
+using Bastion.Windows.Install;
 using Bastion.Windows.Machine;
 using Bastion.Windows.Processes;
 using Bastion.Windows.Security;
@@ -15,7 +17,6 @@ using Bastion.Windows.Storage.Detectors;
 using Bastion.Windows.Storage.Sources;
 using Bastion.Windows.Tweaks;
 using Bastion.Windows.Unlock;
-using Bastion.Windows.Install;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -226,6 +227,28 @@ public static class BastionServices
         services.AddSingleton<IAppUninstaller, WindowsAppUninstaller>();
         services.AddSingleton<IAppJournal, AppJournal>();
         services.AddSingleton<AppManager>();
+        return services;
+    }
+
+    /// <summary>
+    /// Installing for all users and automatic scans: the installed folder, the installer
+    /// with this build's file list, the scheduled tasks and the last scan's summary.
+    /// Call after <see cref="AddBastionCleaning"/>, <see cref="AddBastionTweaks"/> and
+    /// <see cref="AddBastionUnlock"/>.
+    /// </summary>
+    public static IServiceCollection AddBastionAutoScan(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddTrustedData();
+        services.TryAddSingleton<IInstallLocation, InstallLocation>();
+        services.TryAddSingleton<ISecuredFolderFactory, AdministratorsOnlyFolderFactory>();
+        services.TryAddSingleton<IInstallRegistration, WindowsInstallRegistration>();
+        services.TryAddSingleton(provider => new PackageInstaller(provider.GetRequiredService<IElevationService>(), provider.GetRequiredService<IInstallLocation>(), provider.GetRequiredService<IInstallRegistration>(), provider.GetRequiredService<ISecuredFolderFactory>(), IntegrityManifest.Running, AppContext.BaseDirectory));
+        services.TryAddSingleton<IAutoScanScheduler, WindowsAutoScanScheduler>();
+        services.TryAddSingleton<IAutoScanSummaryStore, AutoScanSummaryStore>();
+        services.TryAddSingleton<AutoScanManager>();
+        services.TryAddSingleton<AutoScanRunner>();
+        services.TryAddSingleton<UserRightsLauncher>();
         return services;
     }
     #endregion

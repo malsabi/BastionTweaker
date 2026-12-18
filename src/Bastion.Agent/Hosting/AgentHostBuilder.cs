@@ -39,6 +39,14 @@ public static class AgentHostBuilder
         builder.Services.AddBastionStartup();
         builder.Services.AddSingleton<IElevatedAgentRunner, AgentElevationRunner>();
         builder.Services.AddSingleton<IAgentCommand, StartupCommand>();
+        builder.Services.AddBastionServices();
+        builder.Services.AddBastionTweaks();
+        builder.Services.AddSingleton<IAgentCommand, TweaksCommand>();
+        builder.Services.AddBastionUnlock();
+        builder.Services.AddBastionAutoScan();
+        builder.Services.AddSingleton<IAgentCommand, AutoScanCommand>();
+        builder.Services.AddSingleton<IAgentCommand, NotifyCommand>();
+        builder.Services.AddSingleton<IAgentCommand, UninstallCommand>();
         return builder;
     }
     #endregion

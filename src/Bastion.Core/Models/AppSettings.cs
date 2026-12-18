@@ -14,5 +14,15 @@ public sealed record AppSettings
     public IReadOnlyList<string> BuildFolders { get; init; } = [];
 
     public AppTheme Theme { get; init; } = AppTheme.System;
+
+    public bool ScanAtSignIn { get; init; }
+
+    public bool ScanWeekly { get; init; }
+
+    /// <summary>
+    /// After an automatic scan, clean the safe items with the same plan and apply path as
+    /// Clean now. Off by default.
+    /// </summary>
+    public bool CleanSafeItemsAutomatically { get; init; }
     #endregion
 }

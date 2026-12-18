@@ -12,7 +12,7 @@ namespace Bastion.Windows.Serialization;
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     WriteIndented = true,
-    Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<StorageSafety>), typeof(CamelCaseEnumConverter<StorageAction>), typeof(CamelCaseEnumConverter<CleanItemKind>), typeof(CamelCaseEnumConverter<CleanMode>), typeof(CamelCaseEnumConverter<CleanOutcome>), typeof(CamelCaseEnumConverter<CleanSkipReason>), typeof(CamelCaseEnumConverter<AppTheme>), typeof(CamelCaseEnumConverter<StartupLocation>), typeof(CamelCaseEnumConverter<ServiceChangeKind>), typeof(CamelCaseEnumConverter<ServiceStartType>), typeof(CamelCaseEnumConverter<AppKind>), typeof(CamelCaseEnumConverter<RegistryValueType>), typeof(CamelCaseEnumConverter<UnlockChangeKind>)])]
+    Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<StorageSafety>), typeof(CamelCaseEnumConverter<StorageAction>), typeof(CamelCaseEnumConverter<CleanItemKind>), typeof(CamelCaseEnumConverter<CleanMode>), typeof(CamelCaseEnumConverter<CleanOutcome>), typeof(CamelCaseEnumConverter<CleanSkipReason>), typeof(CamelCaseEnumConverter<AppTheme>), typeof(CamelCaseEnumConverter<StartupLocation>), typeof(CamelCaseEnumConverter<ServiceChangeKind>), typeof(CamelCaseEnumConverter<ServiceStartType>), typeof(CamelCaseEnumConverter<AppKind>), typeof(CamelCaseEnumConverter<RegistryValueType>), typeof(CamelCaseEnumConverter<UnlockChangeKind>), typeof(CamelCaseEnumConverter<AutoScanTrigger>)])]
 [JsonSerializable(typeof(CleanPlan))]
 [JsonSerializable(typeof(CleanRun))]
 [JsonSerializable(typeof(ComponentStoreMeasurement))]
@@ -25,6 +25,7 @@ namespace Bastion.Windows.Serialization;
 [JsonSerializable(typeof(TweakChange))]
 [JsonSerializable(typeof(List<PendingDelete>))]
 [JsonSerializable(typeof(UnlockChange))]
+[JsonSerializable(typeof(AutoScanSummary))]
 internal sealed partial class CleaningJsonContext : JsonSerializerContext
 {
 }

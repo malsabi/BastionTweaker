@@ -59,6 +59,34 @@ public sealed class InstallLocation : IInstallLocation
     {
         return IsInstalled() && IsSameFolder(runningFolder, InstalledFolder);
     }
+
+    /// <summary>
+    /// Checks the whole installed folder against the running app's file list, so the agent
+    /// the scheduled tasks start is the one this build was made with.
+    /// </summary>
+    public string? FindAgentProblem()
+    {
+        IntegrityManifest? manifest = IntegrityManifest.Running;
+
+        if (manifest == null)
+            return "This copy of Bastion has no list of its files to check the installed agent against.";
+
+        if (!IsInstalled())
+            return "Bastion Tweaker is not installed.";
+
+        try
+        {
+            return PackageVerifier.FindMismatch(InstalledFolder, manifest);
+        }
+        catch (IOException exception)
+        {
+            return exception.Message;
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            return exception.Message;
+        }
+    }
     #endregion
 
     #region Static Methods

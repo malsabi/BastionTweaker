@@ -43,21 +43,18 @@ jobs:
           dotnet run --project tools/Bastion.Release/Bastion.Release.csproj -c Release -p:Platform=x64 -- prepare --repo . --notes dist/release-notes.md
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # tools/publish.ps1 publishes both, then embeds the SHA-256 list of every file in the
+      # app, which "Install Bastion Tweaker" checks each copied file against.
       - name: Publish app and agent (x64 and ARM64)
         shell: pwsh
         run: |
           $version = '${{ steps.version.outputs.version }}'
-          foreach ($target in @(@{ Platform = 'x64'; Rid = 'win-x64' }, @{ Platform = 'ARM64'; Rid = 'win-arm64' })) {
-            $out = "publish/BastionTweaker-$version-$($target.Rid)"
-            dotnet publish src/Bastion.App/Bastion.App.csproj -c Release -p:Platform=$($target.Platform) -r $($target.Rid) --self-contained true -o $out
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            dotnet publish src/Bastion.Agent/Bastion.Agent.csproj -c Release -p:Platform=$($target.Platform) -r $($target.Rid) --self-contained true -o $out
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            Copy-Item LICENSE, README.md, CHANGELOG.md $out
-          }
+          ./tools/publish.ps1 -Platform x64 -Rid win-x64 -Output "publish/BastionTweaker-$version-win-x64"
+          ./tools/publish.ps1 -Platform ARM64 -Rid win-arm64 -Output "publish/BastionTweaker-$version-win-arm64"
 
       # Code signing goes here, after publishing and before zipping, once a certificate is
-      # available. Store the certificate as a repository secret and sign Bastion.exe and
+      # available. Signing changes the files, so it has to happen inside tools/publish.ps1,
+      # before the file list is written. Store the certificate as a repository secret and sign Bastion.exe and
       # Bastion.Agent.exe in each folder, for example:
       #
       # - name: Sign
