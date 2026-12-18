@@ -56,11 +56,14 @@ public partial class App : Application
         collection.AddBastionStartup();
         collection.AddSingleton<IElevatedAgentRunner>(new ElevatedAgentRunner(Path.Join(AppContext.BaseDirectory, AgentFileName)));
         collection.AddSingleton<ExecutableIconLoader>();
+        collection.AddSingleton<IFolderPicker, FolderPickerService>();
+        collection.AddSingleton<IThemeService, ThemeService>();
 
         collection.AddSingleton<ShellViewModel>();
         collection.AddSingleton<HomeViewModel>();
         collection.AddSingleton<CleanViewModel>();
         collection.AddSingleton<StartupViewModel>();
+        collection.AddSingleton<SettingsViewModel>();
         collection.AddSingleton<ShellWindow>();
 
         return collection.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
@@ -71,6 +74,7 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         shellWindow = GetService<ShellWindow>();
+        GetService<IThemeService>().Apply(GetService<ISettingsStore>().Load().Theme);
         shellWindow.Activate();
     }
     #endregion

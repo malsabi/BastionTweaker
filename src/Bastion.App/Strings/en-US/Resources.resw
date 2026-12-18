@@ -790,4 +790,88 @@
     <value>Search startup apps</value>
     <comment>Search box placeholder.</comment>
   </data>
+  <data name="Settings_Version" xml:space="preserve">
+    <value>Version {0}</value>
+    <comment>About card. {0} is the version number.</comment>
+  </data>
+  <data name="Settings_AutomaticExclusion" xml:space="preserve">
+    <value>(Bastion’s own repository, always excluded)</value>
+    <comment>Note after an exclusion Bastion adds by itself.</comment>
+  </data>
+  <data name="Settings_DefaultBuildFolder" xml:space="preserve">
+    <value>(default while no build folder is added)</value>
+    <comment>Note after a build folder used by default.</comment>
+  </data>
+  <data name="Settings_SaveFailed" xml:space="preserve">
+    <value>The setting was not saved: {0}</value>
+    <comment>Message when a setting cannot be written. {0} is the reason.</comment>
+  </data>
+  <data name="SettingsSectionCleaning.Text" xml:space="preserve">
+    <value>Cleaning</value>
+    <comment>Section heading.</comment>
+  </data>
+  <data name="SettingsExclusions.Header" xml:space="preserve">
+    <value>Exclusions</value>
+    <comment>Settings card header.</comment>
+  </data>
+  <data name="SettingsExclusions.Description" xml:space="preserve">
+    <value>Folders Bastion never scans or cleans.</value>
+    <comment>Settings card description.</comment>
+  </data>
+  <data name="SettingsAddExclusion.Content" xml:space="preserve">
+    <value>Add folder</value>
+    <comment>Button that adds an excluded folder.</comment>
+  </data>
+  <data name="SettingsBuildFolders.Header" xml:space="preserve">
+    <value>Build folders</value>
+    <comment>Settings card header.</comment>
+  </data>
+  <data name="SettingsBuildFolders.Description" xml:space="preserve">
+    <value>Where Bastion looks for bin and obj folders.</value>
+    <comment>Settings card description.</comment>
+  </data>
+  <data name="SettingsAddBuildFolder.Content" xml:space="preserve">
+    <value>Add folder</value>
+    <comment>Button that adds a build folder.</comment>
+  </data>
+  <data name="SettingsRemoveFolder.Content" xml:space="preserve">
+    <value>Remove</value>
+    <comment>Button on a folder row.</comment>
+  </data>
+  <data name="SettingsSectionAppearance.Text" xml:space="preserve">
+    <value>Appearance</value>
+    <comment>Section heading.</comment>
+  </data>
+  <data name="SettingsTheme.Header" xml:space="preserve">
+    <value>Theme</value>
+    <comment>Settings card header.</comment>
+  </data>
+  <data name="SettingsTheme.Description" xml:space="preserve">
+    <value>Choose how Bastion looks.</value>
+    <comment>Settings card description.</comment>
+  </data>
+  <data name="SettingsThemeSystem.Content" xml:space="preserve">
+    <value>Use system setting</value>
+    <comment>Theme option.</comment>
+  </data>
+  <data name="SettingsThemeLight.Content" xml:space="preserve">
+    <value>Light</value>
+    <comment>Theme option.</comment>
+  </data>
+  <data name="SettingsThemeDark.Content" xml:space="preserve">
+    <value>Dark</value>
+    <comment>Theme option.</comment>
+  </data>
+  <data name="SettingsSectionAbout.Text" xml:space="preserve">
+    <value>About</value>
+    <comment>Section heading.</comment>
+  </data>
+  <data name="SettingsAbout.Header" xml:space="preserve">
+    <value>Bastion Tweaker</value>
+    <comment>About card header: the app name.</comment>
+  </data>
+  <data name="SettingsRepositoryLink.Content" xml:space="preserve">
+    <value>github.com/malsabi/BastionTweaker</value>
+    <comment>Link to the source repository.</comment>
+  </data>
 </root>

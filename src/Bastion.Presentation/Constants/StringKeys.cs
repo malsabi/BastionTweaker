@@ -140,5 +140,9 @@ public static class StringKeys
     public const string StartupNeedsAdministrator = "Startup_NeedsAdministrator";
     public const string StartupDeclined = "Startup_Declined";
     public const string StartupFailed = "Startup_Failed";
+    public const string SettingsVersion = "Settings_Version";
+    public const string SettingsAutomaticExclusion = "Settings_AutomaticExclusion";
+    public const string SettingsDefaultBuildFolder = "Settings_DefaultBuildFolder";
+    public const string SettingsSaveFailed = "Settings_SaveFailed";
     #endregion
 }
