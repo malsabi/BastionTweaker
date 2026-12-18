@@ -1,17 +1,14 @@
-using Bastion.App.Interfaces;
+using Bastion.Presentation.Constants;
+using Bastion.Presentation.Interfaces;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Bastion.App.ViewModels;
+namespace Bastion.Presentation.ViewModels;
 
 /// <summary>
-/// State for the application shell: the window title and, later, the navigation items.
+/// State for the application shell: the window title shown in the title bar.
 /// </summary>
 public sealed partial class ShellViewModel : ObservableObject
 {
-    #region Constants
-    private const string AppTitleKey = "AppTitle";
-    #endregion
-
     #region Bindable Properties
     [ObservableProperty]
     public partial string Title { get; set; }
@@ -19,6 +16,6 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public ShellViewModel(ILocalizedStrings localizedStrings)
     {
-        Title = localizedStrings.GetString(AppTitleKey);
+        Title = localizedStrings.GetString(StringKeys.AppTitle);
     }
 }

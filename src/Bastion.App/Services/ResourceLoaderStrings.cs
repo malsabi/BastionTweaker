@@ -1,4 +1,4 @@
-using Bastion.App.Interfaces;
+using Bastion.Presentation.Interfaces;
 using Microsoft.Windows.ApplicationModel.Resources;
 
 namespace Bastion.App.Services;

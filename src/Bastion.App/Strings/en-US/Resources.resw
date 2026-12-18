@@ -59,7 +59,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AppTitle" xml:space="preserve">
-    <value>Bastion</value>
+    <value>Bastion Tweaker</value>
     <comment>Product name shown in the title bar and the taskbar.</comment>
   </data>
   <data name="ShellNavigationView.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
@@ -169,5 +169,33 @@
   <data name="Storage_Protected_Overlap" xml:space="preserve">
     <value>This location is inside, or contains, a folder Windows needs. Bastion will not clean it.</value>
     <comment>Explanation for a finding the protected-folder rule blocked.</comment>
+  </data>
+  <data name="NavHome.Content" xml:space="preserve">
+    <value>Home</value>
+    <comment>Navigation pane item for the Home page.</comment>
+  </data>
+  <data name="NavClean.Content" xml:space="preserve">
+    <value>Clean</value>
+    <comment>Navigation pane item for the Clean page.</comment>
+  </data>
+  <data name="NavStartup.Content" xml:space="preserve">
+    <value>Startup</value>
+    <comment>Navigation pane item for the Startup page.</comment>
+  </data>
+  <data name="HomeTitle.Text" xml:space="preserve">
+    <value>Home</value>
+    <comment>Title of the Home page.</comment>
+  </data>
+  <data name="CleanTitle.Text" xml:space="preserve">
+    <value>Clean</value>
+    <comment>Title of the Clean page.</comment>
+  </data>
+  <data name="StartupTitle.Text" xml:space="preserve">
+    <value>Startup</value>
+    <comment>Title of the Startup page.</comment>
+  </data>
+  <data name="SettingsTitle.Text" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Title of the Settings page.</comment>
   </data>
 </root>

@@ -1,4 +1,4 @@
-namespace Bastion.App.Interfaces;
+namespace Bastion.Presentation.Interfaces;
 
 /// <summary>
 /// Looks up user-facing strings from the app's .resw resources, so view models

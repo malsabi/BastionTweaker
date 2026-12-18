@@ -57,6 +57,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Bastion.Catalog\Bastion.Catalog.csproj" />
     <ProjectReference Include="..\Bastion.Core\Bastion.Core.csproj" />
+    <ProjectReference Include="..\Bastion.Presentation\Bastion.Presentation.csproj" />
     <ProjectReference Include="..\Bastion.Windows\Bastion.Windows.csproj" />
   </ItemGroup>
 

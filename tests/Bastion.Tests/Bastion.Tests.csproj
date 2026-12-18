@@ -21,6 +21,7 @@
     <ProjectReference Include="..\..\src\Bastion.Agent\Bastion.Agent.csproj" />
     <ProjectReference Include="..\..\src\Bastion.Catalog\Bastion.Catalog.csproj" />
     <ProjectReference Include="..\..\src\Bastion.Core\Bastion.Core.csproj" />
+    <ProjectReference Include="..\..\src\Bastion.Presentation\Bastion.Presentation.csproj" />
     <ProjectReference Include="..\..\src\Bastion.Windows\Bastion.Windows.csproj" />
   </ItemGroup>
 
