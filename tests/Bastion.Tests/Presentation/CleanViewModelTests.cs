@@ -71,7 +71,7 @@ public sealed class CleanViewModelTests : IDisposable
         Assert.Equal("Build output; restore files found beside it", clean.SafeGroups[0].Rows[0].Reason);
 
         Assert.Equal(["Virtual machines", "NuGet packages", "Android emulators", "Build output", "Other folders", "Page file and hibernation file", "Older developer kits", "Games on the system drive"], clean.ReviewGroups.Select(group => group.Name));
-        Assert.Equal("1 devices and 1 system images", clean.ReviewGroups[2].CountText);
+        Assert.Equal("1 device and 1 system image", clean.ReviewGroups[2].CountText);
         Assert.Equal("None found", clean.ReviewGroups[7].CountText);
         Assert.Equal("0 GB", clean.ReviewGroups[7].SizeText);
         FindingRowViewModel disk = Assert.Single(clean.ReviewGroups[0].Rows);
@@ -332,8 +332,11 @@ public sealed class CleanViewModelTests : IDisposable
         Assert.True(clean.IsResultSuccess);
         Assert.Equal("Cleaning finished", clean.ResultTitle);
         Assert.Equal("Freed 3.5 GB from 2 items.", clean.ResultSummary);
-        Assert.Equal("1 item was skipped and stays on disk. Nothing marked for review was touched.", clean.ResultDetail);
-        FindingRowViewModel skipped = Assert.Single(clean.SkippedRows);
+        Assert.Equal("1 folder was in use and was left alone. Nothing marked for review was touched.", clean.ResultDetail);
+        CategoryGroupViewModel group = Assert.Single(clean.SkippedGroups);
+        Assert.Equal("In use by another program", group.Name);
+        Assert.False(group.IsExpanded);
+        FindingRowViewModel skipped = Assert.Single(group.Rows);
         Assert.Equal("App.Core\\obj", skipped.Name);
         Assert.Equal("In use by another program", skipped.Reason);
         Assert.Equal("1.00 GB", skipped.SizeText);

@@ -213,7 +213,7 @@ public sealed partial class HomeViewModel : ObservableObject
         {
             int cleanedItems = lastClean.Deleted.Count(deletion => deletion.Removed);
             LastClean.Value = formatter.Format(StringKeys.HomeLastCleanFreed, formatter.FormatTotalSize(lastClean.BytesFreed));
-            LastClean.Detail = formatter.FormatPlural(cleanedItems, StringKeys.HomeLastCleanOnOne, StringKeys.HomeLastCleanOn, formatter.FormatLongDate(lastClean.StartedAt), cleanedItems);
+            LastClean.Detail = formatter.FormatPlural(cleanedItems, StringKeys.HomeLastCleanOnOne, StringKeys.HomeLastCleanOn, formatter.FormatLongDate(lastClean.StartedAt), DisplayFormatter.FormatNumber(cleanedItems));
             return;
         }
 

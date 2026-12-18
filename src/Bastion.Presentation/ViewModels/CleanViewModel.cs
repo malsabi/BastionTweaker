@@ -19,8 +19,8 @@ namespace Bastion.Presentation.ViewModels;
 /// Flow: Scan runs in the background with progress and can be cancelled; the results show
 /// what is safe to clean and what needs review. "Clean now" asks for confirmation, then
 /// plans again and applies that plan in one step. Review items are only ever listed, with
-/// a button to open their folder. The finished screen shows freed space and every skipped
-/// item, and tells the rest of the app a clean finished.
+/// a button to open their folder. The finished screen shows freed space and the skipped
+/// items grouped by reason, and tells the rest of the app a clean finished.
 ///
 /// The component store is never measured by a scan. Its item shows the last measurement
 /// and its date, and DISM runs only when the person presses Measure; Stop cancels it. It
@@ -219,7 +219,7 @@ public sealed partial class CleanViewModel : ObservableObject
 
     public ObservableCollection<CategoryGroupViewModel> ReviewGroups { get; } = [];
 
-    public ObservableCollection<FindingRowViewModel> SkippedRows { get; } = [];
+    public ObservableCollection<CategoryGroupViewModel> SkippedGroups { get; } = [];
     #endregion
 
     public CleanViewModel(ICleaningEngine engine, ICleanJournal journal, IDialogService dialogs, IShellLauncher shell, ILocalizedStrings strings, IMessenger messenger, TimeProvider timeProvider)
@@ -379,7 +379,7 @@ public sealed partial class CleanViewModel : ObservableObject
         if (ComponentStoreState != ComponentStoreState.Measuring)
             ShowComponentStore(engine.LoadComponentStoreMeasurement());
 
-        SafeSummaryText = HasSafeItems ? formatter.FormatPlural(result.Plan.Items.Count, StringKeys.CleanSafeSummaryOne, StringKeys.CleanSafeSummary, result.Plan.Items.Count, formatter.FormatTotalSize(result.Plan.TotalSizeOnDisk)) : formatter.GetString(StringKeys.CleanNothingSafe);
+        SafeSummaryText = HasSafeItems ? formatter.FormatPlural(result.Plan.Items.Count, StringKeys.CleanSafeSummaryOne, StringKeys.CleanSafeSummary, DisplayFormatter.FormatNumber(result.Plan.Items.Count), formatter.FormatTotalSize(result.Plan.TotalSizeOnDisk)) : formatter.GetString(StringKeys.CleanNothingSafe);
         State = CleanPageState.Results;
     }
 
@@ -413,10 +413,10 @@ public sealed partial class CleanViewModel : ObservableObject
 
         IsResultSuccess = true;
         ResultTitle = formatter.GetString(StringKeys.CleanFinishedTitle);
-        ResultSummary = formatter.FormatPlural(run.Deleted.Count, StringKeys.CleanFinishedSummaryOne, StringKeys.CleanFinishedSummary, formatter.FormatTotalSize(run.BytesFreed), run.Deleted.Count);
-        ResultDetail = run.Skipped.Count > 0 ? formatter.FormatPlural(run.Skipped.Count, StringKeys.CleanFinishedSkippedOne, StringKeys.CleanFinishedSkipped, run.Skipped.Count) : formatter.GetString(StringKeys.CleanFinishedNoneSkipped);
-        Replace(SkippedRows, builder.BuildSkippedRows(run));
-        HasSkippedItems = SkippedRows.Count > 0;
+        ResultSummary = formatter.FormatPlural(run.Deleted.Count, StringKeys.CleanFinishedSummaryOne, StringKeys.CleanFinishedSummary, formatter.FormatTotalSize(run.BytesFreed), DisplayFormatter.FormatNumber(run.Deleted.Count));
+        ResultDetail = builder.BuildSkippedSentence(run);
+        Replace(SkippedGroups, builder.BuildSkippedGroups(run));
+        HasSkippedItems = SkippedGroups.Count > 0;
         State = CleanPageState.Finished;
     }
 
@@ -426,7 +426,7 @@ public sealed partial class CleanViewModel : ObservableObject
         ResultTitle = formatter.GetString(StringKeys.CleanStoppedTitle);
         ResultSummary = reason;
         ResultDetail = formatter.GetString(StringKeys.CleanStoppedDetail);
-        SkippedRows.Clear();
+        SkippedGroups.Clear();
         HasSkippedItems = false;
         State = CleanPageState.Finished;
     }

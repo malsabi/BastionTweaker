@@ -5,15 +5,20 @@ using Bastion.Presentation.Interfaces;
 namespace Bastion.Presentation.Services;
 
 /// <summary>
-/// Turns sizes, dates and resource formats into the text the pages show. Sizes are in
-/// gigabytes of 1024³ bytes, as Windows shows them: whole numbers for drives, one decimal
-/// for totals and two for single items.
+/// Turns sizes, dates and resource formats into the text the pages show. Sizes use units of
+/// 1024 as Windows shows them: gigabytes from 1 GB, megabytes from 1 MB and kilobytes below,
+/// so a small size never reads "0.00 GB". Gigabytes have no decimals for drives, one for
+/// totals and two for single items; megabytes have one decimal below 10 MB.
 /// </summary>
 public sealed class DisplayFormatter
 {
     #region Constants
+    public const string OneSuffix = "_One";
     private const double BytesPerGigabyte = 1024d * 1024d * 1024d;
     private const double BytesPerMegabyte = 1024d * 1024d;
+    private const double BytesPerKilobyte = 1024d;
+    private const double SmallMegabytes = 10d;
+    private const string SmallMegabyteFormat = "0.#";
     private const string WholeFormat = "0";
     private const string TotalFormat = "0.0";
     private const string ItemFormat = "0.00";
@@ -76,15 +81,19 @@ public sealed class DisplayFormatter
     }
 
     /// <summary>
-    /// A gigabyte or more with one decimal, as 1.4 GB; less in whole megabytes, as 312 MB.
+    /// A gigabyte or more with one decimal, as 1.4 GB; less as megabytes or kilobytes.
     /// </summary>
     public string FormatCompactSize(long bytes)
     {
-        if (bytes >= BytesPerGigabyte)
-            return FormatTotalSize(bytes);
+        return FormatTotalSize(bytes);
+    }
 
-        long megabytes = Math.Max(1L, (long)Math.Round(bytes / BytesPerMegabyte));
-        return Format(StringKeys.AppsSizeMegabytes, megabytes.ToString("N0", CultureInfo.CurrentCulture));
+    /// <summary>
+    /// A count with thousands separators, as 1,284.
+    /// </summary>
+    public static string FormatNumber(long count)
+    {
+        return count.ToString("N0", CultureInfo.CurrentCulture);
     }
 
     public string FormatShortDate(DateTimeOffset time)
@@ -104,10 +113,24 @@ public sealed class DisplayFormatter
     #endregion
 
     #region Private Methods
-    private string FormatSize(long bytes, string numberFormat)
+    private string FormatSize(long bytes, string gigabyteFormat)
     {
-        string number = bytes == 0 ? WholeFormat : (bytes / BytesPerGigabyte).ToString(numberFormat, CultureInfo.CurrentCulture);
-        return Format(StringKeys.SizeGigabytes, number);
+        // Nothing at all reads as "0 GB" in totals; a single empty item as "0 KB".
+        if (bytes <= 0 && !string.Equals(gigabyteFormat, ItemFormat, StringComparison.Ordinal))
+            return Format(StringKeys.SizeGigabytes, WholeFormat);
+
+        if (bytes >= BytesPerGigabyte)
+            return Format(StringKeys.SizeGigabytes, (bytes / BytesPerGigabyte).ToString(gigabyteFormat, CultureInfo.CurrentCulture));
+
+        if (bytes >= BytesPerMegabyte)
+        {
+            double megabytes = bytes / BytesPerMegabyte;
+            string format = megabytes < SmallMegabytes ? SmallMegabyteFormat : WholeFormat;
+            return Format(StringKeys.SizeMegabytes, megabytes.ToString(format, CultureInfo.CurrentCulture));
+        }
+
+        long kilobytes = bytes <= 0 ? 0L : Math.Max(1L, (long)Math.Round(bytes / BytesPerKilobyte));
+        return Format(StringKeys.SizeKilobytes, kilobytes.ToString("N0", CultureInfo.CurrentCulture));
     }
     #endregion
 }

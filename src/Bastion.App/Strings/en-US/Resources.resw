@@ -342,10 +342,6 @@
     <value>Freed {0} from {1} items.</value>
     <comment>Result. {0} is a size, {1} a count.</comment>
   </data>
-  <data name="Clean_FinishedSkipped" xml:space="preserve">
-    <value>{0} items were skipped and stay on disk. Nothing marked for review was touched.</value>
-    <comment>Result detail. {0} is a count.</comment>
-  </data>
   <data name="Clean_FinishedNoneSkipped" xml:space="preserve">
     <value>Nothing was skipped. Nothing marked for review was touched.</value>
     <comment>Result detail when nothing was skipped.</comment>
@@ -427,8 +423,8 @@
     <comment>Group name.</comment>
   </data>
   <data name="Clean_GroupAndroidCount" xml:space="preserve">
-    <value>{0} devices and {1} system images</value>
-    <comment>Group caption. {0} and {1} are counts.</comment>
+    <value>{0} and {1}</value>
+    <comment>Caption of the Android emulators group. {0} is the device count, such as '2 devices'; {1} is the system image count, such as '1 system image'.</comment>
   </data>
   <data name="Clean_GroupDeveloperKits" xml:space="preserve">
     <value>Older developer kits</value>
@@ -1210,10 +1206,6 @@
     <value>{0} apps</value>
     <comment>Number of apps, several</comment>
   </data>
-  <data name="Apps_SizeMegabytes" xml:space="preserve">
-    <value>{0} MB</value>
-    <comment>A size under a gigabyte</comment>
-  </data>
   <data name="Apps_SizeAndInstalled" xml:space="preserve">
     <value>{0} · Installed {1}</value>
     <comment>App row. {0} = size, {1} = install date</comment>
@@ -1506,10 +1498,6 @@
     <value>Freed {0} from 1 item.</value>
     <comment>Finished summary, one item. {0} = size</comment>
   </data>
-  <data name="Clean_FinishedSkipped_One" xml:space="preserve">
-    <value>1 item was skipped and stays on disk. Nothing marked for review was touched.</value>
-    <comment>Finished, one item skipped</comment>
-  </data>
   <data name="Clean_GroupBuildOutputCount_One" xml:space="preserve">
     <value>1 folder</value>
     <comment>Group count, one</comment>
@@ -1697,5 +1685,189 @@
   <data name="Clean_ScanCheckingFolders" xml:space="preserve">
     <value>Checking {0}, folder {1} of {2} ({3} of {4} done)</value>
     <comment>Scan progress while build folders are measured. {0} is the category, such as 'build output'; folder {1} of {2}; {3} of {4} categories are done.</comment>
+  </data>
+  <data name="Size_Megabytes" xml:space="preserve">
+    <value>{0} MB</value>
+    <comment>A size from 1 MB up to 1 GB. {0} is the number.</comment>
+  </data>
+  <data name="Size_Kilobytes" xml:space="preserve">
+    <value>{0} KB</value>
+    <comment>A size below 1 MB. {0} is the number.</comment>
+  </data>
+  <data name="Clean_FinishedSkippedOneReason" xml:space="preserve">
+    <value>{0} {1} and were left alone. Nothing marked for review was touched.</value>
+    <comment>Result line after a clean when every skipped item has the same reason. {0} is the count with its noun, such as '823 temporary files'; {1} is the reason, such as 'were in use'.</comment>
+  </data>
+  <data name="Clean_FinishedSkippedOneReason_One" xml:space="preserve">
+    <value>{0} {1} and was left alone. Nothing marked for review was touched.</value>
+    <comment>Result line after a clean when one item was skipped. {0} is '1 temporary file' or similar; {1} is the reason, such as 'was in use'.</comment>
+  </data>
+  <data name="Clean_FinishedSkippedReasons" xml:space="preserve">
+    <value>{0} were left alone: {1}. Nothing marked for review was touched.</value>
+    <comment>Result line after a clean when items were skipped for several reasons. {0} is the total, such as '828 items'; {1} lists each reason, such as '823 temporary files were in use and 5 items had changed since the scan'.</comment>
+  </data>
+  <data name="Clean_SkippedPart" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>One reason in the list of skipped items. {0} is the count with its noun; {1} is the reason.</comment>
+  </data>
+  <data name="Clean_ListSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Separates items in a list, before the last one.</comment>
+  </data>
+  <data name="Clean_ListLastSeparator" xml:space="preserve">
+    <value> and </value>
+    <comment>Separates the last two items in a list.</comment>
+  </data>
+  <data name="Clean_ShowMore" xml:space="preserve">
+    <value>Show more</value>
+    <comment>Link under a group of skipped items that shows the next 50.</comment>
+  </data>
+  <data name="Clean_SkippedCount_Temporary" xml:space="preserve">
+    <value>{0} temporary files</value>
+    <comment>Count of skipped temporary files. {0} is the number.</comment>
+  </data>
+  <data name="Clean_SkippedCount_Temporary_One" xml:space="preserve">
+    <value>1 temporary file</value>
+    <comment>One skipped temporary file.</comment>
+  </data>
+  <data name="Clean_SkippedCount_Folders" xml:space="preserve">
+    <value>{0} folders</value>
+    <comment>Count of skipped folders. {0} is the number.</comment>
+  </data>
+  <data name="Clean_SkippedCount_Folders_One" xml:space="preserve">
+    <value>1 folder</value>
+    <comment>One skipped folder.</comment>
+  </data>
+  <data name="Clean_SkippedCount_Items" xml:space="preserve">
+    <value>{0} items</value>
+    <comment>Count of skipped items. {0} is the number.</comment>
+  </data>
+  <data name="Clean_SkippedCount_Items_One" xml:space="preserve">
+    <value>1 item</value>
+    <comment>One skipped item.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_NotAllowed" xml:space="preserve">
+    <value>were not something Bastion cleans</value>
+    <comment>Why several items were skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_NotAllowed_One" xml:space="preserve">
+    <value>was not something Bastion cleans</value>
+    <comment>Why one item was skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_OutsideAllowedRoot" xml:space="preserve">
+    <value>had moved outside the folder they were found in</value>
+    <comment>Why several items were skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_OutsideAllowedRoot_One" xml:space="preserve">
+    <value>had moved outside the folder it was found in</value>
+    <comment>Why one item was skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_Protected" xml:space="preserve">
+    <value>were protected by Windows</value>
+    <comment>Why several items were skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_Protected_One" xml:space="preserve">
+    <value>was protected by Windows</value>
+    <comment>Why one item was skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_Excluded" xml:space="preserve">
+    <value>were in an excluded folder</value>
+    <comment>Why several items were skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_Excluded_One" xml:space="preserve">
+    <value>was in an excluded folder</value>
+    <comment>Why one item was skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_Missing" xml:space="preserve">
+    <value>had already been removed by another program</value>
+    <comment>Why several items were skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_Missing_One" xml:space="preserve">
+    <value>had already been removed by another program</value>
+    <comment>Why one item was skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_InUse" xml:space="preserve">
+    <value>were in use</value>
+    <comment>Why several items were skipped: another program had them open.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_InUse_One" xml:space="preserve">
+    <value>was in use</value>
+    <comment>Why one item was skipped: another program had it open.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_AccessDenied" xml:space="preserve">
+    <value>could not be opened</value>
+    <comment>Why several items were skipped: access was denied.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_AccessDenied_One" xml:space="preserve">
+    <value>could not be opened</value>
+    <comment>Why one item was skipped: access was denied.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_TooRecent" xml:space="preserve">
+    <value>had changed in the last 24 hours</value>
+    <comment>Why several items were skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_TooRecent_One" xml:space="preserve">
+    <value>had changed in the last 24 hours</value>
+    <comment>Why one item was skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_NoProjectFile" xml:space="preserve">
+    <value>had lost their project file</value>
+    <comment>Why several build folders were skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_NoProjectFile_One" xml:space="preserve">
+    <value>had lost its project file</value>
+    <comment>Why one build folder was skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_NoBuildEvidence" xml:space="preserve">
+    <value>had lost their restore files</value>
+    <comment>Why several build folders were skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_NoBuildEvidence_One" xml:space="preserve">
+    <value>had lost its restore files</value>
+    <comment>Why one build folder was skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_SpecialFile" xml:space="preserve">
+    <value>were special files Bastion does not delete</value>
+    <comment>Why several items were skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_SpecialFile_One" xml:space="preserve">
+    <value>was a special file Bastion does not delete</value>
+    <comment>Why one item was skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_Changed" xml:space="preserve">
+    <value>had changed since the scan</value>
+    <comment>Why several items were skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_Changed_One" xml:space="preserve">
+    <value>had changed since the scan</value>
+    <comment>Why one item was skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_Failed" xml:space="preserve">
+    <value>could not be deleted</value>
+    <comment>Why several items were skipped.</comment>
+  </data>
+  <data name="Clean_SkippedBecause_Failed_One" xml:space="preserve">
+    <value>could not be deleted</value>
+    <comment>Why one item was skipped.</comment>
+  </data>
+  <data name="Clean_AndroidDevices" xml:space="preserve">
+    <value>{0} devices</value>
+    <comment>Number of Android virtual devices. {0} is the number.</comment>
+  </data>
+  <data name="Clean_AndroidDevices_One" xml:space="preserve">
+    <value>1 device</value>
+    <comment>One Android virtual device.</comment>
+  </data>
+  <data name="Clean_AndroidSystemImages" xml:space="preserve">
+    <value>{0} system images</value>
+    <comment>Number of Android system images. {0} is the number.</comment>
+  </data>
+  <data name="Clean_AndroidSystemImages_One" xml:space="preserve">
+    <value>1 system image</value>
+    <comment>One Android system image.</comment>
+  </data>
+  <data name="Clean_GroupVirtualMachinesCount_One" xml:space="preserve">
+    <value>1 disk or checkpoint</value>
+    <comment>Caption of the Virtual machines group when it holds one item.</comment>
   </data>
 </root>

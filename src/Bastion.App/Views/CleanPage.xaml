@@ -11,9 +11,6 @@
     <DataTemplate x:Key="CategoryGroupTemplate" x:DataType="viewModels:CategoryGroupViewModel">
       <controls:CategoryGroup Item="{x:Bind}" />
     </DataTemplate>
-    <DataTemplate x:Key="FindingRowTemplate" x:DataType="viewModels:FindingRowViewModel">
-      <controls:FindingRow Item="{x:Bind}" />
-    </DataTemplate>
   </Page.Resources>
 
   <Grid RowSpacing="24">
@@ -145,14 +142,15 @@
               Detail="{x:Bind ViewModel.ResultDetail, Mode=OneWay}"
               IsSuccess="{x:Bind ViewModel.IsResultSuccess, Mode=OneWay}" />
           <TextBlock x:Uid="CleanSkippedHeading" Style="{StaticResource BodyStrongTextBlockStyle}" Visibility="{x:Bind ViewModel.HasSkippedItems, Mode=OneWay}" />
-          <Border
-              Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-              BorderThickness="1"
-              CornerRadius="{ThemeResource OverlayCornerRadius}"
+          <!-- Figma: Clean - After cleaning (21:932). One collapsed group per reason; 50 rows, then "Show more". -->
+          <ItemsRepeater
+              ItemsSource="{x:Bind ViewModel.SkippedGroups}"
+              ItemTemplate="{StaticResource CategoryGroupTemplate}"
               Visibility="{x:Bind ViewModel.HasSkippedItems, Mode=OneWay}">
-            <ItemsRepeater ItemsSource="{x:Bind ViewModel.SkippedRows}" ItemTemplate="{StaticResource FindingRowTemplate}" />
-          </Border>
+            <ItemsRepeater.Layout>
+              <StackLayout Spacing="8" />
+            </ItemsRepeater.Layout>
+          </ItemsRepeater>
           <Button x:Uid="CleanScanAgainButton" MinWidth="120" Command="{x:Bind ViewModel.ScanCommand}" />
         </StackPanel>
       </StackPanel>

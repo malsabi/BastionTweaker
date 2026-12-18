@@ -34,7 +34,6 @@ public sealed class CleanCommand : IAgentCommand
     private const string ApplyOption = "--apply";
     private const string OptionPrefix = "--";
     private const string NoPlanMessage = "There is no plan to apply. Make one with \"clean storage --plan\".";
-    private const double BytesPerGibibyte = 1024d * 1024d * 1024d;
     #endregion
 
     #region Static Fields
@@ -43,8 +42,8 @@ public sealed class CleanCommand : IAgentCommand
     private static readonly CompositeFormat unknownOptionFormat = CompositeFormat.Parse("Unknown option '{0}'.");
     private static readonly CompositeFormat invalidPlanIdFormat = CompositeFormat.Parse("'{0}' is not a plan id: a plan id is 32 lowercase hexadecimal characters.");
     private static readonly CompositeFormat noPlanWithIdFormat = CompositeFormat.Parse("There is no plan with the id {0}. Make one with \"clean storage --plan\".");
-    private static readonly CompositeFormat plannedFormat = CompositeFormat.Parse("Plan {0}: {1} items, {2} files, {3:0.00} GiB on disk. Nothing was deleted. Apply it within 10 minutes with \"clean storage --apply\".");
-    private static readonly CompositeFormat appliedFormat = CompositeFormat.Parse("Applied plan {0}: {1} files, {2} folders and {3} links deleted, {4:0.00} GiB freed, {5} skipped.");
+    private static readonly CompositeFormat plannedFormat = CompositeFormat.Parse("Plan {0}: {1} items, {2} files, {3} on disk. Nothing was deleted. Apply it within 10 minutes with \"clean storage --apply\".");
+    private static readonly CompositeFormat appliedFormat = CompositeFormat.Parse("Applied plan {0}: {1} files, {2} folders and {3} links deleted, {4} freed, {5} skipped.");
     private static readonly CompositeFormat journalFailedFormat = CompositeFormat.Parse("The journal record could not be written: {0}");
     private static readonly CompositeFormat refusedFormat = CompositeFormat.Parse("Refused: {0}");
     #endregion
@@ -128,7 +127,7 @@ public sealed class CleanCommand : IAgentCommand
         CleanRun run = new CleanRun { Id = NewRunId(), Mode = CleanMode.Plan, Outcome = CleanOutcome.Planned, StartedAt = startedAt, FinishedAt = timeProvider.GetUtcNow(), PlanId = plan.Id, Plan = plan };
 
         console.Output.WriteLine(AgentJson.Serialize(plan, AgentJsonContext.Default.CleanPlan));
-        console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, plannedFormat, plan.Id, plan.Items.Count, plan.TotalFileCount, plan.TotalSizeOnDisk / BytesPerGibibyte));
+        console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, plannedFormat, plan.Id, plan.Items.Count, plan.TotalFileCount, SizeText.Format(plan.TotalSizeOnDisk)));
         return WriteJournal(run) ? AgentExitCode.Success : AgentExitCode.CommandFailed;
     }
 
@@ -160,7 +159,7 @@ public sealed class CleanCommand : IAgentCommand
         long files = run.Deleted.Sum(deletion => deletion.FileCount);
         long folders = run.Deleted.Sum(deletion => deletion.FolderCount);
         long links = run.Deleted.Sum(deletion => deletion.LinkCount);
-        console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, appliedFormat, run.PlanId, files, folders, links, run.BytesFreed / BytesPerGibibyte, run.Skipped.Count));
+        console.ErrorOutput.WriteLine(string.Format(CultureInfo.InvariantCulture, appliedFormat, run.PlanId, files, folders, links, SizeText.Format(run.BytesFreed), run.Skipped.Count));
         return recorded ? AgentExitCode.Success : AgentExitCode.CommandFailed;
     }
 
