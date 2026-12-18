@@ -1,10 +1,12 @@
 using Bastion.Core.Interfaces;
+using Bastion.Core.Models;
 using Bastion.Core.Services;
 using Bastion.Windows.Cleaning;
 using Bastion.Windows.Machine;
 using Bastion.Windows.Processes;
 using Bastion.Windows.Security;
 using Bastion.Windows.Settings;
+using Bastion.Windows.Startup;
 using Bastion.Windows.Storage;
 using Bastion.Windows.Storage.Detectors;
 using Bastion.Windows.Storage.Sources;
@@ -64,7 +66,7 @@ public static class BastionServices
     public static IServiceCollection AddBastionCleaning(this IServiceCollection services, string programFolder)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddSingleton<IAppDataFolder, LocalAppDataFolder>();
+        services.TryAddSingleton<IAppDataFolder, LocalAppDataFolder>();
         services.AddSingleton<ICleanPlanStore, CleanPlanStore>();
         services.AddSingleton<ICleanPlanner, CleanPlanner>();
         services.AddSingleton<ICleanExecutor, CleanExecutor>();
@@ -84,6 +86,28 @@ public static class BastionServices
     {
         services.AddSingleton<IDriveSummaryProvider, DriveSummaryProvider>();
         services.AddSingleton<IProcessCounter, ProcessCounter>();
+        return services;
+    }
+
+    /// <summary>
+    /// Reading and changing startup entries. The host adds the <see cref="IElevatedAgentRunner"/>
+    /// that hands administrator changes to an elevated agent.
+    /// </summary>
+    public static IServiceCollection AddBastionStartup(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IAppDataFolder, LocalAppDataFolder>();
+        services.TryAddSingleton<IElevationService, ElevationService>();
+        services.AddSingleton<IRegistryAccess, WindowsRegistryAccess>();
+        services.AddSingleton<IFileDescriber, VersionInfoFileDescriber>();
+        services.AddSingleton<IShortcutReader, ShellShortcutReader>();
+        services.AddSingleton<IScheduledTaskService, WindowsScheduledTaskService>();
+        services.AddSingleton(new StartupFolderPaths(Environment.GetFolderPath(Environment.SpecialFolder.Startup), Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup)));
+        services.AddSingleton<IStartupSource, RegistryRunSource>();
+        services.AddSingleton<IStartupSource, StartupFolderSource>();
+        services.AddSingleton<IStartupSource, ScheduledTaskSource>();
+        services.AddSingleton<IStartupJournal, StartupJournal>();
+        services.AddSingleton<StartupManager>();
         return services;
     }
     #endregion

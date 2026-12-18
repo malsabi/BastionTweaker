@@ -702,4 +702,92 @@
     <value>Open folder</value>
     <comment>Button on a row that shows the item in File Explorer.</comment>
   </data>
+  <data name="Startup_Count" xml:space="preserve">
+    <value>{0} of {1} turned on</value>
+    <comment>Above the list. {0} and {1} are counts.</comment>
+  </data>
+  <data name="Startup_UnknownPublisher" xml:space="preserve">
+    <value>Unknown publisher</value>
+    <comment>Publisher column when the program names none.</comment>
+  </data>
+  <data name="Startup_GroupRegistry" xml:space="preserve">
+    <value>Registry</value>
+    <comment>Group heading.</comment>
+  </data>
+  <data name="Startup_GroupRegistryDetail" xml:space="preserve">
+    <value>Run keys for all users and for you</value>
+    <comment>Group caption.</comment>
+  </data>
+  <data name="Startup_GroupRegistryEmpty" xml:space="preserve">
+    <value>No apps start from the Run keys.</value>
+    <comment>Shown when the group is empty.</comment>
+  </data>
+  <data name="Startup_GroupFolder" xml:space="preserve">
+    <value>Startup folder</value>
+    <comment>Group heading.</comment>
+  </data>
+  <data name="Startup_GroupFolderDetail" xml:space="preserve">
+    <value>Shortcuts in the Startup folders</value>
+    <comment>Group caption.</comment>
+  </data>
+  <data name="Startup_GroupFolderEmpty" xml:space="preserve">
+    <value>No apps in your Startup folders.</value>
+    <comment>Shown when the group is empty.</comment>
+  </data>
+  <data name="Startup_GroupTasks" xml:space="preserve">
+    <value>Scheduled tasks</value>
+    <comment>Group heading.</comment>
+  </data>
+  <data name="Startup_GroupTasksDetail" xml:space="preserve">
+    <value>Tasks that start when you sign in</value>
+    <comment>Group caption.</comment>
+  </data>
+  <data name="Startup_GroupTasksEmpty" xml:space="preserve">
+    <value>No tasks start when you sign in.</value>
+    <comment>Shown when the group is empty.</comment>
+  </data>
+  <data name="Startup_NoMatches" xml:space="preserve">
+    <value>No startup apps match your search.</value>
+    <comment>Shown in a group when the search hides every entry.</comment>
+  </data>
+  <data name="Startup_Source_RegistryCurrentUser" xml:space="preserve">
+    <value>Registry, this user</value>
+    <comment>Source column.</comment>
+  </data>
+  <data name="Startup_Source_RegistryAllUsers" xml:space="preserve">
+    <value>Registry, all users</value>
+    <comment>Source column.</comment>
+  </data>
+  <data name="Startup_Source_RegistryAllUsers32" xml:space="preserve">
+    <value>Registry, all users (32-bit)</value>
+    <comment>Source column.</comment>
+  </data>
+  <data name="Startup_Source_StartupFolderCurrentUser" xml:space="preserve">
+    <value>Startup folder, this user</value>
+    <comment>Source column.</comment>
+  </data>
+  <data name="Startup_Source_StartupFolderAllUsers" xml:space="preserve">
+    <value>Startup folder, all users</value>
+    <comment>Source column.</comment>
+  </data>
+  <data name="Startup_Source_ScheduledTask" xml:space="preserve">
+    <value>Scheduled task, at sign-in</value>
+    <comment>Source column.</comment>
+  </data>
+  <data name="Startup_NeedsAdministrator" xml:space="preserve">
+    <value>Changing this needs administrator rights</value>
+    <comment>Tooltip of the shield beside a toggle.</comment>
+  </data>
+  <data name="Startup_Declined" xml:space="preserve">
+    <value>{0} was not changed: administrator approval was declined.</value>
+    <comment>Message after a declined prompt. {0} is an app name.</comment>
+  </data>
+  <data name="Startup_Failed" xml:space="preserve">
+    <value>{0} could not be changed.</value>
+    <comment>Message after a failed change. {0} is an app name.</comment>
+  </data>
+  <data name="StartupSearch.PlaceholderText" xml:space="preserve">
+    <value>Search startup apps</value>
+    <comment>Search box placeholder.</comment>
+  </data>
 </root>

@@ -119,5 +119,26 @@ public static class StringKeys
     public const string CleanSkipSpecialFile = "Clean_Skip_SpecialFile";
     public const string CleanSkipChanged = "Clean_Skip_Changed";
     public const string CleanSkipFailed = "Clean_Skip_Failed";
+    public const string StartupCount = "Startup_Count";
+    public const string StartupUnknownPublisher = "Startup_UnknownPublisher";
+    public const string StartupGroupRegistry = "Startup_GroupRegistry";
+    public const string StartupGroupRegistryDetail = "Startup_GroupRegistryDetail";
+    public const string StartupGroupRegistryEmpty = "Startup_GroupRegistryEmpty";
+    public const string StartupGroupFolder = "Startup_GroupFolder";
+    public const string StartupGroupFolderDetail = "Startup_GroupFolderDetail";
+    public const string StartupGroupFolderEmpty = "Startup_GroupFolderEmpty";
+    public const string StartupGroupTasks = "Startup_GroupTasks";
+    public const string StartupGroupTasksDetail = "Startup_GroupTasksDetail";
+    public const string StartupGroupTasksEmpty = "Startup_GroupTasksEmpty";
+    public const string StartupNoMatches = "Startup_NoMatches";
+    public const string StartupSourceRegistryCurrentUser = "Startup_Source_RegistryCurrentUser";
+    public const string StartupSourceRegistryAllUsers = "Startup_Source_RegistryAllUsers";
+    public const string StartupSourceRegistryAllUsers32 = "Startup_Source_RegistryAllUsers32";
+    public const string StartupSourceFolderCurrentUser = "Startup_Source_StartupFolderCurrentUser";
+    public const string StartupSourceFolderAllUsers = "Startup_Source_StartupFolderAllUsers";
+    public const string StartupSourceScheduledTask = "Startup_Source_ScheduledTask";
+    public const string StartupNeedsAdministrator = "Startup_NeedsAdministrator";
+    public const string StartupDeclined = "Startup_Declined";
+    public const string StartupFailed = "Startup_Failed";
     #endregion
 }

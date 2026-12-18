@@ -69,7 +69,8 @@ public sealed class CleaningEngineWorkflowTests : IDisposable
         Assert.Equal(expected, fixture.ListFiles());
         Assert.True(File.Exists(fixture.Folder.PathOf($@"{CleaningFixture.BobTempFolder}\old.tmp")));
         Assert.True(File.Exists(fixture.Folder.PathOf(@"Windows\Temp\setup.log")));
-        Assert.Equal([CleanMode.Plan, CleanMode.Apply], host.Services.GetRequiredService<ICleanJournal>().ReadAll().OrderBy(entry => entry.StartedAt).Select(entry => entry.Mode));
+        // Both runs carry the fixture's fixed clock, so only which runs were written is checked.
+        Assert.Equal([CleanMode.Plan, CleanMode.Apply], host.Services.GetRequiredService<ICleanJournal>().ReadAll().Select(entry => entry.Mode).Order());
     }
     #endregion
 

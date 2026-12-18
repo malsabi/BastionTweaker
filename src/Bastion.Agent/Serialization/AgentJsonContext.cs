@@ -12,12 +12,14 @@ namespace Bastion.Agent.Serialization;
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     WriteIndented = true,
-    Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<StorageSafety>), typeof(CamelCaseEnumConverter<StorageAction>), typeof(CamelCaseEnumConverter<CleanItemKind>), typeof(CamelCaseEnumConverter<CleanMode>), typeof(CamelCaseEnumConverter<CleanOutcome>), typeof(CamelCaseEnumConverter<CleanSkipReason>)])]
+    Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<StorageSafety>), typeof(CamelCaseEnumConverter<StorageAction>), typeof(CamelCaseEnumConverter<CleanItemKind>), typeof(CamelCaseEnumConverter<CleanMode>), typeof(CamelCaseEnumConverter<CleanOutcome>), typeof(CamelCaseEnumConverter<CleanSkipReason>), typeof(CamelCaseEnumConverter<StartupLocation>), typeof(CamelCaseEnumConverter<StartupGroup>)])]
 [JsonSerializable(typeof(StorageScanReport))]
 [JsonSerializable(typeof(CleanPlan))]
 [JsonSerializable(typeof(CleanRun))]
 [JsonSerializable(typeof(List<CleanRunSummary>))]
 [JsonSerializable(typeof(List<string>))]
+[JsonSerializable(typeof(List<StartupEntry>))]
+[JsonSerializable(typeof(List<StartupChange>))]
 internal sealed partial class AgentJsonContext : JsonSerializerContext
 {
 }

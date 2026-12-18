@@ -36,6 +36,9 @@ public static class AgentHostBuilder
         builder.Services.AddSingleton<IAgentCommand, CleanCommand>();
         builder.Services.AddSingleton<IAgentCommand, JournalCommand>();
         builder.Services.AddSingleton<IAgentCommand, ExcludeCommand>();
+        builder.Services.AddBastionStartup();
+        builder.Services.AddSingleton<IElevatedAgentRunner, AgentElevationRunner>();
+        builder.Services.AddSingleton<IAgentCommand, StartupCommand>();
         return builder;
     }
     #endregion
