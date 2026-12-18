@@ -58,6 +58,7 @@ public sealed class CleanResultsBuilder
         [StorageExplanationKeys.BuildOutputUnverified] = StringKeys.CleanReasonBuildOutputUnverified,
         [StorageExplanationKeys.BuildOutputTracked] = StringKeys.CleanReasonBuildOutputTracked,
         [StorageExplanationKeys.BuildOutputUnchecked] = StringKeys.CleanReasonBuildOutputUnchecked,
+        [StorageExplanationKeys.BuildOutputGitTimedOut] = StringKeys.CleanReasonBuildOutputGitTimedOut,
         [StorageExplanationKeys.NuGetGlobalPackages] = StringKeys.CleanReasonNuGetGlobalPackages,
         [StorageExplanationKeys.NuGetHttpCache] = StringKeys.CleanReasonCacheEntry,
         [StorageExplanationKeys.NuGetTemp] = StringKeys.CleanReasonNuGetTemp,

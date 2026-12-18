@@ -99,6 +99,7 @@ public static class StringKeys
     public const string CleanReasonBuildOutputUnverified = "Clean_Reason_BuildOutputUnverified";
     public const string CleanReasonBuildOutputTracked = "Clean_Reason_BuildOutputTracked";
     public const string CleanReasonBuildOutputUnchecked = "Clean_Reason_BuildOutputUnchecked";
+    public const string CleanReasonBuildOutputGitTimedOut = "Clean_Reason_BuildOutputGitTimedOut";
     public const string CleanReasonNuGetGlobalPackages = "Clean_Reason_NuGetGlobalPackages";
     public const string CleanReasonNuGetTemp = "Clean_Reason_NuGetTemp";
     public const string CleanReasonNuGetPluginsCache = "Clean_Reason_NuGetPluginsCache";

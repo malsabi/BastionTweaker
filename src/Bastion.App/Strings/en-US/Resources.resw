@@ -1686,4 +1686,12 @@
     <value>Measuring the component store</value>
     <comment>Screen reader name of the progress ring on the component store item.</comment>
   </data>
+  <data name="Storage_Build_OutputGitTimedOut" xml:space="preserve">
+    <value>A bin or obj folder that looks like build output, but git did not answer within 10 seconds, so Bastion could not check whether it tracks files in it. Check the folder before removing it.</value>
+    <comment>Explanation for a bin or obj folder whose git check took too long and was stopped; reported for review.</comment>
+  </data>
+  <data name="Clean_Reason_BuildOutputGitTimedOut" xml:space="preserve">
+    <value>Git took too long to check it</value>
+    <comment>Why a build folder needs review: git did not answer within 10 seconds.</comment>
+  </data>
 </root>

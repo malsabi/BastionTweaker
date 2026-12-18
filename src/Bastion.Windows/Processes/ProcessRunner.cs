@@ -32,9 +32,21 @@ public sealed class ProcessRunner : IProcessRunner
     }
 
     #region Public Methods
-    public async Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, TimeSpan timeout, CancellationToken cancellationToken)
+    public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        using StartedProcess started = starter.Start(fileName, arguments, environment, workingDirectory, null);
+        return RunCoreAsync(fileName, arguments, environment, workingDirectory, null, timeout, cancellationToken);
+    }
+
+    public Task<ProcessResult> RunUtf8Async(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        return RunCoreAsync(fileName, arguments, environment, workingDirectory, Encoding.UTF8, timeout, cancellationToken);
+    }
+    #endregion
+
+    #region Private Methods
+    private async Task<ProcessResult> RunCoreAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, Encoding? outputEncoding, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        using StartedProcess started = starter.Start(fileName, arguments, environment, workingDirectory, outputEncoding);
         Process process = started.Process;
         using CancellationTokenSource timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutSource.CancelAfter(timeout);
@@ -48,74 +60,18 @@ public sealed class ProcessRunner : IProcessRunner
         }
         catch (OperationCanceledException)
         {
-            process.Kill(true);
+            await StopAsync(process, outputTask, errorTask);
 
             if (cancellationToken.IsCancellationRequested)
                 throw;
 
-            throw new TimeoutException($"'{Path.GetFileName(fileName)}' did not finish within {timeout.TotalMinutes:0} minutes.");
+            throw new TimeoutException(DescribeTimeout(fileName, timeout));
         }
 
         return new ProcessResult
         {
             ExitCode = process.ExitCode,
             Output = await outputTask,
-            ErrorOutput = await errorTask
-        };
-    }
-
-    /// <summary>
-    /// Reads standard output as UTF-8 up to the first separator and stops the program
-    /// there, with its children, so a long listing is never read in full.
-    /// </summary>
-    public async Task<ProcessResult> RunUntilFirstRecordAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, char separator, TimeSpan timeout, CancellationToken cancellationToken)
-    {
-        using StartedProcess started = starter.Start(fileName, arguments, environment, workingDirectory, Encoding.UTF8);
-        Process process = started.Process;
-        using CancellationTokenSource timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutSource.CancelAfter(timeout);
-
-        Task<string> errorTask = started.Error.ReadToEndAsync(timeoutSource.Token);
-        StringBuilder record = new StringBuilder();
-        char[] buffer = new char[ReadBufferSize];
-
-        try
-        {
-            while (true)
-            {
-                int read = await started.Output.ReadAsync(buffer.AsMemory(), timeoutSource.Token);
-
-                if (read == 0)
-                    break;
-
-                int separatorIndex = Array.IndexOf(buffer, separator, 0, read);
-
-                if (separatorIndex >= 0)
-                {
-                    record.Append(buffer, 0, separatorIndex);
-                    await StopAsync(process, errorTask);
-                    return new ProcessResult { Output = record.ToString(), StoppedEarly = true };
-                }
-
-                record.Append(buffer, 0, read);
-            }
-
-            await process.WaitForExitAsync(timeoutSource.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            await StopAsync(process, errorTask);
-
-            if (cancellationToken.IsCancellationRequested)
-                throw;
-
-            throw new TimeoutException($"'{Path.GetFileName(fileName)}' did not finish within {timeout.TotalMinutes:0} minutes.");
-        }
-
-        return new ProcessResult
-        {
-            ExitCode = process.ExitCode,
-            Output = record.ToString(),
             ErrorOutput = await errorTask
         };
     }
@@ -133,10 +89,19 @@ public sealed class ProcessRunner : IProcessRunner
     }
 
     /// <summary>
-    /// Kills the program and its children if it is still running, then lets the error
-    /// stream reader finish so no read outlives the process object.
+    /// Says how long the program was given, in seconds below a minute and in minutes above.
     /// </summary>
-    private static async Task StopAsync(Process process, Task<string> errorTask)
+    private static string DescribeTimeout(string fileName, TimeSpan timeout)
+    {
+        string limit = timeout < TimeSpan.FromMinutes(1) ? $"{timeout.TotalSeconds:0} seconds" : $"{timeout.TotalMinutes:0} minutes";
+        return $"'{Path.GetFileName(fileName)}' did not finish within {limit}.";
+    }
+
+    /// <summary>
+    /// Kills the program and its children if it is still running, then lets the stream
+    /// readers finish so no read outlives the process object.
+    /// </summary>
+    private static async Task StopAsync(Process process, Task<string> outputTask, Task<string> errorTask)
     {
         try
         {
@@ -148,17 +113,22 @@ public sealed class ProcessRunner : IProcessRunner
             // It exited between the check and the kill.
         }
 
-        try
+        Task<string>[] readers = [outputTask, errorTask];
+
+        foreach (Task<string> reader in readers)
         {
-            await errorTask;
-        }
-        catch (OperationCanceledException)
-        {
-            // The timeout also cancelled the error reader.
-        }
-        catch (IOException)
-        {
-            // The stream closed with the process.
+            try
+            {
+                await reader;
+            }
+            catch (OperationCanceledException)
+            {
+                // The timeout or the caller also cancelled the reader.
+            }
+            catch (IOException)
+            {
+                // The stream closed with the process.
+            }
         }
     }
     #endregion

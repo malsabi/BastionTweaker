@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using Bastion.Agent.Enums;
 using Bastion.Core.Models;
@@ -14,9 +13,11 @@ namespace Bastion.Tests.Storage;
 /// git and never reads the index itself. Without git, or outside a repository, the
 /// evidence rule alone decides; when git cannot answer the folder is "review". Bastion runs
 /// elevated, so git is started with the signed-in user's own rights, and when those rights
-/// cannot be had the folder is "review" too. Git runs from PATH by full path, never
-/// with a scanned folder as its working folder, and with the repository's fsmonitor and
-/// hooks switched off, so a repository's own configuration cannot start a program.
+/// cannot be had the folder is "review" too. Git runs once for each repository, not for
+/// each folder, and not at all outside a repository; a call that takes too long is stopped
+/// and its folders are "review" with their own reason. Git runs from PATH by full path,
+/// never with a scanned folder as its working folder, and with the repository's fsmonitor
+/// and hooks switched off, so a repository's own configuration cannot start a program.
 /// </summary>
 public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
 {
@@ -24,6 +25,7 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
     private const string VerifiedKey = "Storage_Build_Output";
     private const string TrackedKey = "Storage_Build_OutputTracked";
     private const string UncheckedKey = "Storage_Build_OutputUnchecked";
+    private const string TimedOutKey = "Storage_Build_OutputGitTimedOut";
     #endregion
 
     #region Fields
@@ -44,8 +46,8 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
     [Fact]
     public async Task BuildOutputWithATrackedFileIsMarkedForReviewAndLeftOutOfThePlanAsync()
     {
-        RunGit(SourceRoot, "init", "-q");
-        RunGit(SourceRoot, "add", "-f", "App/bin/Debug/App.dll", "App/App.csproj");
+        GitCommandLine.Run(SourceRoot, "init", "-q");
+        GitCommandLine.Run(SourceRoot, "add", "-f", "App/bin/Debug/App.dll", "App/App.csproj");
 
         Dictionary<string, JsonElement> findings = await ScanBuildOutputAsync();
 
@@ -68,8 +70,8 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
             fixture.Folder.CreateFile($@"{CleaningFixture.SourceFolder}\App\bin\Debug\extra{index}.dll", 100);
         }
 
-        RunGit(SourceRoot, "init", "-q");
-        RunGit(SourceRoot, "add", "-f", "App/bin");
+        GitCommandLine.Run(SourceRoot, "init", "-q");
+        GitCommandLine.Run(SourceRoot, "add", "-f", "App/bin");
 
         Dictionary<string, JsonElement> findings = await ScanBuildOutputAsync();
 
@@ -81,8 +83,8 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
     [Fact]
     public async Task UntrackedBuildOutputInARepositoryStaysSafeAsync()
     {
-        RunGit(SourceRoot, "init", "-q");
-        RunGit(SourceRoot, "add", "App/App.csproj", "Lib/Lib.csproj");
+        GitCommandLine.Run(SourceRoot, "init", "-q");
+        GitCommandLine.Run(SourceRoot, "add", "App/App.csproj", "Lib/Lib.csproj");
 
         Dictionary<string, JsonElement> findings = await ScanBuildOutputAsync();
 
@@ -94,8 +96,8 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
     [Fact]
     public async Task WithoutGitTheEvidenceRuleAloneDecidesAsync()
     {
-        RunGit(SourceRoot, "init", "-q");
-        RunGit(SourceRoot, "add", "-f", "App/bin/Debug/App.dll");
+        GitCommandLine.Run(SourceRoot, "init", "-q");
+        GitCommandLine.Run(SourceRoot, "add", "-f", "App/bin/Debug/App.dll");
         RecordingProcessRunner runner = new RecordingProcessRunner(new ProcessRunner());
         fixture.GitRepository = new GitCommandRepository(runner, null);
 
@@ -108,7 +110,7 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
     [Fact]
     public async Task WhenElevatedGitRunsWithYourOwnRightsAndBuildOutputStaysSafeAsync()
     {
-        RunGit(SourceRoot, "init", "-q");
+        GitCommandLine.Run(SourceRoot, "init", "-q");
         RecordingProcessRunner elevatedRunner = new RecordingProcessRunner(new ProcessResult { ExitCode = 1, ErrorOutput = "error: started with administrator rights" });
         RecordingProcessRunner ownRightsRunner = new RecordingProcessRunner(new ProcessRunner());
         fixture.GitRepository = CleaningFixture.CreateGitRepository(new UserRightsProcessRunner(new FixedElevationService(true), elevatedRunner, ownRightsRunner));
@@ -116,7 +118,7 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
         Dictionary<string, JsonElement> findings = await ScanBuildOutputAsync();
 
         Assert.Empty(elevatedRunner.Calls);
-        Assert.Equal(3, ownRightsRunner.Calls.Count);
+        Assert.Single(ownRightsRunner.Calls);
         Assert.All(findings.Values, finding =>
         {
             Assert.Equal("safe", finding.GetProperty("safety").GetString());
@@ -128,7 +130,7 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
     [Fact]
     public async Task WhenYourOwnRightsCannotBeHadBuildOutputIsMarkedForReviewAsync()
     {
-        RunGit(SourceRoot, "init", "-q");
+        GitCommandLine.Run(SourceRoot, "init", "-q");
         RecordingProcessRunner elevatedRunner = new RecordingProcessRunner(new ProcessRunner());
         fixture.GitRepository = CleaningFixture.CreateGitRepository(new UserRightsProcessRunner(new FixedElevationService(true), elevatedRunner, new RefusingProcessRunner()));
 
@@ -149,12 +151,13 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
     [InlineData(1, "error: something else went wrong", "review", UncheckedKey)]
     public async Task GitsAnswerDecidesBetweenTheEvidenceRuleAndReviewAsync(int exitCode, string errorOutput, string expectedSafety, string expectedKey)
     {
+        GitCommandLine.Run(SourceRoot, "init", "-q");
         RecordingProcessRunner runner = new RecordingProcessRunner(new ProcessResult { ExitCode = exitCode, ErrorOutput = errorOutput });
         fixture.GitRepository = CleaningFixture.CreateGitRepository(runner);
 
         Dictionary<string, JsonElement> findings = await ScanBuildOutputAsync();
 
-        Assert.NotEmpty(runner.Calls);
+        Assert.Single(runner.Calls);
         Assert.All(findings.Values, finding =>
         {
             Assert.Equal(expectedSafety, finding.GetProperty("safety").GetString());
@@ -163,44 +166,111 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
     }
 
     [Fact]
+    public async Task EachRepositoryIsAskedOnceAndFoldersOutsideEveryRepositoryNeverRunGitAsync()
+    {
+        GitCommandLine.Run(SourcePath("App"), "init", "-q");
+        GitCommandLine.Run(SourcePath("App"), "add", "-f", "bin/Debug/App.dll");
+        GitCommandLine.Run(SourcePath("Lib"), "init", "-q");
+        RecordingProcessRunner runner = new RecordingProcessRunner(new ProcessRunner());
+        fixture.GitRepository = CleaningFixture.CreateGitRepository(runner);
+
+        Dictionary<string, JsonElement> findings = await ScanBuildOutputAsync();
+
+        Assert.Equal([SourcePath("App"), SourcePath("Lib")], runner.Calls.Select(call => call.Arguments[5]).Order(StringComparer.OrdinalIgnoreCase));
+        Assert.Equal(TrackedKey, findings[SourcePath(@"App\bin")].GetProperty("explanationKey").GetString());
+        AssertSafe(findings, @"App\obj");
+        AssertSafe(findings, @"Lib\obj");
+    }
+
+    [Fact]
+    public async Task OutsideEveryRepositoryGitIsNotRunAsync()
+    {
+        RecordingProcessRunner runner = new RecordingProcessRunner(new ProcessRunner());
+        fixture.GitRepository = CleaningFixture.CreateGitRepository(runner);
+
+        Dictionary<string, JsonElement> findings = await ScanBuildOutputAsync();
+
+        Assert.Empty(runner.Calls);
+        AssertSafe(findings, @"App\bin");
+        AssertSafe(findings, @"App\obj");
+        AssertSafe(findings, @"Lib\obj");
+    }
+
+    [Fact]
+    public async Task WhenGitTakesTooLongTheFoldersAreMarkedForReviewWithTheirOwnReasonAsync()
+    {
+        GitCommandLine.Run(SourceRoot, "init", "-q");
+        RecordingProcessRunner runner = new RecordingProcessRunner(new TimingOutProcessRunner());
+        fixture.GitRepository = CleaningFixture.CreateGitRepository(runner);
+
+        Dictionary<string, JsonElement> findings = await ScanBuildOutputAsync();
+
+        Assert.Single(runner.Calls);
+        Assert.Equal(3, findings.Count);
+        Assert.All(findings.Values, finding =>
+        {
+            Assert.Equal("review", finding.GetProperty("safety").GetString());
+            Assert.Equal(TimedOutKey, finding.GetProperty("explanationKey").GetString());
+            Assert.Equal("'git.exe' did not finish within 10 seconds.", finding.GetProperty("facts").GetProperty("gitDetail").GetString());
+        });
+        Assert.Empty(await PlanBuildOutputAsync());
+    }
+
+    [Fact]
+    public async Task ATrackedFileInAFolderWithANameOutsideAsciiIsFoundAsync()
+    {
+        fixture.Folder.WriteText($@"{CleaningFixture.SourceFolder}\Café ☕\Café.csproj", "<Project />");
+        fixture.Folder.CreateFile($@"{CleaningFixture.SourceFolder}\Café ☕\obj\project.assets.json", 1_000);
+        fixture.Folder.CreateFile($@"{CleaningFixture.SourceFolder}\Café ☕\Bin\Données.dll", 1_000);
+        GitCommandLine.Run(SourceRoot, "init", "-q");
+        GitCommandLine.Run(SourceRoot, "add", "-f", "Café ☕/Bin/Données.dll");
+
+        Dictionary<string, JsonElement> findings = await ScanBuildOutputAsync();
+
+        JsonElement bin = findings[SourcePath(@"Café ☕\Bin")];
+        Assert.Equal(TrackedKey, bin.GetProperty("explanationKey").GetString());
+        Assert.Equal(SourcePath(@"Café ☕\Bin\Données.dll"), bin.GetProperty("facts").GetProperty("trackedFile").GetString(), ignoreCase: true);
+        AssertSafe(findings, @"Café ☕\obj");
+    }
+
+    [Fact]
     public async Task GitRunsByFullPathOutsideTheScannedFoldersWithItsProgramsSwitchedOffAsync()
     {
-        RunGit(SourceRoot, "init", "-q");
+        GitCommandLine.Run(SourceRoot, "init", "-q");
         RecordingProcessRunner runner = new RecordingProcessRunner(new ProcessRunner());
         fixture.GitRepository = CleaningFixture.CreateGitRepository(runner);
 
         await ScanBuildOutputAsync();
 
-        List<ProcessCall> calls = runner.Calls.ToList();
-        Assert.Equal(3, calls.Count);
-        Assert.All(calls, call =>
-        {
-            Assert.True(Path.IsPathFullyQualified(call.FileName), call.FileName);
-            Assert.Equal("git.exe", Path.GetFileName(call.FileName), ignoreCase: true);
-            Assert.Equal(["-c", "core.fsmonitor=false", "-c", "core.hooksPath="], call.Arguments.Take(4));
-            Assert.Equal("-C", call.Arguments[4]);
-            Assert.NotNull(call.WorkingDirectory);
-            Assert.True(Path.IsPathFullyQualified(call.WorkingDirectory!));
-            Assert.False(call.WorkingDirectory!.StartsWith(fixture.Folder.Root, StringComparison.OrdinalIgnoreCase), call.WorkingDirectory);
-            Assert.Equal("C", call.Environment["LC_ALL"]);
-            Assert.Equal("C", call.Environment["LANGUAGE"]);
-            Assert.Equal("0", call.Environment["GIT_TERMINAL_PROMPT"]);
-            Assert.Equal("0", call.Environment["GIT_OPTIONAL_LOCKS"]);
-        });
-        Assert.Equal([SourcePath(@"App\bin"), SourcePath(@"App\obj"), SourcePath(@"Lib\obj")], calls.Select(call => call.Arguments[5]).Order(StringComparer.OrdinalIgnoreCase));
+        ProcessCall call = Assert.Single(runner.Calls);
+        Assert.True(Path.IsPathFullyQualified(call.FileName), call.FileName);
+        Assert.Equal("git.exe", Path.GetFileName(call.FileName), ignoreCase: true);
+        Assert.Equal(["-c", "core.fsmonitor=false", "-c", "core.hooksPath="], call.Arguments.Take(4));
+        Assert.Equal("-C", call.Arguments[4]);
+        Assert.NotNull(call.WorkingDirectory);
+        Assert.True(Path.IsPathFullyQualified(call.WorkingDirectory!));
+        Assert.False(call.WorkingDirectory!.StartsWith(fixture.Folder.Root, StringComparison.OrdinalIgnoreCase), call.WorkingDirectory);
+        Assert.Equal("C", call.Environment["LC_ALL"]);
+        Assert.Equal("C", call.Environment["LANGUAGE"]);
+        Assert.Equal("0", call.Environment["GIT_TERMINAL_PROMPT"]);
+        Assert.Equal("0", call.Environment["GIT_OPTIONAL_LOCKS"]);
+
+        // One listing from the top of the repository, limited to files under bin and obj folders.
+        Assert.Equal(SourceRoot, call.Arguments[5], ignoreCase: true);
+        Assert.Equal(["ls-files", "-z", "--cached", "--", ":(glob,icase)**/bin/**", ":(glob,icase)**/obj/**"], call.Arguments.Skip(6));
     }
 
     [Fact]
     public async Task ARepositorysFileSystemMonitorIsNeverStartedAsync()
     {
-        RunGit(SourceRoot, "init", "-q");
-        RunGit(SourceRoot, "add", "-f", "App/bin/Debug/App.dll");
+        GitCommandLine.Run(SourceRoot, "init", "-q");
+        GitCommandLine.Run(SourceRoot, "add", "-f", "App/bin/Debug/App.dll");
         string marker = fixture.Folder.PathOf("fsmonitor-ran.txt");
         string script = fixture.Folder.WriteText("fsmonitor.sh", $"#!/bin/sh\necho ran > \"{marker.Replace('\\', '/')}\"\nexit 1\n");
-        RunGit(SourceRoot, "config", "core.fsmonitor", script.Replace('\\', '/'));
+        GitCommandLine.Run(SourceRoot, "config", "core.fsmonitor", script.Replace('\\', '/'));
 
         // The trap works: git started without the overrides runs the monitor.
-        RunGit(SourcePath(@"App\bin"), "ls-files");
+        GitCommandLine.Run(SourcePath(@"App\bin"), "ls-files");
         Assert.True(File.Exists(marker));
         File.Delete(marker);
 
@@ -255,27 +325,6 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
     void IDisposable.Dispose()
     {
         ((IDisposable)fixture).Dispose();
-    }
-    #endregion
-
-    #region Static Methods
-    /// <summary>
-    /// Runs git the way a person would, to set up a repository in the fixture.
-    /// </summary>
-    private static void RunGit(string workingDirectory, params string[] arguments)
-    {
-        ProcessStartInfo startInfo = new ProcessStartInfo("git") { WorkingDirectory = workingDirectory, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
-
-        foreach (string argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        using Process process = Process.Start(startInfo)!;
-        string error = process.StandardError.ReadToEnd();
-        process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        Assert.True(process.ExitCode == 0, $"git {string.Join(' ', arguments)} failed: {error}");
     }
     #endregion
 }

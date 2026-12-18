@@ -39,7 +39,7 @@ public sealed class RecordedProcessRunner : IProcessRunner
         return Task.FromResult(result);
     }
 
-    public Task<ProcessResult> RunUntilFirstRecordAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, char separator, TimeSpan timeout, CancellationToken cancellationToken)
+    public Task<ProcessResult> RunUtf8Async(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, TimeSpan timeout, CancellationToken cancellationToken)
     {
         return RunAsync(fileName, arguments, environment, workingDirectory, timeout, cancellationToken);
     }

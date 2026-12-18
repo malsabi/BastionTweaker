@@ -29,5 +29,11 @@ public enum GitTracking
     /// Git could not answer, or was not asked because Bastion runs elevated. The answer is
     /// unknown, so the folder is treated as if it might be tracked.
     /// </summary>
-    Failed
+    Failed,
+
+    /// <summary>
+    /// Git did not answer in time and was stopped. The answer is unknown, so the folder is
+    /// treated as if it might be tracked.
+    /// </summary>
+    TimedOut
 }

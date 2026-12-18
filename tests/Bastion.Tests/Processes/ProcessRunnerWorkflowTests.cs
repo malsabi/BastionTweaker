@@ -1,40 +1,68 @@
 using System.Diagnostics;
+using System.Text;
 using Bastion.Core.Models;
+using Bastion.Tests.Fixtures;
 using Bastion.Windows.Processes;
 
 namespace Bastion.Tests.Processes;
 
 /// <summary>
-/// Reading only the first record of a program's output: the program is stopped as soon as
-/// the first separator arrives, instead of being read to the end.
+/// Running a command-line tool: output written as UTF-8 is read as UTF-8 when asked, and a
+/// tool that runs too long is stopped at its timeout, or as soon as the caller cancels,
+/// with a message that names the time it was given.
 /// </summary>
-public sealed class ProcessRunnerWorkflowTests
+public sealed class ProcessRunnerWorkflowTests : IDisposable
 {
+    #region Fields
+    private readonly TemporaryFolder folder = new TemporaryFolder();
+    #endregion
+
     #region Public Methods
     [Fact]
-    public async Task TheProgramIsStoppedAfterTheFirstRecordAsync()
+    public async Task Utf8OutputIsReadAsUtf8Async()
+    {
+        const string text = "Café – bin ☕";
+        string file = Path.Join(folder.Root, "utf8.txt");
+        await File.WriteAllTextAsync(file, text, new UTF8Encoding(false), TestContext.Current.CancellationToken);
+        ProcessRunner runner = new ProcessRunner();
+
+        ProcessResult result = await runner.RunUtf8Async(CommandShell(), ["/c", "type", file], new Dictionary<string, string>(), Environment.SystemDirectory, TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Equal(text, result.Output);
+    }
+
+    [Fact]
+    public async Task AToolThatRunsTooLongIsStoppedAtItsTimeoutAsync()
     {
         ProcessRunner runner = new ProcessRunner();
         Stopwatch stopwatch = Stopwatch.StartNew();
 
-        // Prints one line, then would keep running for about half a minute.
-        ProcessResult result = await runner.RunUntilFirstRecordAsync(CommandShell(), ["/c", "echo first& ping -n 30 127.0.0.1 >nul& echo second"], new Dictionary<string, string>(), Environment.SystemDirectory, '\n', TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        // Would keep running for about half a minute.
+        TimeoutException exception = await Assert.ThrowsAsync<TimeoutException>(() => runner.RunUtf8Async(CommandShell(), ["/c", "ping -n 30 127.0.0.1 >nul"], new Dictionary<string, string>(), Environment.SystemDirectory, TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken));
 
-        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(15), $"Took {stopwatch.Elapsed}.");
-        Assert.True(result.StoppedEarly);
-        Assert.Equal("first", result.Output.TrimEnd('\r'));
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"Took {stopwatch.Elapsed}.");
+        Assert.Equal("'cmd.exe' did not finish within 1 seconds.", exception.Message);
     }
 
     [Fact]
-    public async Task OutputWithoutASeparatorIsReadToTheEndAsync()
+    public async Task CancellingStopsTheToolPromptlyAsync()
     {
         ProcessRunner runner = new ProcessRunner();
+        using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        cancellation.CancelAfter(TimeSpan.FromMilliseconds(500));
+        Stopwatch stopwatch = Stopwatch.StartNew();
 
-        ProcessResult result = await runner.RunUntilFirstRecordAsync(CommandShell(), ["/c", "echo only"], new Dictionary<string, string>(), Environment.SystemDirectory, '\0', TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runner.RunAsync(CommandShell(), ["/c", "ping -n 30 127.0.0.1 >nul"], new Dictionary<string, string>(), Environment.SystemDirectory, TimeSpan.FromMinutes(1), cancellation.Token));
 
-        Assert.False(result.StoppedEarly);
-        Assert.Equal(0, result.ExitCode);
-        Assert.Equal("only", result.Output.Trim());
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(5), $"Took {stopwatch.Elapsed}.");
+    }
+    #endregion
+
+    #region Interface Implementations
+    void IDisposable.Dispose()
+    {
+        ((IDisposable)folder).Dispose();
     }
     #endregion
 

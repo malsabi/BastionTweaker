@@ -16,7 +16,7 @@ public sealed class RefusingProcessRunner : IProcessRunner
         throw new UserRightsUnavailableException($"'{Path.GetFileName(fileName)}' could not be started with your own rights.");
     }
 
-    public Task<ProcessResult> RunUntilFirstRecordAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, char separator, TimeSpan timeout, CancellationToken cancellationToken)
+    public Task<ProcessResult> RunUtf8Async(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, TimeSpan timeout, CancellationToken cancellationToken)
     {
         throw new UserRightsUnavailableException($"'{Path.GetFileName(fileName)}' could not be started with your own rights.");
     }

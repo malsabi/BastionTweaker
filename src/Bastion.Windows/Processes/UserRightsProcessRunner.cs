@@ -31,9 +31,9 @@ public sealed class UserRightsProcessRunner : IProcessRunner
         return Choose().RunAsync(fileName, arguments, environment, workingDirectory, timeout, cancellationToken);
     }
 
-    public Task<ProcessResult> RunUntilFirstRecordAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, char separator, TimeSpan timeout, CancellationToken cancellationToken)
+    public Task<ProcessResult> RunUtf8Async(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        return Choose().RunUntilFirstRecordAsync(fileName, arguments, environment, workingDirectory, separator, timeout, cancellationToken);
+        return Choose().RunUtf8Async(fileName, arguments, environment, workingDirectory, timeout, cancellationToken);
     }
     #endregion
 

@@ -8,9 +8,11 @@ namespace Bastion.Core.Interfaces;
 public interface IGitRepository
 {
     /// <summary>
-    /// Says whether git tracks any file inside the folder.
+    /// Says, for each folder and in the same order, whether git tracks any file inside it.
+    /// Git is run once for each repository the folders are in, not once for each folder,
+    /// and not at all for folders outside every repository.
     /// </summary>
-    public Task<GitTrackingResult> GetTrackingAsync(string folder, CancellationToken cancellationToken);
+    public Task<IReadOnlyList<GitTrackingResult>> GetTrackingAsync(IReadOnlyList<string> folders, CancellationToken cancellationToken);
 
     /// <summary>
     /// Returns the top folder of the working tree that contains the folder, or null when

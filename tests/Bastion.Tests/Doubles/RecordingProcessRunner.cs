@@ -45,10 +45,10 @@ public sealed class RecordingProcessRunner : IProcessRunner
         return inner != null ? inner.RunAsync(fileName, arguments, environment, workingDirectory, timeout, cancellationToken) : Task.FromResult(fixedResult!);
     }
 
-    public Task<ProcessResult> RunUntilFirstRecordAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, char separator, TimeSpan timeout, CancellationToken cancellationToken)
+    public Task<ProcessResult> RunUtf8Async(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, TimeSpan timeout, CancellationToken cancellationToken)
     {
         Record(fileName, arguments, environment, workingDirectory);
-        return inner != null ? inner.RunUntilFirstRecordAsync(fileName, arguments, environment, workingDirectory, separator, timeout, cancellationToken) : Task.FromResult(fixedResult!);
+        return inner != null ? inner.RunUtf8Async(fileName, arguments, environment, workingDirectory, timeout, cancellationToken) : Task.FromResult(fixedResult!);
     }
     #endregion
 

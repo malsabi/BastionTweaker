@@ -130,12 +130,20 @@ belongs to the source tree:
   deeper, and neither folder is a link. A `bin` folder qualifies only when such an `obj`
   folder sits beside it. Otherwise the folder is `review`.
 - **Not tracked by git.** Bastion asks git whether it tracks any file inside the folder.
-  If it does, or git fails, the folder is `review`. If git is not installed or the folder
-  is in no repository, restore evidence alone decides.
+  If it does, or git fails, the folder is `review`. If git does not answer within 10
+  seconds it is stopped and the folder is `review` with its own reason. If git is not
+  installed or the folder is in no repository, restore evidence alone decides.
+
+Git runs once for each repository, not for each folder. The repository is found by
+looking up from each folder for a `.git` entry, which only reads the file system, so
+folders outside every repository never start git. From the top of each repository one
+`git ls-files -z --cached -- ":(glob,icase)**/bin/**" ":(glob,icase)**/obj/**"` lists
+the tracked files under any `bin` or `obj` folder, and each folder's answer is read from
+that list. Up to four repositories are asked at a time.
 
 A repository's configuration can make git start other programs, so git runs with care:
 its full path is found once on `PATH` (relative entries ignored); it runs from the
-Windows system folder with the scanned folder passed with `-C`, with
+Windows system folder with the repository passed with `-C`, with
 `-c core.fsmonitor=false -c core.hooksPath=`, English messages, no prompts and no
 optional locks. When Bastion runs elevated, git runs with the user's own unelevated
 rights from the shell. If that is not possible, git does not run and the folder becomes

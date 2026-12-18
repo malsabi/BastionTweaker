@@ -13,9 +13,10 @@ namespace Bastion.Windows.Storage.Detectors;
 ///
 /// A folder is safe only with evidence that a build made it (see
 /// <see cref="BuildOutputEvidence"/>) and when git tracks no file in it. Without evidence,
-/// with a tracked file, or when git cannot answer, it is reported for review. Outside a
-/// repository, or without git, the evidence alone decides. Git is asked about a few
-/// folders at a time.
+/// with a tracked file, or when git cannot answer, it is reported for review, with its own
+/// reason when git took too long. Outside a repository, or without git, the evidence alone
+/// decides. Git is asked about every verified folder at once, so it runs once for each
+/// repository.
 /// </summary>
 public sealed class BuildOutputDetector : IStorageDetector
 {
@@ -23,7 +24,6 @@ public sealed class BuildOutputDetector : IStorageDetector
     private const string ProjectFact = "project";
     private const string TrackedFileFact = "trackedFile";
     private const string GitDetailFact = "gitDetail";
-    private const int GitParallelism = 8;
     #endregion
 
     #region Static Fields
@@ -87,33 +87,40 @@ public sealed class BuildOutputDetector : IStorageDetector
             }
         }
 
-        StorageFinding[] findings = new StorageFinding[candidates.Count];
-        ParallelOptions parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = GitParallelism, CancellationToken = cancellationToken };
+        List<Candidate> verified = candidates.Where(candidate => BuildOutputEvidence.IsVerified(candidate.Measurement.Path)).ToList();
+        IReadOnlyList<GitTrackingResult> tracking = await gitRepository.GetTrackingAsync(verified.Select(candidate => candidate.Measurement.Path).ToList(), cancellationToken);
+        Dictionary<string, GitTrackingResult> trackingByPath = new Dictionary<string, GitTrackingResult>(StringComparer.OrdinalIgnoreCase);
 
-        await Parallel.ForEachAsync(Enumerable.Range(0, candidates.Count), parallelOptions, async (index, token) =>
+        for (int index = 0; index < verified.Count; index++)
         {
-            findings[index] = await CreateFindingAsync(candidates[index], token);
-        });
+            trackingByPath[verified[index].Measurement.Path] = tracking[index];
+        }
 
+        List<StorageFinding> findings = candidates.Select(candidate => CreateFinding(candidate, trackingByPath.GetValueOrDefault(candidate.Measurement.Path))).ToList();
         return new StorageDetectorResult { Findings = findings };
     }
     #endregion
 
     #region Private Methods
-    private async Task<StorageFinding> CreateFindingAsync(Candidate candidate, CancellationToken cancellationToken)
+    /// <summary>
+    /// Decides a folder from its evidence and git's answer; a folder without evidence has
+    /// no answer because git was not asked.
+    /// </summary>
+    private StorageFinding CreateFinding(Candidate candidate, GitTrackingResult? tracking)
     {
         StorageFacts facts = new StorageFacts().Add(ProjectFact, candidate.ProjectFileName);
 
-        if (!BuildOutputEvidence.IsVerified(candidate.Measurement.Path))
+        if (tracking == null)
             return CreateFinding(candidate, StorageSafety.Review, StorageExplanationKeys.BuildOutputUnverified, facts);
-
-        GitTrackingResult tracking = await gitRepository.GetTrackingAsync(candidate.Measurement.Path, cancellationToken);
 
         if (tracking.State == GitTracking.Tracked)
             return CreateFinding(candidate, StorageSafety.Review, StorageExplanationKeys.BuildOutputTracked, facts.Add(TrackedFileFact, tracking.TrackedFile));
 
         if (tracking.State == GitTracking.Failed)
             return CreateFinding(candidate, StorageSafety.Review, StorageExplanationKeys.BuildOutputUnchecked, facts.Add(GitDetailFact, tracking.Detail));
+
+        if (tracking.State == GitTracking.TimedOut)
+            return CreateFinding(candidate, StorageSafety.Review, StorageExplanationKeys.BuildOutputGitTimedOut, facts.Add(GitDetailFact, tracking.Detail));
 
         return CreateFinding(candidate, StorageSafety.Safe, StorageExplanationKeys.BuildOutput, facts);
     }

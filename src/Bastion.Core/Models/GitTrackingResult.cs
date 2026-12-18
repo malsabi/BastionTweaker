@@ -12,12 +12,13 @@ public sealed class GitTrackingResult
 
     /// <summary>
     /// For <see cref="GitTracking.Tracked"/>, the full path of one tracked file: the first
-    /// git reported. Git is not asked for more.
+    /// one git listed inside the folder.
     /// </summary>
     public string? TrackedFile { get; init; }
 
     /// <summary>
-    /// For <see cref="GitTracking.Failed"/>, why git could not answer.
+    /// For <see cref="GitTracking.Failed"/> and <see cref="GitTracking.TimedOut"/>, why git
+    /// could not answer.
     /// </summary>
     public string? Detail { get; init; }
     #endregion
