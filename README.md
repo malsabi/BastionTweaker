@@ -2,7 +2,7 @@
 
 Bastion is a Windows 11 system tweaker built with WinUI 3 and the Windows App SDK. It reads the state of a machine, explains it and applies reversible tweaks that are described as data, not code.
 
-> Status: **0.1.0, milestone 2.** The agent can scan storage, report what uses disk space, and clean the safe findings (build output, the NuGet HTTP cache, the current user's temporary files) from a plan the user reviews first. The app opens an empty navigation shell. There are no tweaks and no visual design yet; the design will come from Figma.
+> Status: **0.1.0.** The app has four pages, designed in Figma first: Home (drives, running processes, last clean), Clean (background scan, review groups, one-step clean), Startup (turn startup entries off and on) and Settings (exclusions, build folders, theme). The agent scans and cleans storage and manages startup entries from the command line. There are no catalog tweaks yet.
 
 ## Requirements
 
@@ -19,7 +19,7 @@ Bastion is a Windows 11 system tweaker built with WinUI 3 and the Windows App SD
 | `src/Bastion.App` | WinUI 3, Windows App SDK 2.x | Desktop app. MVVM with CommunityToolkit.Mvvm, dependency injection, English strings in `.resw` resources. |
 | `src/Bastion.Core` | `net10.0` | Domain model and interfaces. No Windows dependencies. |
 | `src/Bastion.Windows` | `net10.0-windows` | Windows interop, generated with CsWin32 from `NativeMethods.txt`. |
-| `src/Bastion.Agent` | `net10.0-windows` console | Headless host. Starts with the caller's rights; a command that needs administrator rights relaunches it elevated. Commands: `scan storage`, `clean storage`, `journal list`. |
+| `src/Bastion.Agent` | `net10.0-windows` console | Headless host. Starts with the caller's rights; a command that needs administrator rights relaunches it elevated. Commands: `scan storage`, `clean storage`, `journal list`, `exclude`, `startup`. |
 | `src/Bastion.Catalog` | `net10.0` | Tweak and item definitions as JSON, validated by a JSON schema. |
 | `tests/Bastion.Tests` | xUnit v3 | Workflow-level tests. |
 
@@ -38,6 +38,24 @@ The app is unpackaged and carries the Windows App SDK runtime with it, so the ou
 ```powershell
 dotnet run --project src/Bastion.App -p:Platform=x64
 ```
+
+Changing a startup entry that needs administrator rights runs `Bastion.Agent.exe` from the app's folder, elevated for that one command. `dotnet run` does not put the agent there; publish both into one folder, as the release workflow does:
+
+```powershell
+dotnet publish src/Bastion.App/Bastion.App.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o artifacts/Bastion-0.1.0-win-x64
+dotnet publish src/Bastion.Agent/Bastion.Agent.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o artifacts/Bastion-0.1.0-win-x64
+```
+
+## App
+
+The screens and components are designed in Figma (Windows UI kit, Segoe UI Variable, Segoe Fluent Icons) and built with standard WinUI 3 controls and CommunityToolkit settings controls, a Mica backdrop and theme resources, so the app follows the system theme and accent colour. `design/code-connect` maps each Figma component to its XAML control.
+
+- **Home** shows each fixed drive, the running process count and the last clean, refreshed every few seconds and right after a clean.
+- **Clean** scans in the background with progress and Cancel. Results are grouped into safe categories and review groups; review items only offer "Open folder". "Clean now" asks for confirmation, then plans and applies in one step under the rules in [Storage clean](#storage-clean), and shows the space freed and what was skipped.
+- **Startup** lists Run keys (yours and the machine's, 64- and 32-bit), both Startup folders and the scheduled tasks that start at sign-in. See [Startup](#startup).
+- **Settings** holds exclusions, build folders, the theme (system, light or dark) and About.
+
+Work that needs only the user's rights runs in the app's process. Only changes that need administrator rights go to the elevated agent.
 
 ## Storage scan
 
@@ -114,6 +132,23 @@ Bastion.Agent.exe journal list                                        # past run
 - Files in use, access denied or already gone are skipped, recorded with the reason, and the rest continues.
 
 Every run, planned, applied or refused, writes one record to `%LOCALAPPDATA%\Bastion\journal`: its time, the plan, what was deleted, what was skipped and why, and the bytes freed. `journal list` prints a summary of each.
+
+## Startup
+
+Turning an entry off never deletes it:
+
+- Run keys and Startup folder items are turned off and on the way Task Manager does it, through the `StartupApproved` values under `Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved` (in `HKCU` for your entries, `HKLM` for everyone's).
+- Scheduled tasks are disabled and enabled. Tasks under `\Microsoft\Windows` are not listed.
+- Entries for all users, and tasks that run elevated or as another account, need administrator rights. They show a shield, and the change runs through the agent with a UAC prompt. Declining the prompt leaves the entry as it was.
+
+Every change is written to `%LOCALAPPDATA%\Bastion\journal\startup` and can be reversed: turn the toggle back, or undo a recorded change with the agent.
+
+```powershell
+Bastion.Agent.exe startup list                  # every entry, as JSON
+Bastion.Agent.exe startup changes               # the journal, oldest first
+Bastion.Agent.exe startup set <id> on|off       # change one entry
+Bastion.Agent.exe startup undo <change id>      # reverse a recorded change
+```
 
 ## Conventions
 
