@@ -43,7 +43,8 @@ public static class AccentContrastSelector
         RgbColor buttonFill = Pick(fillCandidates, ButtonScore, ContrastCalculator.NormalText, toward);
         RgbColor textOnAccent = ContrastCalculator.BestTextOn(buttonFill);
         RgbColor toggleFill = Pick(fillCandidates, fill => Math.Min(MinimumAgainst(fill, backgrounds), ContrastCalculator.Ratio(ContrastCalculator.BestTextOn(fill), fill)), ContrastCalculator.LargeTextAndGraphics, toward);
-        RgbColor indicator = Pick(fillCandidates, fill => MinimumAgainst(fill, backgrounds), ContrastCalculator.LargeTextAndGraphics, toward);
+        // The navigation indicator and progress rings and bars are graphics on the page.
+        RgbColor graphic = Pick(fillCandidates, fill => MinimumAgainst(fill, backgrounds), ContrastCalculator.LargeTextAndGraphics, toward);
         RgbColor link = Pick(textCandidates, color => MinimumAgainst(color, backgrounds), ContrastCalculator.NormalText, toward);
 
         return new AccentPalette
@@ -54,7 +55,8 @@ public static class AccentContrastSelector
             TextOnAccent = textOnAccent,
             ToggleFill = toggleFill,
             ToggleKnob = ContrastCalculator.BestTextOn(toggleFill),
-            SelectionIndicator = indicator,
+            SelectionIndicator = graphic,
+            ProgressIndicator = graphic,
             Link = link
         };
     }

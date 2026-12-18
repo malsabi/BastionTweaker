@@ -3,7 +3,8 @@ namespace Bastion.Presentation.Models;
 /// <summary>
 /// The accent colours chosen for one theme so that every pair meets WCAG 2.2 AA:
 /// text on accent buttons at 4.5 to 1 at rest, hover and pressed; links at 4.5 to 1 on
-/// page and card backgrounds; the toggle switch and the navigation indicator at 3 to 1.
+/// page and card backgrounds; the toggle switch, the navigation indicator and progress
+/// rings and bars at 3 to 1.
 /// </summary>
 public sealed record AccentPalette
 {
@@ -35,6 +36,11 @@ public sealed record AccentPalette
     public required RgbColor ToggleKnob { get; init; }
 
     public required RgbColor SelectionIndicator { get; init; }
+
+    /// <summary>
+    /// The moving part of progress rings and bars, at 3 to 1 on page and card backgrounds.
+    /// </summary>
+    public required RgbColor ProgressIndicator { get; init; }
 
     public required RgbColor Link { get; init; }
     #endregion

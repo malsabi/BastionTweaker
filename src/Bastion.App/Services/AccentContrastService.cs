@@ -42,6 +42,10 @@ public sealed class AccentContrastService : IDisposable
     private static readonly string[] toggleFillKeys = ["ToggleSwitchFillOn", "ToggleSwitchStrokeOn", "ToggleSwitchFillOnPointerOver", "ToggleSwitchStrokeOnPointerOver", "ToggleSwitchFillOnPressed", "ToggleSwitchStrokeOnPressed"];
     private static readonly string[] toggleKnobKeys = ["ToggleSwitchKnobFillOn", "ToggleSwitchKnobFillOnPointerOver", "ToggleSwitchKnobFillOnPressed"];
     private static readonly string[] indicatorKeys = ["NavigationViewSelectionIndicatorForeground"];
+
+    // WinUI points these at the accent fill inside its own theme dictionaries, so they do
+    // not follow the fill set here and are set themselves.
+    private static readonly string[] progressKeys = ["ProgressBarForeground", "ProgressRingForegroundThemeBrush"];
     private static readonly string[] linkKeys = ["AccentTextFillColorPrimaryBrush", "AccentTextFillColorSecondaryBrush", "AccentTextFillColorTertiaryBrush", "HyperlinkButtonForeground", "HyperlinkButtonForegroundPointerOver", "HyperlinkButtonForegroundPressed", "HyperlinkForeground"];
     #endregion
 
@@ -55,6 +59,7 @@ public sealed class AccentContrastService : IDisposable
     private readonly SolidColorBrush toggleFill = new SolidColorBrush();
     private readonly SolidColorBrush toggleKnob = new SolidColorBrush();
     private readonly SolidColorBrush indicator = new SolidColorBrush();
+    private readonly SolidColorBrush progressIndicator = new SolidColorBrush();
     private readonly SolidColorBrush link = new SolidColorBrush();
     private ResourceDictionary? resources;
     private FrameworkElement? root;
@@ -90,6 +95,7 @@ public sealed class AccentContrastService : IDisposable
         Add(toggleFillKeys, toggleFill);
         Add(toggleKnobKeys, toggleKnob);
         Add(indicatorKeys, indicator);
+        Add(progressKeys, progressIndicator);
         Add(linkKeys, link);
         Update();
         // Windows raises this one for high contrast too; AccessibilitySettings' own event
@@ -136,6 +142,7 @@ public sealed class AccentContrastService : IDisposable
         Set(toggleFill, palette.ToggleFill, Opaque);
         Set(toggleKnob, palette.ToggleKnob, Opaque);
         Set(indicator, palette.SelectionIndicator, Opaque);
+        Set(progressIndicator, palette.ProgressIndicator, Opaque);
         Set(link, palette.Link, Opaque);
     }
 
@@ -152,7 +159,7 @@ public sealed class AccentContrastService : IDisposable
         if (fill == null || text == null || hotlight == null)
             return;
 
-        foreach (SolidColorBrush brush in new[] { buttonFill, buttonHover, buttonPressed, toggleFill, indicator })
+        foreach (SolidColorBrush brush in new[] { buttonFill, buttonHover, buttonPressed, toggleFill, indicator, progressIndicator })
             SetColor(brush, fill.Value);
 
         SetColor(textOnAccent, text.Value);

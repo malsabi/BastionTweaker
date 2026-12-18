@@ -100,6 +100,20 @@ public sealed class AccentContrastTests
         Assert.NotEqual(shades.Accent, palette.SelectionIndicator);
         Assert.True(ContrastCalculator.RelativeLuminance(palette.Link) > ContrastCalculator.RelativeLuminance(shades.Accent));
     }
+    [Theory]
+    [InlineData("#FFB900", false)]
+    [InlineData("#1B1B3A", true)]
+    public void ProgressRingsAndBarsMoveOffAnAccentTooFaintForThePage(string accent, bool isDark)
+    {
+        AccentShades shades = ShadesOf(RgbColor.Parse(accent));
+        RgbColor[] backgrounds = isDark ? darkBackgrounds : lightBackgrounds;
+        Assert.Contains(backgrounds, background => ContrastCalculator.Ratio(shades.Accent, background) < ContrastCalculator.LargeTextAndGraphics);
+
+        AccentPalette palette = AccentContrastSelector.Select(shades, isDark, backgrounds);
+
+        Assert.NotEqual(shades.Accent, palette.ProgressIndicator);
+        Assert.All(backgrounds, background => Assert.True(ContrastCalculator.Ratio(palette.ProgressIndicator, background) >= ContrastCalculator.LargeTextAndGraphics));
+    }
     #endregion
 
     #region Static Methods
@@ -118,6 +132,7 @@ public sealed class AccentContrastTests
             Assert.True(ContrastCalculator.Ratio(palette.Link, background) >= ContrastCalculator.NormalText, $"Link {palette.Link} on {background}");
             Assert.True(ContrastCalculator.Ratio(palette.ToggleFill, background) >= ContrastCalculator.LargeTextAndGraphics, $"Toggle {palette.ToggleFill} on {background}");
             Assert.True(ContrastCalculator.Ratio(palette.SelectionIndicator, background) >= ContrastCalculator.LargeTextAndGraphics, $"Indicator {palette.SelectionIndicator} on {background}");
+            Assert.True(ContrastCalculator.Ratio(palette.ProgressIndicator, background) >= ContrastCalculator.LargeTextAndGraphics, $"Progress {palette.ProgressIndicator} on {background}");
         }
 
         Assert.True(ContrastCalculator.Ratio(palette.ToggleKnob, palette.ToggleFill) >= ContrastCalculator.LargeTextAndGraphics, "Toggle knob");
