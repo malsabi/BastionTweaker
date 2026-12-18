@@ -115,6 +115,11 @@ lies inside or contains a protected folder is forced to `protected`. The folder 
 never follows junctions or symbolic links. Run unelevated, the scan reports the
 component store and other accounts' folders as unreadable.
 
+The component store is analysed with `DISM /Online /Cleanup-Image /AnalyzeComponentStore`,
+which takes about ten minutes when elevated. `scan storage` runs it; the app's scan
+never does. On the Clean page it runs only when you press **Measure**, and the last
+measurement is kept, with its date, under `%LOCALAPPDATA%\Bastion\component-store`.
+
 ### Build output
 
 A `bin` or `obj` folder is `safe` only when a build evidently made it and nothing in it
