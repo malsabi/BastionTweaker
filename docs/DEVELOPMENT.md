@@ -17,12 +17,12 @@ and how to use it, see the [README](../README.md); for what it changes on a mach
 
 | Project | Target | Purpose |
 |---|---|---|
-| `src/Bastion.App` | WinUI 3, Windows App SDK 2.x | Desktop app (`Bastion.exe`). Views, controls and dependency injection. |
+| `src/Bastion.App` | WinUI 3, Windows App SDK 2.x | Desktop app (`Bastion.exe`). Views, controls, dependency injection and sample data mode (`SampleData`). |
 | `src/Bastion.Presentation` | `net10.0` | View models (CommunityToolkit.Mvvm) and the formatting of every text the app shows. No WinUI dependency, so the tests drive the pages through it. |
-| `src/Bastion.Core` | `net10.0` | Domain model, interfaces and the managers for startup entries, services, apps and History. No Windows dependencies. |
-| `src/Bastion.Windows` | `net10.0-windows` | Windows implementations: registry, services, scheduled tasks, packages, cleaning, signatures. Interop is generated with CsWin32 from `NativeMethods.txt`. |
+| `src/Bastion.Core` | `net10.0` | Domain model, interfaces and the managers for startup entries, services, apps, tweaks, Unlock, automatic scans and History. No Windows dependencies. |
+| `src/Bastion.Windows` | `net10.0-windows` | Windows implementations: registry, services, scheduled tasks, packages, cleaning, signatures, the trusted data folder, Restart Manager and handle listing, installing and notifications. Interop is generated with CsWin32 from `NativeMethods.txt`. |
 | `src/Bastion.Agent` | `net10.0-windows` console | Command-line agent (`Bastion.Agent.exe`). Starts with the caller's rights; a command that needs administrator rights relaunches it elevated. |
-| `src/Bastion.Catalog` | `net10.0` | Recommendations for known services and apps, and the tweak and item definitions, as JSON validated by `Schema/catalog.schema.json`. |
+| `src/Bastion.Catalog` | `net10.0` | Recommendations for known services and apps, and the tweak and item definitions, as JSON embedded in the assembly and validated by `Schema/catalog.schema.json`. |
 | `tools/Bastion.Release` | `net10.0` console | Works out the next version and writes the release notes and changelog. |
 | `tests/Bastion.Tests` | xUnit v3 | Workflow-level tests against fakes, fixtures and temporary folders. |
 
@@ -42,6 +42,13 @@ The app is unpackaged and carries the Windows App SDK runtime with it, so its ou
 folder runs without installing anything. It asks for administrator rights when it starts
 (`requireAdministrator` in `app.manifest`).
 
+To see every page without your own data, run the app with `--sample-data`. It replaces
+every source that reads or changes the machine with an in-memory fictional PC (Contoso,
+Fabrikam, a user named alex), keeps its data in a temporary folder that is removed when
+the window closes, and needs no administrator rights: from a non-elevated prompt, set
+`__COMPAT_LAYER=RunAsInvoker` before starting it. The README screenshots are taken in
+this mode.
+
 No test changes the machine it runs on. Registry, services, scheduled tasks, apps and the
 component store cleaner are replaced by fakes, and files are created in temporary
 folders that are deleted afterwards.
@@ -49,14 +56,19 @@ folders that are deleted afterwards.
 ## Publish
 
 `dotnet run` does not put the agent next to the app. To get the folder a release ships,
-publish both into one folder:
+use the publish script:
 
 ```powershell
-dotnet publish src/Bastion.App/Bastion.App.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o artifacts/BastionTweaker-win-x64
-dotnet publish src/Bastion.Agent/Bastion.Agent.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o artifacts/BastionTweaker-win-x64
+./tools/publish.ps1 -Platform x64 -Rid win-x64 -Output artifacts/BastionTweaker-win-x64
 ```
 
-For ARM64, use `-p:Platform=ARM64 -r win-arm64`. `artifacts/` is ignored by git.
+It publishes the agent and the app into one folder, writes the SHA-256 of every file
+there (except `Bastion.dll` and `.pdb` files), publishes the app again with that list
+embedded, and checks the result. **Install Bastion Tweaker** checks every copied file
+against the list; `Bastion.dll` is hashed by the running app itself. Anything that
+changes the files, such as code signing, has to happen inside the script before the list
+is written. For ARM64, use `-Platform ARM64 -Rid win-arm64`. `artifacts/` is ignored by
+git.
 
 ## Design
 
@@ -81,11 +93,21 @@ Bastion.Agent.exe startup list
 Bastion.Agent.exe startup changes
 Bastion.Agent.exe startup set <id> on|off
 Bastion.Agent.exe startup undo <change id>
+Bastion.Agent.exe tweaks list
+Bastion.Agent.exe tweaks on|off <id>
+Bastion.Agent.exe auto-scan sign-in|weekly
+Bastion.Agent.exe notify
+Bastion.Agent.exe uninstall
 ```
+
+`auto-scan`, `notify` and `uninstall` work only from the installed folder: the
+scheduled tasks run `auto-scan`, which shows its notification by starting `notify` with
+the signed-in user's own rights, and Installed apps runs `uninstall`.
 
 The agent starts with the caller's rights (`asInvoker`). A command that needs
 administrator rights relaunches the agent elevated, in its own window, and returns that
-run's exit code. The app does its work in its own process and does not use the agent.
+run's exit code. The app does its work, tweaks included, in its own elevated process and
+does not use the agent.
 
 ### Storage scan
 
@@ -117,7 +139,7 @@ component store and other accounts' folders as unreadable.
 The component store is analysed with `DISM /Online /Cleanup-Image /AnalyzeComponentStore`,
 which takes about ten minutes when elevated. `scan storage` runs it; the app's scan
 never does. On the Clean page it runs only when you press **Measure**, and the last
-measurement is kept, with its date, under `%LOCALAPPDATA%\Bastion\component-store`.
+measurement is kept, with its date, under `%ProgramData%\Bastion Tweaker\component-store`.
 
 ### Build output
 
@@ -153,7 +175,7 @@ rights from the shell. If that is not possible, git does not run and the folder 
 An excluded path never appears in findings or plans, and the deleter refuses it too.
 Paths are compared case-insensitively on whole segments: excluding `...\artifacts`
 covers `...\artifacts\bin` but not `...\artifacts2`. A run excludes its `--exclude`
-paths, the kept list (`%LOCALAPPDATA%\Bastion\settings\exclusions.json`, edited with
+paths, the kept list (`%ProgramData%\Bastion Tweaker\settings\exclusions.json`, edited with
 `exclude add|remove` or on the Settings page) and the repository that contains the
 running agent.
 
@@ -166,7 +188,7 @@ Component store cleanup (`DISM /Online /Cleanup-Image /StartComponentCleanup`, n
 made with `clean storage --plan` never includes it.
 
 `clean storage --plan` lists exactly what would be deleted, with sizes, prints it as
-JSON and saves it under `%LOCALAPPDATA%\Bastion\plans`. `clean storage --apply` deletes
+JSON and saves it under `%ProgramData%\Bastion Tweaker\plans`. `clean storage --apply` deletes
 what the plan lists, under rules checked again at deletion time:
 
 - A plan older than 10 minutes is refused (exit code 4).
@@ -183,7 +205,7 @@ what the plan lists, under rules checked again at deletion time:
 - Files in use, access denied or already gone are skipped with the reason, and the rest
   continues.
 
-Every run writes one record to `%LOCALAPPDATA%\Bastion\journal`; `journal list` prints
+Every run writes one record to `%ProgramData%\Bastion Tweaker\journal`; `journal list` prints
 them, newest first.
 
 ### Startup
@@ -192,7 +214,34 @@ Turning an entry off never deletes it. Run keys and Startup folder items are tur
 and on through the `StartupApproved` values, as Task Manager does; scheduled tasks are
 disabled and enabled. Tasks under `\Microsoft\Windows` are not listed. A task whose trigger is
 not sign-in is listed under Background tasks with its schedule. Every change is written
-to `%LOCALAPPDATA%\Bastion\journal\startup` and can be undone.
+to `%ProgramData%\Bastion Tweaker\journal\startup` and can be undone.
+
+### Tweaks
+
+Tweaks are data in `src/Bastion.Catalog/Definitions/tweaks.json`: an identifier, name
+and explanation keys, group, risk (`safe` or `yourChoice`), the Windows builds and
+editions it applies to, whether a restart is needed, and a list of operations. Each
+operation is one of four kinds, `registryValue`, `powerSetting`, `scheduledTask` or
+`optionalFeature`, with the applied value, the default and the allowed range of a
+previous value. Code knows only these kinds; there is no code for a single tweak.
+
+Before a tweak is applied, the previous value of each operation is recorded under
+`%ProgramData%\Bastion Tweaker\tweaks`. Turning it off, or Undo in History, writes that
+value back after checking its type and range against the catalog. A tweak that does not
+apply to this Windows build is hidden. On start and during automatic scans, the applied
+tweaks are compared with the machine, and any that Windows has changed back are counted
+on the Tweaks item and in the page's banner. `TweakSafetyPolicy` refuses any definition
+that touches Windows Security, Windows Update, memory integrity, User Account Control or
+the firewall, whatever the catalog says; a test checks the seed list against it.
+
+### Unlock
+
+Holders are found with the Restart Manager first and then by listing open handles
+(limited to 15 seconds) for anything it misses. Each holder's process is opened when it
+is listed and that handle is kept; actions check the image path and start time through
+it and never look the number up again. Deleting uses the cleaner's deleter. "Delete at
+next restart" is stored under `%ProgramData%\Bastion Tweaker\unlock` and carried out by
+the installed sign-in task, with the policy checked again.
 
 ## Recommendations
 

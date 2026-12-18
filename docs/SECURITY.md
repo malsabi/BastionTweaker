@@ -1,13 +1,13 @@
 # Security
 
-Bastion Tweaker cleans up storage and manages startup apps, services and installed apps
-on Windows 11. To do that it needs administrator rights. This page lists what it changes,
+Bastion Tweaker cleans up storage, manages startup apps, services and installed apps,
+applies Windows tweaks and unlocks files that are in use on Windows 11. To do that it needs administrator rights. This page lists what it changes,
 what it never touches, and how to check that the copy you downloaded is the real one.
 
 ## What Bastion changes
 
 Bastion changes nothing until you press a button, and every change is written to a
-journal under `%LocalAppData%\Bastion` first. You can see each change on the History page
+journal under `%ProgramData%\Bastion Tweaker` first. You can see each change on the History page
 and undo the ones that can be undone.
 
 | Area | What Bastion does | Can it be undone? |
@@ -17,15 +17,52 @@ and undo the ones that can be undone.
 | Startup apps | Turns entries off and on the way Task Manager does: through the `StartupApproved` registry values and by disabling or enabling scheduled tasks. Nothing is deleted. | Yes. |
 | Services | Changes the start type of, starts or stops third-party services. Windows' own services are read-only. Bastion refuses to set a service to Off while a running service depends on it. | Yes: start type and running state. |
 | Apps | Starts the app's own uninstaller, or removes a Microsoft Store app for your account only. Bastion never deletes an app's files itself. | No. Reinstall the app. |
+| Tweaks | Writes the registry values or power settings the built-in tweak catalog names, after recording the previous value. Settings for you go to the signed-in user's registry hive, found from the Windows shell, not to the administrator account that approved the prompt. | Yes. Undo writes the recorded value back after checking its type and range. |
+| Unlock | Asks an app to close, ends a process after a warning, or stops a service through the service manager. Deletes the file or folder with the cleaner's deleter and its rules. "Delete at next restart" is a request Bastion keeps in its own data folder; the installed sign-in task deletes the item with the same rules. | No. |
+| Install | Copies Bastion to `Program Files\Bastion Tweaker` with an access list that lets only administrators and SYSTEM change it, checks every copied file against the SHA-256 list built into the app, then adds a Start menu shortcut, an Installed apps entry and, when you turn them on, the scheduled scans. | Yes: uninstall from Installed apps, which also removes the scheduled scans. |
 
-Bastion also writes its own settings, scan plans and journals under
-`%LocalAppData%\Bastion`.
+### Bastion's own data
+
+Bastion keeps its settings, exclusions, scan plans, tweak records, journals and pending
+deletions under `%ProgramData%\Bastion Tweaker`. Bastion runs with administrator rights
+and acts on what it reads back, so that folder is created with an access list that lets
+only administrators and SYSTEM change it. Bastion checks the folder's owner and access
+list every time it starts, and refuses to use it if another account can change it. Data
+from earlier versions, under `%LocalAppData%\Bastion`, is moved there once.
+
+A stored record holds only an identifier and a previous value. The registry path,
+service name or task path always comes from the catalog built into Bastion or from a
+fresh read of the machine, never from the record. The catalogs are embedded in the app,
+not loaded from files next to it.
+
+### Unlock refusals
+
+Unlock refuses, with the reason, for anything inside the Windows folder or Program Files,
+the protected folders the cleaner never touches, the root of a drive, Bastion's own
+folders, programs Windows needs to keep running, the antivirus and Bastion itself. The
+check runs on the final path after following links, so a link that leads into one of
+those places is refused too. The process checks run again at the moment you act, and
+Bastion acts through the handle it opened when it listed the process, after checking that
+its image path and start time still match.
+
+### Automatic scans
+
+The scheduled tasks run the agent from `Program Files\Bastion Tweaker` with highest
+privileges and a fixed command line (`auto-scan sign-in` or `auto-scan weekly`). Bastion
+refuses to create them unless it is running from that folder, because a task pointing at a
+folder a normal program could change would let any program gain administrator rights. A
+scan never measures or cleans the component store, and deletes nothing unless **Clean
+safe items automatically** is on, in which case it uses the same plan and rules as
+**Clean now**.
 
 ## What Bastion never does
 
 - Change Windows security settings, Microsoft Defender settings or any antivirus
   setting, or add antivirus exclusions.
 - Change Windows' own services, or delete anything marked Review or protected.
+- Offer a tweak that turns off Windows Security, Windows Update, memory integrity, User
+  Account Control or the firewall.
+- Use the Windows pending-rename mechanism to delete files at restart.
 - Connect to the internet. There is no network code: no update check, no telemetry, no
   crash reporting. You can confirm this by searching the source for `HttpClient`,
   `WebRequest` or `Socket`.
