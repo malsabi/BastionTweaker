@@ -62,9 +62,8 @@ For ARM64, use `-p:Platform=ARM64 -r win-arm64`. `artifacts/` is ignored by git.
 
 Every page and component is designed in Figma first, with the Windows UI kit, Segoe UI
 Variable and Segoe Fluent Icons. The app uses standard WinUI 3 controls, a Mica backdrop
-and theme resources, so it follows the system theme and accent colour.
-`design/code-connect` maps each Figma component to its XAML control, and each XAML file
-names the Figma frame it implements in a comment at the top.
+and theme resources, so it follows the system theme and accent colour. Each XAML file
+names the Figma frame or component it implements in a comment at the top.
 
 The app icon is `src/Bastion.App/Assets/Bastion.ico`, built from the design's renders
 of the App icon at 16, 24, 32, 48, 64 and 256 pixels.
