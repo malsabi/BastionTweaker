@@ -55,6 +55,7 @@ public partial class App : Application
         collection.AddSingleton<ExecutableIconLoader>();
         collection.AddSingleton<IFolderPicker, FolderPickerService>();
         collection.AddSingleton<IThemeService, ThemeService>();
+        collection.AddSingleton<AccentContrastService>();
 
         collection.AddSingleton<ShellViewModel>();
         collection.AddSingleton<HomeViewModel>();
@@ -70,8 +71,14 @@ public partial class App : Application
     #region Override Methods
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        AccentContrastService accent = GetService<AccentContrastService>();
+        accent.Start(Resources);
         shellWindow = GetService<ShellWindow>();
         GetService<IThemeService>().Apply(GetService<ISettingsStore>().Load().Theme);
+
+        if (shellWindow.Content is FrameworkElement root)
+            accent.Attach(root);
+
         shellWindow.Activate();
     }
     #endregion
