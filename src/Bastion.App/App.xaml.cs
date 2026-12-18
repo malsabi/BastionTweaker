@@ -4,7 +4,9 @@ using Bastion.Catalog;
 using Bastion.Core.Interfaces;
 using Bastion.Presentation.Interfaces;
 using Bastion.Presentation.ViewModels;
+using Bastion.Windows.Hosting;
 using Bastion.Windows.Security;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 
@@ -40,8 +42,13 @@ public partial class App : Application
         collection.AddSingleton<IElevationService, ElevationService>();
         collection.AddSingleton<NavigationService>();
         collection.AddSingleton<INavigationService>(provider => provider.GetRequiredService<NavigationService>());
+        collection.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
+        collection.AddBastionStorageScan();
+        collection.AddBastionCleaning(AppContext.BaseDirectory);
+        collection.AddBastionMachine();
 
         collection.AddSingleton<ShellViewModel>();
+        collection.AddSingleton<HomeViewModel>();
         collection.AddSingleton<ShellWindow>();
 
         return collection.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });

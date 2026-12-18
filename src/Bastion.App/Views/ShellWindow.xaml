@@ -14,7 +14,7 @@
     </Grid.RowDefinitions>
 
     <!-- Figma: kit Title Bar (Tall), "Bastion Tweaker". -->
-    <TitleBar x:Name="ShellTitleBar" Title="{x:Bind ViewModel.Title, Mode=OneWay}" IsBackButtonVisible="False" IsPaneToggleButtonVisible="False">
+    <TitleBar x:Name="ShellTitleBar" Height="48" Title="{x:Bind ViewModel.Title, Mode=OneWay}" IsBackButtonVisible="False" IsPaneToggleButtonVisible="False">
       <TitleBar.IconSource>
         <FontIconSource Glyph="&#xEA18;" />
       </TitleBar.IconSource>

@@ -198,4 +198,80 @@
     <value>Settings</value>
     <comment>Title of the Settings page.</comment>
   </data>
+  <data name="Format_ShortDate" xml:space="preserve">
+    <value>d MMM</value>
+    <comment>Date format for a day and month, such as 17 Dec.</comment>
+  </data>
+  <data name="Format_LongDate" xml:space="preserve">
+    <value>d MMM yyyy</value>
+    <comment>Date format for a full date, such as 17 Dec 2026.</comment>
+  </data>
+  <data name="Size_Gigabytes" xml:space="preserve">
+    <value>{0} GB</value>
+    <comment>A size in gigabytes. {0} is the number.</comment>
+  </data>
+  <data name="Home_DriveLocalDisk" xml:space="preserve">
+    <value>Local Disk</value>
+    <comment>Name of a drive that has no label.</comment>
+  </data>
+  <data name="Home_DriveName" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Drive card title. {0} is the label, {1} the drive letter, such as C:.</comment>
+  </data>
+  <data name="Home_DriveTotal" xml:space="preserve">
+    <value>{0} in total</value>
+    <comment>Drive card: the drive's size. {0} is a size.</comment>
+  </data>
+  <data name="Home_DriveFree" xml:space="preserve">
+    <value>{0} free</value>
+    <comment>Drive card: free space. {0} is a size.</comment>
+  </data>
+  <data name="Home_DriveUsed" xml:space="preserve">
+    <value>{0}% used</value>
+    <comment>Drive card: share of the drive in use. {0} is a whole number.</comment>
+  </data>
+  <data name="Home_ProcessesLabel" xml:space="preserve">
+    <value>Running processes</value>
+    <comment>Stat card label.</comment>
+  </data>
+  <data name="Home_ProcessesDetail" xml:space="preserve">
+    <value>Updated a moment ago</value>
+    <comment>Stat card detail under the number of running processes.</comment>
+  </data>
+  <data name="Home_LastCleanLabel" xml:space="preserve">
+    <value>Last clean</value>
+    <comment>Stat card label.</comment>
+  </data>
+  <data name="Home_NotCleaned" xml:space="preserve">
+    <value>Not cleaned yet</value>
+    <comment>Last clean card when no clean has been applied.</comment>
+  </data>
+  <data name="Home_LastCleanFreed" xml:space="preserve">
+    <value>{0} freed</value>
+    <comment>Last clean card value. {0} is a size.</comment>
+  </data>
+  <data name="Home_LastCleanOn" xml:space="preserve">
+    <value>On {0}, {1} items cleaned</value>
+    <comment>Last clean card detail. {0} is a date, {1} a number of items.</comment>
+  </data>
+  <data name="Home_LastScanFound" xml:space="preserve">
+    <value>The scan on {0} found {1} safe to clean</value>
+    <comment>Last clean card detail before any clean. {0} is a date, {1} a size.</comment>
+  </data>
+  <data name="Home_NoScanYet" xml:space="preserve">
+    <value>Scan to see how much space you can free</value>
+    <comment>Last clean card detail before any scan.</comment>
+  </data>
+  <data name="HomeDrivesHeading.Text" xml:space="preserve">
+    <value>Drives</value>
+    <comment>Home section heading.</comment>
+  </data>
+  <data name="HomeThisPcHeading.Text" xml:space="preserve">
+    <value>This PC</value>
+    <comment>Home section heading.</comment>
+  </data>
+  <data name="HomeScanNow.Content" xml:space="preserve">
+    <value>Scan now</value>
+    <comment>Home button that opens Clean and starts a scan.</comment>
+  </data>
 </root>

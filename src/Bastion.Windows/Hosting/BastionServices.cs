@@ -1,0 +1,87 @@
+using Bastion.Core.Interfaces;
+using Bastion.Core.Services;
+using Bastion.Windows.Cleaning;
+using Bastion.Windows.Machine;
+using Bastion.Windows.Processes;
+using Bastion.Windows.Security;
+using Bastion.Windows.Storage;
+using Bastion.Windows.Storage.Detectors;
+using Bastion.Windows.Storage.Sources;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Bastion.Windows.Hosting;
+
+/// <summary>
+/// Registers the Windows implementations the agent and the app share, so both run the
+/// same scan, plan and clean. Tests replace single services after calling these.
+/// </summary>
+public static class BastionServices
+{
+    #region Static Methods
+    /// <summary>
+    /// The storage scan: one detector per category over replaceable sources.
+    /// </summary>
+    public static IServiceCollection AddBastionStorageScan(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IElevationService, ElevationService>();
+        services.AddSingleton<IDiskMap, DiskMap>();
+        services.AddSingleton<FolderMeasurer>();
+        services.AddSingleton<IProcessRunner, ProcessRunner>();
+
+        // Git is looked up once, at start-up, on PATH only.
+        string? gitPath = GitExecutableLocator.Find(Environment.GetEnvironmentVariable("PATH"));
+        services.AddSingleton<IGitRepository>(provider => new GitCommandRepository(provider.GetRequiredService<IProcessRunner>(), provider.GetRequiredService<IElevationService>(), gitPath));
+        services.AddSingleton<IStorageLocationsProvider, WindowsStorageLocationsProvider>();
+        services.AddSingleton<INuGetLocator, NuGetLocalsLocator>();
+        services.AddSingleton<IComponentStoreAnalyzer, DismComponentStoreAnalyzer>();
+        services.AddSingleton<ISystemFileSettings, WindowsSystemFileSettings>();
+        services.AddSingleton<IVirtualMachineInventory, HypervisorInventory>();
+        services.AddSingleton<IInstalledGameSource, SteamGameSource>();
+        services.AddSingleton<IInstalledGameSource, EpicGameSource>();
+        services.AddSingleton<IInstalledGameSource, XboxGameSource>();
+        services.AddSingleton<IInstalledGameSource, UninstallRegistryGameSource>();
+        services.AddSingleton<IStorageDetector, NuGetCacheDetector>();
+        services.AddSingleton<IStorageDetector, BuildOutputDetector>();
+        services.AddSingleton<IStorageDetector, AndroidEmulatorDetector>();
+        services.AddSingleton<IStorageDetector, DeveloperKitDetector>();
+        services.AddSingleton<IStorageDetector, TemporaryFilesDetector>();
+        services.AddSingleton<IStorageDetector, ComponentStoreDetector>();
+        services.AddSingleton<IStorageDetector, SystemFileDetector>();
+        services.AddSingleton<IStorageDetector, VirtualMachineDetector>();
+        services.AddSingleton<IStorageDetector, GameInstallDetector>();
+        services.AddSingleton<IStorageDetector, ProtectedFolderDetector>();
+        services.AddSingleton<StorageScanner>();
+        return services;
+    }
+
+    /// <summary>
+    /// Planning, applying and journaling cleans, and the exclusion list. The repository
+    /// that holds the running program (found from <paramref name="programFolder"/>) is
+    /// never planned or deleted.
+    /// </summary>
+    public static IServiceCollection AddBastionCleaning(this IServiceCollection services, string programFolder)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IAppDataFolder, LocalAppDataFolder>();
+        services.AddSingleton<ICleanPlanStore, CleanPlanStore>();
+        services.AddSingleton<ICleanPlanner, CleanPlanner>();
+        services.AddSingleton<ICleanExecutor, CleanExecutor>();
+        services.AddSingleton<ICleanJournal, CleanJournal>();
+        services.AddSingleton<IExclusionStore, ExclusionStore>();
+        services.AddSingleton<ExclusionResolver>();
+        services.AddSingleton<IAutomaticExclusionSource>(provider => new RunningRepositoryExclusion(provider.GetRequiredService<IGitRepository>(), programFolder));
+        return services;
+    }
+
+    /// <summary>
+    /// Facts about the machine shown on the Home page: drives and running processes.
+    /// </summary>
+    public static IServiceCollection AddBastionMachine(this IServiceCollection services)
+    {
+        services.AddSingleton<IDriveSummaryProvider, DriveSummaryProvider>();
+        services.AddSingleton<IProcessCounter, ProcessCounter>();
+        return services;
+    }
+    #endregion
+}

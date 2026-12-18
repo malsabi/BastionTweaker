@@ -1,0 +1,77 @@
+using System.Globalization;
+using Bastion.Presentation.Constants;
+using Bastion.Presentation.Interfaces;
+
+namespace Bastion.Presentation.Services;
+
+/// <summary>
+/// Turns sizes, dates and resource formats into the text the pages show. Sizes are in
+/// gigabytes of 1024³ bytes, as Windows shows them: whole numbers for drives, one decimal
+/// for totals and two for single items.
+/// </summary>
+public sealed class DisplayFormatter
+{
+    #region Constants
+    private const double BytesPerGigabyte = 1024d * 1024d * 1024d;
+    private const string WholeFormat = "0";
+    private const string TotalFormat = "0.0";
+    private const string ItemFormat = "0.00";
+    #endregion
+
+    #region Fields
+    private readonly ILocalizedStrings strings;
+    #endregion
+
+    public DisplayFormatter(ILocalizedStrings strings)
+    {
+        this.strings = strings;
+    }
+
+    #region Public Methods
+    public string GetString(string key)
+    {
+        return strings.GetString(key);
+    }
+
+    /// <summary>
+    /// Fills the resource format stored under the key with the values.
+    /// </summary>
+    public string Format(string key, params object[] values)
+    {
+        return string.Format(CultureInfo.CurrentCulture, strings.GetString(key), values);
+    }
+
+    public string FormatWholeSize(long bytes)
+    {
+        return FormatSize(bytes, WholeFormat);
+    }
+
+    public string FormatTotalSize(long bytes)
+    {
+        return FormatSize(bytes, TotalFormat);
+    }
+
+    public string FormatItemSize(long bytes)
+    {
+        return FormatSize(bytes, ItemFormat);
+    }
+
+    public string FormatShortDate(DateTimeOffset time)
+    {
+        return time.ToLocalTime().ToString(strings.GetString(StringKeys.FormatShortDate), CultureInfo.CurrentCulture);
+    }
+
+    public string FormatLongDate(DateTimeOffset time)
+    {
+        return time.ToLocalTime().ToString(strings.GetString(StringKeys.FormatLongDate), CultureInfo.CurrentCulture);
+    }
+    #endregion
+
+    #region Private Methods
+    private string FormatSize(long bytes, string numberFormat)
+    {
+        string number = bytes == 0 ? WholeFormat : (bytes / BytesPerGigabyte).ToString(numberFormat, CultureInfo.CurrentCulture);
+        return Format(StringKeys.SizeGigabytes, number);
+    }
+    #endregion
+}
