@@ -1,8 +1,9 @@
 namespace Bastion.Core.Interfaces;
 
 /// <summary>
-/// Where Bastion keeps its own data, such as clean plans and the journal. On Windows this
-/// is %LOCALAPPDATA%\Bastion; tests use a temporary folder.
+/// Where Bastion keeps its own data, such as clean plans, journals, tweak state and
+/// settings. On Windows this is %ProgramData%\Bastion Tweaker, which only administrators
+/// and SYSTEM can change; tests use a temporary folder.
 /// </summary>
 public interface IAppDataFolder
 {

@@ -169,7 +169,7 @@ public sealed class CleaningFixture : IDisposable
     {
         HostApplicationBuilder builder = AgentHostBuilder.Create(arguments);
         builder.Services.Replace(ServiceDescriptor.Singleton(console));
-        builder.Services.Replace(ServiceDescriptor.Singleton<IElevationService>(new FixedElevationService(false)));
+        builder.Services.Replace(ServiceDescriptor.Singleton<IElevationService>(new FixedElevationService(true)));
         builder.Services.Replace(ServiceDescriptor.Singleton<IElevatedRelauncher>(new RecordingRelauncher(null)));
         builder.Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Time));
         builder.Services.Replace(ServiceDescriptor.Singleton<IAppDataFolder>(AppData));

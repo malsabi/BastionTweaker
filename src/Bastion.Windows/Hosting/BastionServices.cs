@@ -26,6 +26,17 @@ public static class BastionServices
 {
     #region Static Methods
     /// <summary>
+    /// Bastion's data folder under %ProgramData%, which only administrators and SYSTEM can
+    /// change. Registered once; tests replace it with a fixture folder.
+    /// </summary>
+    public static IServiceCollection AddTrustedData(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IElevationService, ElevationService>();
+        services.TryAddSingleton<IAppDataFolder>(provider => new TrustedDataFolder(provider.GetRequiredService<IElevationService>()));
+        return services;
+    }
+
+    /// <summary>
     /// The storage scan: one detector per category over replaceable sources.
     /// </summary>
     public static IServiceCollection AddBastionStorageScan(this IServiceCollection services)
@@ -73,7 +84,7 @@ public static class BastionServices
     public static IServiceCollection AddBastionCleaning(this IServiceCollection services, string programFolder)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IAppDataFolder, LocalAppDataFolder>();
+        services.AddTrustedData();
         services.AddSingleton<ICleanPlanStore, CleanPlanStore>();
         services.AddSingleton<IComponentStoreMeasurementStore, ComponentStoreMeasurementStore>();
         services.AddSingleton<ICleanPlanner, CleanPlanner>();
@@ -104,7 +115,7 @@ public static class BastionServices
     public static IServiceCollection AddBastionStartup(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IAppDataFolder, LocalAppDataFolder>();
+        services.AddTrustedData();
         services.TryAddSingleton<IElevationService, ElevationService>();
         services.AddSingleton<IRegistryAccess, WindowsRegistryAccess>();
         services.TryAddSingleton<IFileDescriber, VersionInfoFileDescriber>();
@@ -125,7 +136,7 @@ public static class BastionServices
     public static IServiceCollection AddBastionServices(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IAppDataFolder, LocalAppDataFolder>();
+        services.AddTrustedData();
         services.TryAddSingleton<ICatalogSource, EmbeddedCatalogSource>();
         services.TryAddSingleton<IFileDescriber, VersionInfoFileDescriber>();
         services.TryAddSingleton<IHardwareInventory, WmiHardwareInventory>();
@@ -144,7 +155,7 @@ public static class BastionServices
     public static IServiceCollection AddBastionApps(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IAppDataFolder, LocalAppDataFolder>();
+        services.AddTrustedData();
         services.TryAddSingleton<ICatalogSource, EmbeddedCatalogSource>();
         services.TryAddSingleton<IHardwareInventory, WmiHardwareInventory>();
         services.TryAddSingleton<RecommendationEngine>();

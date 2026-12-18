@@ -53,7 +53,7 @@ public sealed class ExcludeCommand : IAgentCommand
     {
         get
         {
-            return false;
+            return true;
         }
     }
     #endregion

@@ -80,7 +80,7 @@ public sealed class CleanCommand : IAgentCommand
     {
         get
         {
-            return false;
+            return true;
         }
     }
     #endregion

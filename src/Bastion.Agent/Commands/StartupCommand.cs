@@ -52,7 +52,7 @@ public sealed class StartupCommand : IAgentCommand
     {
         get
         {
-            return false;
+            return true;
         }
     }
     #endregion
