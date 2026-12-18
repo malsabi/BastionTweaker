@@ -14,5 +14,10 @@ public enum StartupChangeResult
     /// </summary>
     Declined,
 
+    /// <summary>
+    /// The change needed administrator rights that this process does not have.
+    /// </summary>
+    NeedsAdministrator,
+
     Failed
 }

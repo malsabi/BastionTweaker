@@ -34,13 +34,9 @@ public sealed partial class StartupEntryViewModel : ObservableObject
     public string SourceText { get; }
 
     public string? ExecutablePath { get; }
-
-    public bool NeedsAdministrator { get; }
-
-    public string AdministratorText { get; }
     #endregion
 
-    public StartupEntryViewModel(StartupEntry entry, string publisher, string sourceText, string administratorText, Func<StartupEntryViewModel, bool, Task> changeEnabled)
+    public StartupEntryViewModel(StartupEntry entry, string publisher, string sourceText, Func<StartupEntryViewModel, bool, Task> changeEnabled)
     {
         Entry = entry;
         Name = entry.Name;
@@ -48,8 +44,6 @@ public sealed partial class StartupEntryViewModel : ObservableObject
         Publisher = publisher;
         SourceText = sourceText;
         ExecutablePath = entry.ExecutablePath;
-        NeedsAdministrator = entry.NeedsAdministrator;
-        AdministratorText = administratorText;
         this.changeEnabled = changeEnabled;
         isRestoring = true;
         IsEnabled = entry.IsEnabled;

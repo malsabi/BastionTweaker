@@ -5,7 +5,8 @@ using Microsoft.Windows.Storage.Pickers;
 namespace Bastion.App.Services;
 
 /// <summary>
-/// The Windows folder picker, owned by the shell window.
+/// The Windows folder picker, owned by the shell window. This is the Windows App SDK
+/// picker, which works when Bastion runs as administrator; the older WinRT picker does not.
 /// </summary>
 public sealed class FolderPickerService : IFolderPicker
 {

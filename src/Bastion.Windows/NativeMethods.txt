@@ -15,3 +15,16 @@ FILE_DISPOSITION_INFO_EX
 FILE_BASIC_INFO
 FILE_STANDARD_INFO
 FILE_ATTRIBUTE_TAG_INFO
+GetShellWindow
+GetWindowThreadProcessId
+OpenProcess
+DuplicateTokenEx
+CreatePipe
+SetHandleInformation
+ResumeThread
+TerminateProcess
+CloseHandle
+EqualSid
+TOKEN_USER
+STARTUPINFOW
+PROCESS_INFORMATION

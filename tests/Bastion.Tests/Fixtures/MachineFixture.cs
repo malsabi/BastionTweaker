@@ -97,7 +97,7 @@ public sealed class MachineFixture : IDisposable
         return
         [
             new NuGetCacheDetector(CreateNuGetLocator(), measurer),
-            new BuildOutputDetector(diskMap, measurer, CreateGitRepository(new ProcessRunner(), false)),
+            new BuildOutputDetector(diskMap, measurer, CreateGitRepository(new ProcessRunner())),
             new AndroidEmulatorDetector(measurer),
             new DeveloperKitDetector(measurer),
             new TemporaryFilesDetector(measurer),
@@ -234,9 +234,9 @@ public sealed class MachineFixture : IDisposable
     /// <summary>
     /// The real git repository service over the given runner, with the git found on PATH.
     /// </summary>
-    public static GitCommandRepository CreateGitRepository(IProcessRunner runner, bool isElevated)
+    public static GitCommandRepository CreateGitRepository(IProcessRunner runner)
     {
-        return new GitCommandRepository(runner, new FixedElevationService(isElevated), GitExecutableLocator.Find(Environment.GetEnvironmentVariable("PATH")));
+        return new GitCommandRepository(runner, GitExecutableLocator.Find(Environment.GetEnvironmentVariable("PATH")));
     }
 
     public static List<IInstalledGameSource> CreateGameSources()

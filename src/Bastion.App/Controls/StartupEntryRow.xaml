@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Figma: Components / Startup row. Card Surface: the app's icon in a 24 pixel image slot (generic glyph U+ECAA as fallback), name and command, publisher (180), source (140), the administrator shield (U+EA18) in a 16 pixel slot, and the toggle. -->
+<!-- Figma: Components / Startup row. Card Surface: the app's icon in a 24 pixel image slot (generic glyph U+ECAA as fallback), name and command, publisher (180), and source (140), then the toggle. Bastion runs as administrator, so no entry needs a prompt. -->
 <UserControl
     x:Class="Bastion.App.Controls.StartupEntryRow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -17,7 +17,6 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="180" />
         <ColumnDefinition Width="140" />
-        <ColumnDefinition Width="16" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
       <Border
@@ -39,16 +38,8 @@
       </StackPanel>
       <TextBlock Grid.Column="2" Text="{x:Bind Item.Publisher, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
       <TextBlock Grid.Column="3" Text="{x:Bind Item.SourceText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-      <FontIcon
-          Grid.Column="4"
-          Glyph="&#xEA18;"
-          FontSize="16"
-          VerticalAlignment="Center"
-          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-          Visibility="{x:Bind Item.NeedsAdministrator, Mode=OneWay}"
-          ToolTipService.ToolTip="{x:Bind Item.AdministratorText, Mode=OneWay}" />
       <ToggleSwitch
-          Grid.Column="5"
+          Grid.Column="4"
           MinWidth="0"
           Margin="0,-8,0,-8"
           VerticalAlignment="Center"

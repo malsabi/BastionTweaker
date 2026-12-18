@@ -8,6 +8,8 @@ namespace Bastion.Windows.Processes;
 /// <summary>
 /// Runs a command-line tool without a window and captures both output streams. The
 /// process is killed, with its children, when the timeout passes or the caller cancels.
+/// By default the tool runs with this process's rights; <see cref="WithUserToken"/> runs
+/// it with the signed-in user's non-elevated token instead.
 /// </summary>
 public sealed class ProcessRunner : IProcessRunner
 {
@@ -15,16 +17,30 @@ public sealed class ProcessRunner : IProcessRunner
     private const int ReadBufferSize = 4096;
     #endregion
 
+    #region Fields
+    private readonly IProcessStarter starter;
+    #endregion
+
+    public ProcessRunner()
+    {
+        starter = new DirectProcessStarter();
+    }
+
+    internal ProcessRunner(IProcessStarter starter)
+    {
+        this.starter = starter;
+    }
+
     #region Public Methods
     public async Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        ProcessStartInfo startInfo = CreateStartInfo(fileName, arguments, environment, workingDirectory);
-        using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException($"'{fileName}' could not be started.");
+        using StartedProcess started = starter.Start(fileName, arguments, environment, workingDirectory, null);
+        Process process = started.Process;
         using CancellationTokenSource timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutSource.CancelAfter(timeout);
 
-        Task<string> outputTask = process.StandardOutput.ReadToEndAsync(timeoutSource.Token);
-        Task<string> errorTask = process.StandardError.ReadToEndAsync(timeoutSource.Token);
+        Task<string> outputTask = started.Output.ReadToEndAsync(timeoutSource.Token);
+        Task<string> errorTask = started.Error.ReadToEndAsync(timeoutSource.Token);
 
         try
         {
@@ -54,15 +70,12 @@ public sealed class ProcessRunner : IProcessRunner
     /// </summary>
     public async Task<ProcessResult> RunUntilFirstRecordAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory, char separator, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        ProcessStartInfo startInfo = CreateStartInfo(fileName, arguments, environment, workingDirectory);
-        startInfo.StandardOutputEncoding = Encoding.UTF8;
-        startInfo.StandardErrorEncoding = Encoding.UTF8;
-
-        using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException($"'{fileName}' could not be started.");
+        using StartedProcess started = starter.Start(fileName, arguments, environment, workingDirectory, Encoding.UTF8);
+        Process process = started.Process;
         using CancellationTokenSource timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutSource.CancelAfter(timeout);
 
-        Task<string> errorTask = process.StandardError.ReadToEndAsync(timeoutSource.Token);
+        Task<string> errorTask = started.Error.ReadToEndAsync(timeoutSource.Token);
         StringBuilder record = new StringBuilder();
         char[] buffer = new char[ReadBufferSize];
 
@@ -70,7 +83,7 @@ public sealed class ProcessRunner : IProcessRunner
         {
             while (true)
             {
-                int read = await process.StandardOutput.ReadAsync(buffer.AsMemory(), timeoutSource.Token);
+                int read = await started.Output.ReadAsync(buffer.AsMemory(), timeoutSource.Token);
 
                 if (read == 0)
                     break;
@@ -109,28 +122,14 @@ public sealed class ProcessRunner : IProcessRunner
     #endregion
 
     #region Static Methods
-    private static ProcessStartInfo CreateStartInfo(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string> environment, string? workingDirectory)
+    /// <summary>
+    /// A runner that starts programs with the signed-in user's non-elevated token, taken
+    /// from the Windows shell. Starting fails with <see cref="UserRightsUnavailableException"/>
+    /// when no such token is available.
+    /// </summary>
+    public static ProcessRunner WithUserToken()
     {
-        ProcessStartInfo startInfo = new ProcessStartInfo(fileName)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            WorkingDirectory = workingDirectory ?? string.Empty
-        };
-
-        foreach (string argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        foreach (KeyValuePair<string, string> variable in environment)
-        {
-            startInfo.Environment[variable.Key] = variable.Value;
-        }
-
-        return startInfo;
+        return new ProcessRunner(new ShellTokenProcessStarter());
     }
 
     /// <summary>

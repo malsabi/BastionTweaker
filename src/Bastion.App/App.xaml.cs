@@ -5,8 +5,8 @@ using Bastion.Core.Interfaces;
 using Bastion.Presentation.Interfaces;
 using Bastion.Presentation.ViewModels;
 using Bastion.Windows.Hosting;
+using Bastion.Windows.Processes;
 using Bastion.Windows.Security;
-using Bastion.Windows.Startup;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -19,10 +19,6 @@ namespace Bastion.App;
 /// </summary>
 public partial class App : Application
 {
-    #region Constants
-    private const string AgentFileName = "Bastion.Agent.exe";
-    #endregion
-
     #region Static Fields
     private static ServiceProvider? services;
     #endregion
@@ -49,12 +45,13 @@ public partial class App : Application
         collection.AddSingleton<INavigationService>(provider => provider.GetRequiredService<NavigationService>());
         collection.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
         collection.AddSingleton<IDialogService, DialogService>();
+        collection.AddSingleton<UserRightsLauncher>();
         collection.AddSingleton<IShellLauncher, ShellLauncher>();
         collection.AddBastionStorageScan();
         collection.AddBastionCleaning(AppContext.BaseDirectory);
         collection.AddBastionMachine();
         collection.AddBastionStartup();
-        collection.AddSingleton<IElevatedAgentRunner>(new ElevatedAgentRunner(Path.Join(AppContext.BaseDirectory, AgentFileName)));
+        collection.AddSingleton<IElevatedAgentRunner, NotElevatedAgentRunner>();
         collection.AddSingleton<ExecutableIconLoader>();
         collection.AddSingleton<IFolderPicker, FolderPickerService>();
         collection.AddSingleton<IThemeService, ThemeService>();

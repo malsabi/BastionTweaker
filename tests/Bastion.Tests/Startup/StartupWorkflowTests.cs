@@ -14,9 +14,10 @@ namespace Bastion.Tests.Startup;
 ///
 /// Run keys and Startup folder items are turned off and on through Task Manager's
 /// StartupApproved values, scheduled tasks are disabled and enabled, and nothing is ever
-/// deleted. Every change is journaled and can be undone. Entries that need administrator
-/// rights are handed to the elevated agent; when the prompt is declined, the toggle goes
-/// back and says so.
+/// deleted. Every change is journaled and can be undone. The app runs as administrator and
+/// changes every entry itself; without administrator rights an entry that needs them is
+/// handed to the elevated agent, and when that is not possible the toggle goes back and
+/// says so.
 /// </summary>
 public sealed class StartupWorkflowTests : IDisposable
 {
@@ -74,20 +75,20 @@ public sealed class StartupWorkflowTests : IDisposable
 
         Assert.Equal(["Contoso tray", "Fabrikam Chat", "Steam", "VMware User Process"], startup.Groups[0].Entries.Select(row => row.Name));
         StartupEntryViewModel steam = Row(startup, "Steam");
-        Assert.Equal(("Valve Corporation", "Registry, this user", true, false), (steam.Publisher, steam.SourceText, steam.IsEnabled, steam.NeedsAdministrator));
+        Assert.Equal(("Valve Corporation", "Registry, this user", true), (steam.Publisher, steam.SourceText, steam.IsEnabled));
         StartupEntryViewModel chat = Row(startup, "Fabrikam Chat");
         Assert.Equal(("Unknown publisher", false), (chat.Publisher, chat.IsEnabled));
         StartupEntryViewModel security = Row(startup, "Contoso tray");
-        Assert.Equal(("Contoso Ltd", "Registry, all users", true, true), (security.Publisher, security.SourceText, security.IsEnabled, security.NeedsAdministrator));
+        Assert.Equal(("Contoso Ltd", "Registry, all users", true), (security.Publisher, security.SourceText, security.IsEnabled));
         StartupEntryViewModel vmware = Row(startup, "VMware User Process");
-        Assert.Equal(("Registry, all users (32-bit)", false, true), (vmware.SourceText, vmware.IsEnabled, vmware.NeedsAdministrator));
+        Assert.Equal(("Registry, all users (32-bit)", false), (vmware.SourceText, vmware.IsEnabled));
 
         StartupEntryViewModel notes = Assert.Single(startup.Groups[1].Entries);
-        Assert.Equal(("Notes", NotesPath, "Startup folder, this user", true, false), (notes.Name, notes.Command, notes.SourceText, notes.IsEnabled, notes.NeedsAdministrator));
+        Assert.Equal(("Notes", NotesPath, "Startup folder, this user", true), (notes.Name, notes.Command, notes.SourceText, notes.IsEnabled));
 
         Assert.Equal(["ExitLag", "Samsung Magician"], startup.Groups[2].Entries.Select(row => row.Name));
-        Assert.Equal(("Unknown publisher", "Scheduled task, at sign-in", false), (Row(startup, "ExitLag").Publisher, Row(startup, "ExitLag").SourceText, Row(startup, "ExitLag").NeedsAdministrator));
-        Assert.Equal(("SamsungMagician", true), (Row(startup, "Samsung Magician").Publisher, Row(startup, "Samsung Magician").NeedsAdministrator));
+        Assert.Equal(("Unknown publisher", "Scheduled task, at sign-in"), (Row(startup, "ExitLag").Publisher, Row(startup, "ExitLag").SourceText));
+        Assert.Equal("SamsungMagician", Row(startup, "Samsung Magician").Publisher);
         Assert.Equal("5 of 7 turned on", startup.CountText);
     }
 
@@ -117,23 +118,24 @@ public sealed class StartupWorkflowTests : IDisposable
     }
 
     [Fact]
-    public async Task AnAllUsersEntryIsChangedByTheElevatedAgent()
+    public async Task AsAdministratorTheAppChangesAnAllUsersEntryItself()
     {
-        StartupViewModel startup = await LoadAsync(CreateManager(false));
+        StartupViewModel startup = await LoadAsync(CreateManager(true));
         StartupEntryViewModel security = Row(startup, "Contoso tray");
 
         security.IsEnabled = false;
 
-        Assert.Equal(["startup", "set", "RegistryAllUsers:ContosoTray", "off"], Assert.Single(agent.Runs));
-        Assert.Equal(0, registry.WriteCount);
+        Assert.Empty(agent.Runs);
+        Assert.Equal(3, registry.ReadBinary(RegistryRoot.LocalMachine, StartupApproval.RunKey, "ContosoTray")![0]);
+        Assert.Equal("RegistryAllUsers:ContosoTray", Assert.Single(journal.ReadAll()).EntryId);
         Assert.False(security.IsEnabled);
         Assert.False(startup.HasMessage);
     }
 
     [Fact]
-    public async Task DecliningTheAdministratorPromptPutsTheToggleBack()
+    public async Task WithoutAdministratorRightsTheToggleGoesBackAndSaysWhy()
     {
-        agent.Result = ElevatedRunResult.Declined;
+        agent.Result = ElevatedRunResult.Unavailable;
         StartupViewModel startup = await LoadAsync(CreateManager(false));
         StartupEntryViewModel vmware = Row(startup, "VMware User Process");
 
@@ -141,7 +143,7 @@ public sealed class StartupWorkflowTests : IDisposable
 
         Assert.False(vmware.IsEnabled);
         Assert.True(vmware.CanToggle);
-        Assert.Equal("VMware User Process was not changed: administrator approval was declined.", startup.MessageText);
+        Assert.Equal("VMware User Process was not changed: Bastion is not running as administrator. Close it and open it again.", startup.MessageText);
         Assert.Equal(0, registry.WriteCount);
         Assert.Empty(journal.ReadAll());
     }

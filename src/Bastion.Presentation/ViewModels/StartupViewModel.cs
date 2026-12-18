@@ -102,14 +102,13 @@ public sealed partial class StartupViewModel : ObservableObject
         }
 
         string unknownPublisher = formatter.GetString(StringKeys.StartupUnknownPublisher);
-        string administratorText = formatter.GetString(StringKeys.StartupNeedsAdministrator);
 
         allEntries.Clear();
 
         foreach (StartupEntry entry in entries)
         {
             string publisher = string.IsNullOrWhiteSpace(entry.Publisher) ? unknownPublisher : entry.Publisher;
-            allEntries.Add(new StartupEntryViewModel(entry, publisher, formatter.GetString(sourceKeys[entry.Location]), administratorText, ChangeEnabledAsync));
+            allEntries.Add(new StartupEntryViewModel(entry, publisher, formatter.GetString(sourceKeys[entry.Location]), ChangeEnabledAsync));
         }
 
         ApplyFilter();
@@ -125,10 +124,10 @@ public sealed partial class StartupViewModel : ObservableObject
         MessageText = string.Empty;
         StartupChangeResult result = await manager.SetEnabledAsync(row.Entry.Id, enabled, CancellationToken.None);
 
-        if (result == StartupChangeResult.Declined || result == StartupChangeResult.Failed)
+        if (result == StartupChangeResult.Declined || result == StartupChangeResult.NeedsAdministrator || result == StartupChangeResult.Failed)
         {
             row.Restore(!enabled);
-            MessageText = formatter.Format(result == StartupChangeResult.Declined ? StringKeys.StartupDeclined : StringKeys.StartupFailed, row.Name);
+            MessageText = formatter.Format(result == StartupChangeResult.Failed ? StringKeys.StartupFailed : StringKeys.StartupNeedsAdministrator, row.Name);
         }
 
         row.CanToggle = true;

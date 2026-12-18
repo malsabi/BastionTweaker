@@ -775,12 +775,8 @@
     <comment>Source column.</comment>
   </data>
   <data name="Startup_NeedsAdministrator" xml:space="preserve">
-    <value>Changing this needs administrator rights</value>
-    <comment>Tooltip of the shield beside a toggle.</comment>
-  </data>
-  <data name="Startup_Declined" xml:space="preserve">
-    <value>{0} was not changed: administrator approval was declined.</value>
-    <comment>Message after a declined prompt. {0} is an app name.</comment>
+    <value>{0} was not changed: Bastion is not running as administrator. Close it and open it again.</value>
+    <comment>Message when Bastion was started without administrator rights. {0} is an app name.</comment>
   </data>
   <data name="Startup_Failed" xml:space="preserve">
     <value>{0} could not be changed.</value>

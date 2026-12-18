@@ -34,7 +34,8 @@ public static class BastionServices
 
         // Git is looked up once, at start-up, on PATH only.
         string? gitPath = GitExecutableLocator.Find(Environment.GetEnvironmentVariable("PATH"));
-        services.AddSingleton<IGitRepository>(provider => new GitCommandRepository(provider.GetRequiredService<IProcessRunner>(), provider.GetRequiredService<IElevationService>(), gitPath));
+        // Git runs with the user's own rights, also when Bastion is elevated.
+        services.AddSingleton<IGitRepository>(provider => new GitCommandRepository(UserRightsProcessRunner.Create(provider.GetRequiredService<IElevationService>()), gitPath));
         services.AddSingleton<IStorageLocationsProvider, WindowsStorageLocationsProvider>();
         services.AddSingleton<INuGetLocator, NuGetLocalsLocator>();
         services.AddSingleton<IComponentStoreAnalyzer, DismComponentStoreAnalyzer>();

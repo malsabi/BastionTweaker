@@ -138,7 +138,6 @@ public static class StringKeys
     public const string StartupSourceFolderAllUsers = "Startup_Source_StartupFolderAllUsers";
     public const string StartupSourceScheduledTask = "Startup_Source_ScheduledTask";
     public const string StartupNeedsAdministrator = "Startup_NeedsAdministrator";
-    public const string StartupDeclined = "Startup_Declined";
     public const string StartupFailed = "Startup_Failed";
     public const string SettingsVersion = "Settings_Version";
     public const string SettingsAutomaticExclusion = "Settings_AutomaticExclusion";

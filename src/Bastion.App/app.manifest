@@ -5,8 +5,8 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <!-- The app runs as the user; elevated work goes to Bastion.Agent. -->
-        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
+        <!-- One administrator prompt per launch; the app then does all its work in-process. -->
+        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
       </requestedPrivileges>
     </security>
   </trustInfo>

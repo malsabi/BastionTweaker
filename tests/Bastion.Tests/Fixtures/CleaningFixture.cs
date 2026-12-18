@@ -84,7 +84,7 @@ public sealed class CleaningFixture : IDisposable
         AppDataRoot = Folder.CreateFolder("BastionData");
         AppData = new FixedAppDataFolder(AppDataRoot);
         NuGetLocator = machine.CreateNuGetLocator();
-        GitRepository = CreateGitRepository(new ProcessRunner(), false);
+        GitRepository = CreateGitRepository(new ProcessRunner());
 
         string bobProfile = Folder.CreateFolder(@"Users\bob");
         Folder.CreateFile($@"{BobTempFolder}\old.tmp", 5_000);
@@ -172,9 +172,9 @@ public sealed class CleaningFixture : IDisposable
     /// <summary>
     /// The real git repository service over the given runner, with the git found on PATH.
     /// </summary>
-    public static GitCommandRepository CreateGitRepository(IProcessRunner runner, bool isElevated)
+    public static GitCommandRepository CreateGitRepository(IProcessRunner runner)
     {
-        return MachineFixture.CreateGitRepository(runner, isElevated);
+        return MachineFixture.CreateGitRepository(runner);
     }
     #endregion
 }

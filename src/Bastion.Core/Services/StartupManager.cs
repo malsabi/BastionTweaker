@@ -10,9 +10,10 @@ namespace Bastion.Core.Services;
 /// are disabled or enabled. Every change is journaled and can be undone.
 ///
 /// Flow: find the entry again by its id; when it needs administrator rights and this
-/// process has none, or Windows refuses the write, hand the same change to the agent,
-/// elevated for that one command (the agent journals it); otherwise change it here and
-/// journal it.
+/// process has none, or Windows refuses the write, hand the same change to the elevated
+/// runner. The app runs as administrator, so it changes everything here and its runner
+/// only reports that rights are missing; the command-line agent relaunches itself
+/// elevated for that one command (and journals it). Otherwise change it here and journal it.
 /// </summary>
 public sealed class StartupManager
 {
@@ -135,6 +136,7 @@ public sealed class StartupManager
         {
             ElevatedRunResult.Succeeded => StartupChangeResult.Changed,
             ElevatedRunResult.Declined => StartupChangeResult.Declined,
+            ElevatedRunResult.Unavailable => StartupChangeResult.NeedsAdministrator,
             _ => StartupChangeResult.Failed
         };
     }

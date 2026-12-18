@@ -12,8 +12,9 @@ namespace Bastion.Tests.Storage;
 /// <summary>
 /// A bin or obj folder that git tracks any file in is "review", not safe. Bastion asks
 /// git and never reads the index itself. Without git, or outside a repository, the
-/// evidence rule alone decides; when git cannot answer, or Bastion runs elevated and so
-/// does not run git at all, the folder is "review". Git runs from PATH by full path, never
+/// evidence rule alone decides; when git cannot answer the folder is "review". Bastion runs
+/// elevated, so git is started with the signed-in user's own rights, and when those rights
+/// cannot be had the folder is "review" too. Git runs from PATH by full path, never
 /// with a scanned folder as its working folder, and with the repository's fsmonitor and
 /// hooks switched off, so a repository's own configuration cannot start a program.
 /// </summary>
@@ -96,7 +97,7 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
         RunGit(SourceRoot, "init", "-q");
         RunGit(SourceRoot, "add", "-f", "App/bin/Debug/App.dll");
         RecordingProcessRunner runner = new RecordingProcessRunner(new ProcessRunner());
-        fixture.GitRepository = new GitCommandRepository(runner, new FixedElevationService(false), null);
+        fixture.GitRepository = new GitCommandRepository(runner, null);
 
         Dictionary<string, JsonElement> findings = await ScanBuildOutputAsync();
 
@@ -105,14 +106,35 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
     }
 
     [Fact]
-    public async Task WhenElevatedGitIsNotRunAndBuildOutputIsMarkedForReviewAsync()
+    public async Task WhenElevatedGitRunsWithYourOwnRightsAndBuildOutputStaysSafeAsync()
     {
-        RecordingProcessRunner runner = new RecordingProcessRunner(new ProcessRunner());
-        fixture.GitRepository = CleaningFixture.CreateGitRepository(runner, true);
+        RunGit(SourceRoot, "init", "-q");
+        RecordingProcessRunner elevatedRunner = new RecordingProcessRunner(new ProcessResult { ExitCode = 1, ErrorOutput = "error: started with administrator rights" });
+        RecordingProcessRunner ownRightsRunner = new RecordingProcessRunner(new ProcessRunner());
+        fixture.GitRepository = CleaningFixture.CreateGitRepository(new UserRightsProcessRunner(new FixedElevationService(true), elevatedRunner, ownRightsRunner));
 
         Dictionary<string, JsonElement> findings = await ScanBuildOutputAsync();
 
-        Assert.Empty(runner.Calls);
+        Assert.Empty(elevatedRunner.Calls);
+        Assert.Equal(3, ownRightsRunner.Calls.Count);
+        Assert.All(findings.Values, finding =>
+        {
+            Assert.Equal("safe", finding.GetProperty("safety").GetString());
+            Assert.Equal(VerifiedKey, finding.GetProperty("explanationKey").GetString());
+        });
+        Assert.NotEmpty(await PlanBuildOutputAsync());
+    }
+
+    [Fact]
+    public async Task WhenYourOwnRightsCannotBeHadBuildOutputIsMarkedForReviewAsync()
+    {
+        RunGit(SourceRoot, "init", "-q");
+        RecordingProcessRunner elevatedRunner = new RecordingProcessRunner(new ProcessRunner());
+        fixture.GitRepository = CleaningFixture.CreateGitRepository(new UserRightsProcessRunner(new FixedElevationService(true), elevatedRunner, new RefusingProcessRunner()));
+
+        Dictionary<string, JsonElement> findings = await ScanBuildOutputAsync();
+
+        Assert.Empty(elevatedRunner.Calls);
         Assert.All(findings.Values, finding =>
         {
             Assert.Equal("review", finding.GetProperty("safety").GetString());
@@ -128,7 +150,7 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
     public async Task GitsAnswerDecidesBetweenTheEvidenceRuleAndReviewAsync(int exitCode, string errorOutput, string expectedSafety, string expectedKey)
     {
         RecordingProcessRunner runner = new RecordingProcessRunner(new ProcessResult { ExitCode = exitCode, ErrorOutput = errorOutput });
-        fixture.GitRepository = CleaningFixture.CreateGitRepository(runner, false);
+        fixture.GitRepository = CleaningFixture.CreateGitRepository(runner);
 
         Dictionary<string, JsonElement> findings = await ScanBuildOutputAsync();
 
@@ -145,7 +167,7 @@ public sealed class GitTrackedBuildOutputWorkflowTests : IDisposable
     {
         RunGit(SourceRoot, "init", "-q");
         RecordingProcessRunner runner = new RecordingProcessRunner(new ProcessRunner());
-        fixture.GitRepository = CleaningFixture.CreateGitRepository(runner, false);
+        fixture.GitRepository = CleaningFixture.CreateGitRepository(runner);
 
         await ScanBuildOutputAsync();
 

@@ -13,8 +13,10 @@ namespace Bastion.Windows.Storage.Sources;
 /// with care: by the full path found on PATH at start-up; with the Windows system folder
 /// as its working folder and the scanned folder passed with -C; with the repository's
 /// file-system monitor and hooks switched off (-c core.fsmonitor=false -c core.hooksPath=);
-/// with English messages, no prompts and no optional locks. When Bastion runs elevated,
-/// git is not run at all and the answer is <see cref="GitTracking.Failed"/>.
+/// with English messages, no prompts and no optional locks. Git always runs with the
+/// signed-in user's own rights: the runner given here starts it with the user's
+/// non-elevated token when Bastion is elevated, and when that is not possible git is not
+/// run and the answer is <see cref="GitTracking.Failed"/>, so the folder goes to review.
 ///
 /// The same care applies when git is asked for the top folder of a repository.
 ///
@@ -25,7 +27,6 @@ public sealed class GitCommandRepository : IGitRepository
 {
     #region Constants
     private const string NotRepositoryMessage = "not a git repository";
-    private const string ElevatedDetail = "Bastion runs elevated, so git was not run.";
     private const char RecordSeparator = '\0';
     #endregion
 
@@ -43,18 +44,17 @@ public sealed class GitCommandRepository : IGitRepository
 
     #region Fields
     private readonly IProcessRunner processRunner;
-    private readonly IElevationService elevationService;
     private readonly string? gitPath;
     #endregion
 
     /// <summary>
     /// Creates the service for the git executable at <paramref name="gitPath"/>, a full
-    /// path, or null when git is not installed.
+    /// path, or null when git is not installed. <paramref name="processRunner"/> must run
+    /// programs with the user's own rights, such as <see cref="Processes.UserRightsProcessRunner"/>.
     /// </summary>
-    public GitCommandRepository(IProcessRunner processRunner, IElevationService elevationService, string? gitPath)
+    public GitCommandRepository(IProcessRunner processRunner, string? gitPath)
     {
         this.processRunner = processRunner;
-        this.elevationService = elevationService;
         this.gitPath = gitPath;
     }
 
@@ -63,9 +63,6 @@ public sealed class GitCommandRepository : IGitRepository
     {
         if (gitPath == null)
             return new GitTrackingResult { State = GitTracking.GitNotInstalled };
-
-        if (elevationService.IsProcessElevated())
-            return new GitTrackingResult { State = GitTracking.Failed, Detail = ElevatedDetail };
 
         string[] arguments = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=", "-C", folder, "ls-files", "-z", "--cached", "--", "."];
         ProcessResult result;
@@ -102,9 +99,6 @@ public sealed class GitCommandRepository : IGitRepository
     public async Task<string?> FindRepositoryRootAsync(string folder, CancellationToken cancellationToken)
     {
         if (gitPath == null)
-            return null;
-
-        if (elevationService.IsProcessElevated())
             return null;
 
         string[] arguments = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=", "-C", folder, "rev-parse", "--show-toplevel"];

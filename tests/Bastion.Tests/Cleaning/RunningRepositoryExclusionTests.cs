@@ -67,13 +67,14 @@ public sealed class RunningRepositoryExclusionTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    public async Task WithoutGitTheNearestGitFolderAboveTheAgentIsUsedAsync(bool gitInstalled, bool elevated)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WithoutGitOrYourOwnRightsTheNearestGitFolderAboveTheAgentIsUsedAsync(bool gitInstalled)
     {
         RecordingProcessRunner runner = new RecordingProcessRunner(new ProcessRunner());
         string? gitPath = gitInstalled ? GitExecutableLocator.Find(Environment.GetEnvironmentVariable("PATH")) : null;
-        GitCommandRepository git = new GitCommandRepository(runner, new FixedElevationService(elevated), gitPath);
+        IProcessRunner gitRunner = gitInstalled ? new UserRightsProcessRunner(new FixedElevationService(true), runner, new RefusingProcessRunner()) : runner;
+        GitCommandRepository git = new GitCommandRepository(gitRunner, gitPath);
         fixture.AutomaticExclusions = new RunningRepositoryExclusion(git, AgentFolder);
 
         IReadOnlyList<string> exclusions = await fixture.AutomaticExclusions.GetExclusionsAsync(TestContext.Current.CancellationToken);
