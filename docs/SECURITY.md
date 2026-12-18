@@ -48,7 +48,7 @@ Each release has a `SHA256SUMS.txt` file next to the zips. Compare it with the f
 downloaded:
 
 ```powershell
-Get-FileHash .\Bastion-0.2.0-win-x64.zip -Algorithm SHA256
+Get-FileHash .\BastionTweaker-0.2.0-win-x64.zip -Algorithm SHA256
 ```
 
 The hash printed must match the line for that file in `SHA256SUMS.txt`. If it does not,
