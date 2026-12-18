@@ -1,7 +1,0 @@
-{
-  "codeConnect": {
-    "include": ["design/code-connect/*.figma.ts"],
-    "label": "WinUI XAML",
-    "language": "xml"
-  }
-}
