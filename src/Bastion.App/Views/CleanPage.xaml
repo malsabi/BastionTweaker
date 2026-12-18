@@ -2,6 +2,7 @@
 <!-- Figma: Screens / Clean - Before scan, Scanning, Results, Confirm and After cleaning. -->
 <Page
     x:Class="Bastion.App.Views.CleanPage"
+    NavigationCacheMode="Required"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Bastion.App.Controls"
