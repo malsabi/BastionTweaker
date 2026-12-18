@@ -2,9 +2,11 @@ namespace Bastion.Windows.Storage;
 
 /// <summary>
 /// Decides whether a bin or obj folder is proven build output. A restore leaves
-/// project.assets.json or a *.nuget.g.props file directly in obj, so an obj folder holding
-/// one counts, and a bin folder counts only when such an obj folder sits beside it. An
-/// obj folder that is a link proves nothing, and an unreadable one proves nothing.
+/// project.assets.json or a *.nuget.g.props file in obj, or in a folder directly inside
+/// obj (obj\&lt;name&gt;\, as some project layouts arrange it), so an obj folder holding one
+/// there counts, and a bin folder counts only when such an obj folder sits beside it.
+/// Nothing deeper counts. An obj folder or subfolder that is a link proves nothing, and an
+/// unreadable one proves nothing.
 /// </summary>
 public static class BuildOutputEvidence
 {
@@ -35,18 +37,53 @@ public static class BuildOutputEvidence
     }
 
     /// <summary>
-    /// True when the obj folder holds project.assets.json or a *.nuget.g.props file.
+    /// True when the obj folder, or a folder directly inside it, holds project.assets.json
+    /// or a *.nuget.g.props file. Links are not followed at either level.
     /// </summary>
     public static bool HasRestoreFiles(string objFolder)
     {
+        if (!IsRealFolder(objFolder))
+            return false;
+
+        if (HoldsRestoreFile(objFolder))
+            return true;
+
         try
         {
-            FileAttributes attributes = File.GetAttributes(objFolder);
+            return Directory.EnumerateDirectories(objFolder).Where(IsRealFolder).Any(HoldsRestoreFile);
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
-            if ((attributes & FileAttributes.Directory) == 0 || (attributes & FileAttributes.ReparsePoint) != 0)
-                return false;
+    private static bool HoldsRestoreFile(string folder)
+    {
+        try
+        {
+            return Directory.EnumerateFiles(folder).Select(Path.GetFileName).Any(IsRestoreFile);
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
-            return Directory.EnumerateFiles(objFolder).Select(Path.GetFileName).Any(IsRestoreFile);
+    private static bool IsRealFolder(string folder)
+    {
+        try
+        {
+            FileAttributes attributes = File.GetAttributes(folder);
+            return (attributes & FileAttributes.Directory) != 0 && (attributes & FileAttributes.ReparsePoint) == 0;
         }
         catch (IOException)
         {
