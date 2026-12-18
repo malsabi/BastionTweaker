@@ -139,15 +139,6 @@ public sealed class CleanResultsBuilder
         return Order(groups);
     }
 
-    /// <summary>
-    /// The component store finding the page offers as its own opt-in item, or null when
-    /// the scan has none to offer: DISM could not run, or there is nothing to reclaim.
-    /// </summary>
-    public static StorageFinding? FindComponentStore(StorageScanReport report)
-    {
-        return report.Findings.FirstOrDefault(IsComponentStoreItem);
-    }
-
     public IReadOnlyList<CategoryGroupViewModel> BuildReviewGroups(CleanScanResult scan)
     {
         HashSet<string> covered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

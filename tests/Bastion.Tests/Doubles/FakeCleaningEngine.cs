@@ -4,7 +4,8 @@ using Bastion.Core.Models;
 namespace Bastion.Tests.Doubles;
 
 /// <summary>
-/// Returns a prepared scan and clean run. A scan can be held open until cancelled.
+/// Returns a prepared scan, measurement and clean run. A scan or a measurement can be held open
+/// until cancelled.
 /// </summary>
 public sealed class FakeCleaningEngine : ICleaningEngine
 {
@@ -25,9 +26,25 @@ public sealed class FakeCleaningEngine : ICleaningEngine
     public List<CleanScanResult> Cleaned { get; } = [];
 
     /// <summary>
-    /// Whether each clean asked for the component store's cleanup, in order.
+    /// The component store measurement each clean was given, in order; null when it was left out.
     /// </summary>
-    public List<bool> ComponentStoreChoices { get; } = [];
+    public List<ComponentStoreMeasurement?> ComponentStoreChoices { get; } = [];
+
+    /// <summary>
+    /// The measurement the store holds; a finished measurement replaces it.
+    /// </summary>
+    public ComponentStoreMeasurement? StoredMeasurement { get; set; }
+
+    public ComponentStoreMeasurement? NextMeasurement { get; set; }
+
+    public Exception? MeasureFailure { get; set; }
+
+    /// <summary>
+    /// When set, a measurement waits for cancellation instead of finishing.
+    /// </summary>
+    public bool HoldMeasureUntilCancelled { get; set; }
+
+    public int MeasureCount { get; private set; }
     #endregion
 
     #region Public Methods
@@ -44,10 +61,29 @@ public sealed class FakeCleaningEngine : ICleaningEngine
         return NextScan ?? throw new InvalidOperationException("No scan was prepared.");
     }
 
-    public Task<CleanRun> CleanAsync(CleanScanResult scan, bool includeComponentStore, CancellationToken cancellationToken)
+    public ComponentStoreMeasurement? LoadComponentStoreMeasurement()
+    {
+        return StoredMeasurement;
+    }
+
+    public async Task<ComponentStoreMeasurement> MeasureComponentStoreAsync(CancellationToken cancellationToken)
+    {
+        MeasureCount++;
+
+        if (HoldMeasureUntilCancelled)
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+
+        if (MeasureFailure != null)
+            throw MeasureFailure;
+
+        StoredMeasurement = NextMeasurement ?? throw new InvalidOperationException("No measurement was prepared.");
+        return StoredMeasurement;
+    }
+
+    public Task<CleanRun> CleanAsync(CleanScanResult scan, ComponentStoreMeasurement? componentStore, CancellationToken cancellationToken)
     {
         Cleaned.Add(scan);
-        ComponentStoreChoices.Add(includeComponentStore);
+        ComponentStoreChoices.Add(componentStore);
         return Task.FromResult(NextRun ?? throw new InvalidOperationException("No run was prepared."));
     }
     #endregion

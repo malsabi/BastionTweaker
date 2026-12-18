@@ -12,7 +12,8 @@ namespace Bastion.Tests.Cleaning;
 /// The app's in-process engine, built from the same services as the agent: a scan reads
 /// every category, plans and journals the plan without deleting anything; Clean now
 /// plans again from that scan and deletes exactly what the agent's apply would, leaving
-/// review items and recent temporary files alone. The component store's cleanup runs only
+/// review items and recent temporary files alone. A scan never runs DISM: the component
+/// store is measured only when asked, the measurement is kept, and its cleanup runs only
 /// when ticked, after every deletion.
 /// </summary>
 public sealed class CleaningEngineWorkflowTests : IDisposable
@@ -33,6 +34,8 @@ public sealed class CleaningEngineWorkflowTests : IDisposable
         CleanScanResult scan = await engine.ScanAsync(null, TestContext.Current.CancellationToken);
 
         Assert.Equal(before, fixture.ListFiles());
+        Assert.Empty(fixture.DismRunner.StartedPrograms);
+        Assert.DoesNotContain(scan.Report.Findings, finding => finding.Category == StorageCategory.ComponentStore);
         Assert.NotEmpty(scan.Plan.Items);
         Assert.Contains(scan.Report.Findings, finding => finding.Safety == StorageSafety.Review);
         CleanRun journaled = Assert.Single(host.Services.GetRequiredService<ICleanJournal>().ReadAll());
@@ -49,7 +52,7 @@ public sealed class CleaningEngineWorkflowTests : IDisposable
         ICleaningEngine engine = host.Services.GetRequiredService<ICleaningEngine>();
         CleanScanResult scan = await engine.ScanAsync(null, TestContext.Current.CancellationToken);
 
-        CleanRun run = await engine.CleanAsync(scan, false, TestContext.Current.CancellationToken);
+        CleanRun run = await engine.CleanAsync(scan, null, TestContext.Current.CancellationToken);
 
         Assert.Equal(CleanOutcome.Completed, run.Outcome);
         Assert.Empty(run.Skipped);
@@ -63,6 +66,29 @@ public sealed class CleaningEngineWorkflowTests : IDisposable
     }
 
     [Fact]
+    public async Task MeasuringTheComponentStoreRunsTheAnalysisOnceAndKeepsTheResultAsync()
+    {
+        using StringAgentConsole console = new StringAgentConsole();
+        using IHost host = fixture.BuildHost([], console);
+        ICleaningEngine engine = host.Services.GetRequiredService<ICleaningEngine>();
+        Assert.Null(engine.LoadComponentStoreMeasurement());
+
+        ComponentStoreMeasurement measurement = await engine.MeasureComponentStoreAsync(TestContext.Current.CancellationToken);
+
+        Assert.Single(fixture.DismRunner.StartedPrograms);
+        Assert.Equal(fixture.Time.GetUtcNow(), measurement.MeasuredAt);
+        Assert.Equal((StorageCategory.ComponentStore, StorageAction.Compact), (measurement.Finding.Category, measurement.Finding.Action));
+        Assert.True(measurement.Finding.SizeOnDisk > 0);
+
+        // Another engine over the same data folder reads the kept measurement without running DISM.
+        using IHost later = fixture.BuildHost([], console);
+        ComponentStoreMeasurement? kept = later.Services.GetRequiredService<ICleaningEngine>().LoadComponentStoreMeasurement();
+        Assert.NotNull(kept);
+        Assert.Equal((measurement.MeasuredAt, measurement.Finding.Path, measurement.Finding.SizeOnDisk, measurement.Finding.Safety), (kept.MeasuredAt, kept.Finding.Path, kept.Finding.SizeOnDisk, kept.Finding.Safety));
+        Assert.Single(fixture.DismRunner.StartedPrograms);
+    }
+
+    [Fact]
     public async Task TheComponentStoreIsCleanedOnlyWhenTickedAndAfterEverythingElseAsync()
     {
         HashSet<string> before = fixture.ListFiles();
@@ -73,17 +99,18 @@ public sealed class CleaningEngineWorkflowTests : IDisposable
         using IHost host = fixture.BuildHost([], console);
         ICleaningEngine engine = host.Services.GetRequiredService<ICleaningEngine>();
         CleanScanResult scan = await engine.ScanAsync(null, TestContext.Current.CancellationToken);
-        StorageFinding componentStore = Assert.Single(scan.Report.Findings, finding => finding.Category == StorageCategory.ComponentStore);
+        ComponentStoreMeasurement measurement = await engine.MeasureComponentStoreAsync(TestContext.Current.CancellationToken);
         Assert.DoesNotContain(scan.Plan.Items, item => item.Kind == CleanItemKind.ComponentStoreCleanup);
 
-        CleanRun run = await engine.CleanAsync(scan, true, TestContext.Current.CancellationToken);
+        CleanRun run = await engine.CleanAsync(scan, measurement, TestContext.Current.CancellationToken);
 
         Assert.Equal(CleanOutcome.Completed, run.Outcome);
         Assert.Equal(1, fixture.Machine.ComponentStoreCleaner.RunCount);
+        Assert.Single(fixture.DismRunner.StartedPrograms);
         Assert.Equal(expected, filesWhenCleanupStarted);
         Assert.Equal(expected, fixture.ListFiles());
         CleanDeletion cleanup = Assert.Single(run.Deleted, deletion => deletion.Kind == CleanItemKind.ComponentStoreCleanup);
-        Assert.Equal((componentStore.Path, componentStore.SizeOnDisk, false), (cleanup.Path, cleanup.BytesFreed, cleanup.Removed));
+        Assert.Equal((measurement.Finding.Path, measurement.Finding.SizeOnDisk, false), (cleanup.Path, cleanup.BytesFreed, cleanup.Removed));
         Assert.Equal(run.Deleted[^1], cleanup);
     }
 
@@ -96,8 +123,9 @@ public sealed class CleaningEngineWorkflowTests : IDisposable
         using IHost host = fixture.BuildHost([], console);
         ICleaningEngine engine = host.Services.GetRequiredService<ICleaningEngine>();
         CleanScanResult scan = await engine.ScanAsync(null, TestContext.Current.CancellationToken);
+        ComponentStoreMeasurement measurement = await engine.MeasureComponentStoreAsync(TestContext.Current.CancellationToken);
 
-        CleanRun run = await engine.CleanAsync(scan, true, TestContext.Current.CancellationToken);
+        CleanRun run = await engine.CleanAsync(scan, measurement, TestContext.Current.CancellationToken);
 
         Assert.Equal(CleanOutcome.Completed, run.Outcome);
         CleanSkip skip = Assert.Single(run.Skipped);

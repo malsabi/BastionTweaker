@@ -88,14 +88,13 @@
                 <StackLayout Spacing="8" />
               </ItemsRepeater.Layout>
             </ItemsRepeater>
-            <!-- Figma: Components / Component store item. Off unless ticked; runs last. -->
+            <!-- Figma: Components / Component store item (State: Not measured, Measuring, Measured). Off unless ticked; runs last. -->
             <Border
                 Padding="16,12"
                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
-                CornerRadius="{ThemeResource ControlCornerRadius}"
-                Visibility="{x:Bind ViewModel.HasComponentStore, Mode=OneWay}">
+                CornerRadius="{ThemeResource ControlCornerRadius}">
               <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
@@ -109,13 +108,21 @@
                     MinWidth="0"
                     Padding="0"
                     VerticalAlignment="Center"
+                    IsEnabled="{x:Bind ViewModel.CanSelectComponentStore, Mode=OneWay}"
                     IsChecked="{x:Bind ViewModel.IsComponentStoreSelected, Mode=TwoWay}" />
                 <FontIcon Grid.Column="1" Glyph="&#xE7B8;" FontSize="16" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
                   <TextBlock x:Uid="CleanComponentStoreTitle" Style="{StaticResource BodyTextBlockStyle}" />
                   <TextBlock x:Uid="CleanComponentStoreNote" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="{x:Bind ViewModel.ComponentStoreStatusText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
-                <TextBlock Grid.Column="3" Text="{x:Bind ViewModel.ComponentStoreSizeText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                  <Button x:Uid="CleanComponentStoreMeasureButton" MinWidth="120" Command="{x:Bind ViewModel.MeasureComponentStoreCommand}" Visibility="{x:Bind ViewModel.IsComponentStoreNotMeasured, Mode=OneWay}" />
+                  <ProgressRing x:Uid="CleanComponentStoreRing" Width="16" Height="16" IsActive="{x:Bind ViewModel.IsMeasuringComponentStore, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsMeasuringComponentStore, Mode=OneWay}" />
+                  <Button x:Uid="CleanComponentStoreStopButton" MinWidth="120" Command="{x:Bind ViewModel.MeasureComponentStoreCancelCommand}" Visibility="{x:Bind ViewModel.IsMeasuringComponentStore, Mode=OneWay}" />
+                  <HyperlinkButton x:Uid="CleanComponentStoreMeasureAgainLink" Command="{x:Bind ViewModel.MeasureComponentStoreCommand}" Visibility="{x:Bind ViewModel.IsComponentStoreMeasured, Mode=OneWay}" />
+                  <TextBlock Text="{x:Bind ViewModel.ComponentStoreSizeText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.IsComponentStoreMeasured, Mode=OneWay}" />
+                </StackPanel>
               </Grid>
             </Border>
           </StackPanel>

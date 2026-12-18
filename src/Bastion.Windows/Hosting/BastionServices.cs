@@ -75,6 +75,7 @@ public static class BastionServices
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IAppDataFolder, LocalAppDataFolder>();
         services.AddSingleton<ICleanPlanStore, CleanPlanStore>();
+        services.AddSingleton<IComponentStoreMeasurementStore, ComponentStoreMeasurementStore>();
         services.AddSingleton<ICleanPlanner, CleanPlanner>();
         services.AddSingleton<ICleanExecutor, CleanExecutor>();
         services.AddSingleton<ICleanJournal, CleanJournal>();

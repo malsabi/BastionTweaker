@@ -23,5 +23,12 @@ public sealed class StorageScanRequest
     /// unless the person asks for it, because it cannot be stopped once started.
     /// </summary>
     public bool IncludeComponentStoreCleanup { get; init; }
+
+    /// <summary>
+    /// Whether the scan runs the component store analysis. DISM takes about ten minutes
+    /// for it, so it is off unless the caller asks: the app measures only when the person
+    /// presses Measure, and an automatic scan never does.
+    /// </summary>
+    public bool MeasureComponentStore { get; init; }
     #endregion
 }

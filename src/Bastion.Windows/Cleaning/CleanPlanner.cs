@@ -56,7 +56,8 @@ public sealed class CleanPlanner : ICleanPlanner
     public async Task<CleanPlan> CreatePlanAsync(StorageScanRequest request, CancellationToken cancellationToken)
     {
         StorageScanner chosen = request.IncludeComponentStoreCleanup ? scannerWithComponentStore : scanner;
-        StorageScanReport report = await chosen.ScanAsync(request, null, cancellationToken);
+        StorageScanRequest scanRequest = new StorageScanRequest { BuildRoots = request.BuildRoots, Exclusions = request.Exclusions, IncludeComponentStoreCleanup = request.IncludeComponentStoreCleanup, MeasureComponentStore = request.IncludeComponentStoreCleanup };
+        StorageScanReport report = await chosen.ScanAsync(scanRequest, null, cancellationToken);
         return await CreatePlanAsync(report, request, cancellationToken);
     }
 

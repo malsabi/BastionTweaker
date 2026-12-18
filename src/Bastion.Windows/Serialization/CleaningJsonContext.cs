@@ -12,9 +12,10 @@ namespace Bastion.Windows.Serialization;
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     WriteIndented = true,
-    Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<CleanItemKind>), typeof(CamelCaseEnumConverter<CleanMode>), typeof(CamelCaseEnumConverter<CleanOutcome>), typeof(CamelCaseEnumConverter<CleanSkipReason>), typeof(CamelCaseEnumConverter<AppTheme>), typeof(CamelCaseEnumConverter<StartupLocation>), typeof(CamelCaseEnumConverter<ServiceChangeKind>), typeof(CamelCaseEnumConverter<ServiceStartType>), typeof(CamelCaseEnumConverter<AppKind>)])]
+    Converters = [typeof(CamelCaseEnumConverter<StorageCategory>), typeof(CamelCaseEnumConverter<StorageSafety>), typeof(CamelCaseEnumConverter<StorageAction>), typeof(CamelCaseEnumConverter<CleanItemKind>), typeof(CamelCaseEnumConverter<CleanMode>), typeof(CamelCaseEnumConverter<CleanOutcome>), typeof(CamelCaseEnumConverter<CleanSkipReason>), typeof(CamelCaseEnumConverter<AppTheme>), typeof(CamelCaseEnumConverter<StartupLocation>), typeof(CamelCaseEnumConverter<ServiceChangeKind>), typeof(CamelCaseEnumConverter<ServiceStartType>), typeof(CamelCaseEnumConverter<AppKind>)])]
 [JsonSerializable(typeof(CleanPlan))]
 [JsonSerializable(typeof(CleanRun))]
+[JsonSerializable(typeof(ComponentStoreMeasurement))]
 [JsonSerializable(typeof(List<string>))]
 [JsonSerializable(typeof(AppSettings))]
 [JsonSerializable(typeof(StartupChange))]

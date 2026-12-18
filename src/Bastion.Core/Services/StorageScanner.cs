@@ -14,7 +14,8 @@ namespace Bastion.Core.Services;
 /// Flow: resolve locations, run the detectors side by side, pass every finding through
 /// the protected-folder policy, drop duplicates and findings inside excluded paths, then
 /// total per category. A detector
-/// that throws becomes an issue in the report instead of failing the scan.
+/// that throws becomes an issue in the report instead of failing the scan. The component
+/// store's detector runs only when the request asks to measure it.
 /// </summary>
 public sealed class StorageScanner
 {
@@ -47,9 +48,10 @@ public sealed class StorageScanner
         StorageLocations locations = locationsProvider.GetLocations(request);
         ProtectedStoragePolicy policy = new ProtectedStoragePolicy(locations);
         ExclusionList exclusions = new ExclusionList(request.Exclusions);
-        ProgressCounter counter = new ProgressCounter(detectors.Count, progress, policy, exclusions);
+        List<IStorageDetector> active = detectors.Where(detector => request.MeasureComponentStore || detector.Category != StorageCategory.ComponentStore).ToList();
+        ProgressCounter counter = new ProgressCounter(active.Count, progress, policy, exclusions);
 
-        List<Task<DetectorOutcome>> runs = detectors.Select(detector => RunDetectorAsync(detector, locations, counter, cancellationToken)).ToList();
+        List<Task<DetectorOutcome>> runs = active.Select(detector => RunDetectorAsync(detector, locations, counter, cancellationToken)).ToList();
         DetectorOutcome[] outcomes = await Task.WhenAll(runs);
 
         List<StorageFinding> findings = CollectFindings(outcomes, policy, exclusions);
@@ -60,7 +62,7 @@ public sealed class StorageScanner
             StartedAt = startedAt,
             Elapsed = stopwatch.Elapsed,
             IsElevated = elevationService.IsProcessElevated(),
-            Totals = BuildTotals(findings),
+            Totals = BuildTotals(active, findings),
             Findings = findings,
             Issues = issues
         };
@@ -117,9 +119,9 @@ public sealed class StorageScanner
             .ToList();
     }
 
-    private List<StorageCategoryTotal> BuildTotals(List<StorageFinding> findings)
+    private static List<StorageCategoryTotal> BuildTotals(List<IStorageDetector> active, List<StorageFinding> findings)
     {
-        return detectors
+        return active
             .Select(detector => detector.Category)
             .Distinct()
             .Select(category => BuildTotal(category, findings.Where(finding => finding.Category == category).ToList()))

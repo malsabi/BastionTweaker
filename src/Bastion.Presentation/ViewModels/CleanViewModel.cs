@@ -21,11 +21,16 @@ namespace Bastion.Presentation.ViewModels;
 /// plans again and applies that plan in one step. Review items are only ever listed, with
 /// a button to open their folder. The finished screen shows freed space and every skipped
 /// item, and tells the rest of the app a clean finished.
+///
+/// The component store is never measured by a scan. Its item shows the last measurement
+/// and its date, and DISM runs only when the person presses Measure; Stop cancels it. It
+/// can be ticked only when a measurement found something to reclaim.
 /// </summary>
 public sealed partial class CleanViewModel : ObservableObject
 {
     #region Constants
     private const double FullProgress = 100;
+    private const int StaleMeasurementDays = 30;
     #endregion
 
     #region Fields
@@ -35,7 +40,9 @@ public sealed partial class CleanViewModel : ObservableObject
     private readonly IMessenger messenger;
     private readonly DisplayFormatter formatter;
     private readonly CleanResultsBuilder builder;
+    private readonly TimeProvider timeProvider;
     private CleanScanResult? scan;
+    private ComponentStoreMeasurement? componentStoreMeasurement;
     private long foundSafeSize;
     private long foundReviewSize;
     #endregion
@@ -43,7 +50,7 @@ public sealed partial class CleanViewModel : ObservableObject
     #region Bindable Properties
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsReady), nameof(HasStarted), nameof(IsBusy), nameof(IsScanning), nameof(IsResults), nameof(IsFinished))]
-    [NotifyCanExecuteChangedFor(nameof(CleanNowCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CleanNowCommand), nameof(MeasureComponentStoreCommand))]
     public partial CleanPageState State { get; set; }
 
     [ObservableProperty]
@@ -90,14 +97,27 @@ public sealed partial class CleanViewModel : ObservableObject
     [ObservableProperty]
     public partial bool HasSkippedItems { get; set; }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsComponentStoreNotMeasured), nameof(IsMeasuringComponentStore), nameof(IsComponentStoreMeasured))]
+    [NotifyCanExecuteChangedFor(nameof(CleanNowCommand), nameof(MeasureComponentStoreCommand))]
+    public partial ComponentStoreState ComponentStoreState { get; set; }
+
     /// <summary>
-    /// True when the scan found a component store that Windows' cleanup could shrink.
+    /// True when the last measurement found space component cleanup could reclaim, so the
+    /// component store can be ticked.
     /// </summary>
     [ObservableProperty]
-    public partial bool HasComponentStore { get; set; }
+    [NotifyCanExecuteChangedFor(nameof(CleanNowCommand))]
+    public partial bool CanSelectComponentStore { get; set; }
 
     [ObservableProperty]
     public partial string ComponentStoreSizeText { get; set; } = string.Empty;
+
+    /// <summary>
+    /// "Not measured yet", the time measuring takes, or the date of the last measurement.
+    /// </summary>
+    [ObservableProperty]
+    public partial string ComponentStoreStatusText { get; set; } = string.Empty;
 
     /// <summary>
     /// Whether Clean now also runs the component store's cleanup. Off after every scan.
@@ -162,6 +182,30 @@ public sealed partial class CleanViewModel : ObservableObject
         }
     }
 
+    public bool IsComponentStoreNotMeasured
+    {
+        get
+        {
+            return ComponentStoreState == ComponentStoreState.NotMeasured;
+        }
+    }
+
+    public bool IsMeasuringComponentStore
+    {
+        get
+        {
+            return ComponentStoreState == ComponentStoreState.Measuring;
+        }
+    }
+
+    public bool IsComponentStoreMeasured
+    {
+        get
+        {
+            return ComponentStoreState == ComponentStoreState.Measured;
+        }
+    }
+
     public bool HasError
     {
         get
@@ -177,12 +221,13 @@ public sealed partial class CleanViewModel : ObservableObject
     public ObservableCollection<FindingRowViewModel> SkippedRows { get; } = [];
     #endregion
 
-    public CleanViewModel(ICleaningEngine engine, ICleanJournal journal, IDialogService dialogs, IShellLauncher shell, ILocalizedStrings strings, IMessenger messenger)
+    public CleanViewModel(ICleaningEngine engine, ICleanJournal journal, IDialogService dialogs, IShellLauncher shell, ILocalizedStrings strings, IMessenger messenger, TimeProvider timeProvider)
     {
         this.engine = engine;
         this.journal = journal;
         this.dialogs = dialogs;
         this.messenger = messenger;
+        this.timeProvider = timeProvider;
         formatter = new DisplayFormatter(strings);
         builder = new CleanResultsBuilder(formatter, shell.ShowInFolder);
         RefreshLastScan();
@@ -243,7 +288,8 @@ public sealed partial class CleanViewModel : ObservableObject
             return;
 
         CleanScanResult current = scan;
-        bool includeComponentStore = IsComponentStoreSelected && HasComponentStore;
+        ComponentStoreMeasurement? componentStore = IsComponentStoreSelected && CanSelectComponentStore ? componentStoreMeasurement : null;
+        bool includeComponentStore = componentStore != null;
         int count = current.Plan.Items.Count + (includeComponentStore ? 1 : 0);
         string title = formatter.FormatPlural(count, StringKeys.CleanConfirmTitleOne, StringKeys.CleanConfirmTitle, count);
         string message = formatter.Format(StringKeys.CleanConfirmMessage, formatter.FormatTotalSize(current.Plan.TotalSizeOnDisk));
@@ -263,7 +309,7 @@ public sealed partial class CleanViewModel : ObservableObject
 
         try
         {
-            CleanRun run = await engine.CleanAsync(current, includeComponentStore, CancellationToken.None);
+            CleanRun run = await engine.CleanAsync(current, componentStore, CancellationToken.None);
             ShowFinished(run);
             messenger.Send(new CleanFinishedMessage(run));
         }
@@ -274,13 +320,49 @@ public sealed partial class CleanViewModel : ObservableObject
 
         scan = null;
         HasSafeItems = false;
-        HasComponentStore = false;
         IsComponentStoreSelected = false;
     }
 
     private bool CanCleanNow()
     {
-        return State == CleanPageState.Results && (HasSafeItems || (HasComponentStore && IsComponentStoreSelected));
+        if (State != CleanPageState.Results || ComponentStoreState == ComponentStoreState.Measuring)
+            return false;
+
+        return HasSafeItems || (CanSelectComponentStore && IsComponentStoreSelected);
+    }
+
+    /// <summary>
+    /// Runs DISM's analysis, which takes about ten minutes. Stop cancels it and the last
+    /// measurement stays.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanMeasureComponentStore), IncludeCancelCommand = true)]
+    private async Task MeasureComponentStoreAsync(CancellationToken cancellationToken)
+    {
+        ComponentStoreMeasurement? previous = componentStoreMeasurement;
+        ErrorText = string.Empty;
+        IsComponentStoreSelected = false;
+        CanSelectComponentStore = false;
+        ComponentStoreStatusText = formatter.GetString(StringKeys.CleanComponentStoreMeasuring);
+        ComponentStoreState = ComponentStoreState.Measuring;
+
+        try
+        {
+            ShowComponentStore(await engine.MeasureComponentStoreAsync(cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            ShowComponentStore(previous);
+        }
+        catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException || exception is InvalidOperationException)
+        {
+            ErrorText = formatter.Format(StringKeys.CleanMeasureFailed, exception.Message);
+            ShowComponentStore(previous);
+        }
+    }
+
+    private bool CanMeasureComponentStore()
+    {
+        return State == CleanPageState.Results && ComponentStoreState != ComponentStoreState.Measuring;
     }
 
     private void ShowResults(CleanScanResult result)
@@ -289,12 +371,34 @@ public sealed partial class CleanViewModel : ObservableObject
         Replace(SafeGroups, builder.BuildSafeGroups(result.Plan));
         Replace(ReviewGroups, builder.BuildReviewGroups(result));
         HasSafeItems = result.Plan.Items.Count > 0;
-        StorageFinding? componentStore = CleanResultsBuilder.FindComponentStore(result.Report);
         IsComponentStoreSelected = false;
-        HasComponentStore = componentStore != null;
-        ComponentStoreSizeText = componentStore != null ? formatter.FormatTotalSize(componentStore.SizeOnDisk) : string.Empty;
+
+        // A measurement that is still running keeps its state; it shows when it finishes.
+        if (ComponentStoreState != ComponentStoreState.Measuring)
+            ShowComponentStore(engine.LoadComponentStoreMeasurement());
+
         SafeSummaryText = HasSafeItems ? formatter.FormatPlural(result.Plan.Items.Count, StringKeys.CleanSafeSummaryOne, StringKeys.CleanSafeSummary, result.Plan.Items.Count, formatter.FormatTotalSize(result.Plan.TotalSizeOnDisk)) : formatter.GetString(StringKeys.CleanNothingSafe);
         State = CleanPageState.Results;
+    }
+
+    private void ShowComponentStore(ComponentStoreMeasurement? measurement)
+    {
+        componentStoreMeasurement = measurement;
+
+        if (measurement == null)
+        {
+            ComponentStoreSizeText = string.Empty;
+            ComponentStoreStatusText = formatter.GetString(StringKeys.CleanComponentStoreNotMeasured);
+            CanSelectComponentStore = false;
+            ComponentStoreState = ComponentStoreState.NotMeasured;
+            return;
+        }
+
+        bool isOld = timeProvider.GetUtcNow() - measurement.MeasuredAt > TimeSpan.FromDays(StaleMeasurementDays);
+        ComponentStoreSizeText = formatter.FormatTotalSize(measurement.Finding.SizeOnDisk);
+        ComponentStoreStatusText = formatter.Format(isOld ? StringKeys.CleanComponentStoreMeasuredOld : StringKeys.CleanComponentStoreMeasured, formatter.FormatLongDate(measurement.MeasuredAt));
+        CanSelectComponentStore = measurement.Finding.SizeOnDisk > 0;
+        ComponentStoreState = ComponentStoreState.Measured;
     }
 
     private void ShowFinished(CleanRun run)

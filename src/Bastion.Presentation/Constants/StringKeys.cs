@@ -61,6 +61,11 @@ public static class StringKeys
     public const string CleanGroupOtherUsersTempCount = "Clean_GroupOtherUsersTempCount";
     public const string CleanConfirmComponentStore = "Clean_ConfirmComponentStore";
     public const string CleanCleaningDetailComponentStore = "Clean_CleaningDetailComponentStore";
+    public const string CleanComponentStoreNotMeasured = "Clean_ComponentStoreNotMeasured";
+    public const string CleanComponentStoreMeasuring = "Clean_ComponentStoreMeasuring";
+    public const string CleanComponentStoreMeasured = "Clean_ComponentStoreMeasured";
+    public const string CleanComponentStoreMeasuredOld = "Clean_ComponentStoreMeasuredOld";
+    public const string CleanMeasureFailed = "Clean_MeasureFailed";
     public const string CleanGroupVirtualMachines = "Clean_GroupVirtualMachines";
     public const string CleanGroupVirtualMachinesCount = "Clean_GroupVirtualMachinesCount";
     public const string CleanGroupNuGetPackages = "Clean_GroupNuGetPackages";

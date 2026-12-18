@@ -1650,4 +1650,40 @@
     <value>1 startup app can wait until you need it</value>
     <comment>Home suggestion for one startup app.</comment>
   </data>
+  <data name="Clean_ComponentStoreNotMeasured" xml:space="preserve">
+    <value>Not measured yet</value>
+    <comment>Component store item status before any measurement.</comment>
+  </data>
+  <data name="Clean_ComponentStoreMeasuring" xml:space="preserve">
+    <value>This takes about 10 minutes</value>
+    <comment>Component store item status while DISM measures it.</comment>
+  </data>
+  <data name="Clean_ComponentStoreMeasured" xml:space="preserve">
+    <value>Measured on {0}</value>
+    <comment>Component store item status. {0} is the long date of the last measurement.</comment>
+  </data>
+  <data name="Clean_ComponentStoreMeasuredOld" xml:space="preserve">
+    <value>Measured on {0}, more than 30 days ago</value>
+    <comment>Component store item status when the last measurement is older than 30 days. {0} is its long date.</comment>
+  </data>
+  <data name="Clean_MeasureFailed" xml:space="preserve">
+    <value>The component store could not be measured: {0}</value>
+    <comment>Error bar on the Clean page. {0} is the reason.</comment>
+  </data>
+  <data name="CleanComponentStoreMeasureButton.Content" xml:space="preserve">
+    <value>Measure</value>
+    <comment>Button on the component store item before it has been measured.</comment>
+  </data>
+  <data name="CleanComponentStoreMeasureAgainLink.Content" xml:space="preserve">
+    <value>Measure again</value>
+    <comment>Link on the component store item after a measurement.</comment>
+  </data>
+  <data name="CleanComponentStoreStopButton.Content" xml:space="preserve">
+    <value>Stop</value>
+    <comment>Stops measuring the component store.</comment>
+  </data>
+  <data name="CleanComponentStoreRing.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Measuring the component store</value>
+    <comment>Screen reader name of the progress ring on the component store item.</comment>
+  </data>
 </root>

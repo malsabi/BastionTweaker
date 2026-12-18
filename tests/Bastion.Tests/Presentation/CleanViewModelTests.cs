@@ -39,6 +39,7 @@ public sealed class CleanViewModelTests : IDisposable
     private readonly ScriptedDialogService dialogs = new ScriptedDialogService();
     private readonly RecordingShellLauncher shell = new RecordingShellLauncher();
     private readonly WeakReferenceMessenger messenger = new WeakReferenceMessenger();
+    private readonly FixedTimeProvider clock = new FixedTimeProvider(new DateTimeOffset(2026, 12, 18, 12, 0, 0, TimeSpan.Zero));
     private readonly CleanViewModel clean;
     #endregion
 
@@ -47,7 +48,7 @@ public sealed class CleanViewModelTests : IDisposable
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
         CleanJournal journal = new CleanJournal(new FixedAppDataFolder(folder.Root));
         engine.NextScan = CreateScan();
-        clean = new CleanViewModel(engine, journal, dialogs, shell, new ResourceFileStrings(), messenger);
+        clean = new CleanViewModel(engine, journal, dialogs, shell, new ResourceFileStrings(), messenger, clock);
     }
 
     #region Public Methods
@@ -98,7 +99,7 @@ public sealed class CleanViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task TheComponentStoreIsOfferedOnItsOwnAndOffUntilTicked()
+    public async Task AScanNeverMeasuresTheComponentStoreAndSaysItIsNotMeasuredYet()
     {
         engine.NextScan = WithNewCategories(CreateScan());
         engine.NextRun = CreateRun(engine.NextScan.Plan);
@@ -106,21 +107,63 @@ public sealed class CleanViewModelTests : IDisposable
 
         await clean.ScanCommand.ExecuteAsync(null);
 
-        Assert.True(clean.HasComponentStore);
-        Assert.False(clean.IsComponentStoreSelected);
-        Assert.Equal("3.5 GB", clean.ComponentStoreSizeText);
+        Assert.Equal(0, engine.MeasureCount);
+        Assert.True(clean.IsComponentStoreNotMeasured);
+        Assert.Equal("Not measured yet", clean.ComponentStoreStatusText);
+        Assert.Equal(string.Empty, clean.ComponentStoreSizeText);
+        Assert.False(clean.CanSelectComponentStore);
+        Assert.True(clean.MeasureComponentStoreCommand.CanExecute(null));
         Assert.DoesNotContain(ComponentStore, clean.SafeGroups.Concat(clean.ReviewGroups).SelectMany(group => group.AllRows).Select(row => row.Path));
         Assert.Equal("5 items, 4.6 GB. These are deleted when you press Clean now.", clean.SafeSummaryText);
 
         await clean.CleanNowCommand.ExecuteAsync(null);
 
-        Assert.Equal([false], engine.ComponentStoreChoices);
+        Assert.Equal([null], engine.ComponentStoreChoices);
         Assert.Equal("Clean 5 items?", dialogs.Asked[0].Title);
+    }
+
+    [Fact]
+    public async Task TheLastMeasurementShowsWithItsDateAndIsOffUntilTicked()
+    {
+        engine.StoredMeasurement = Measurement(3 * Gigabyte + Gigabyte / 2, new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
+
+        await clean.ScanCommand.ExecuteAsync(null);
+
+        Assert.True(clean.IsComponentStoreMeasured);
+        Assert.Equal("3.5 GB", clean.ComponentStoreSizeText);
+        Assert.Equal("Measured on 10 Dec 2026", clean.ComponentStoreStatusText);
+        Assert.True(clean.CanSelectComponentStore);
+        Assert.False(clean.IsComponentStoreSelected);
+        Assert.Equal(0, engine.MeasureCount);
+    }
+
+    [Fact]
+    public async Task AMeasurementOlderThanThirtyDaysSaysSo()
+    {
+        engine.StoredMeasurement = Measurement(Gigabyte, new DateTimeOffset(2026, 10, 2, 12, 0, 0, TimeSpan.Zero));
+
+        await clean.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal("Measured on 2 Oct 2026, more than 30 days ago", clean.ComponentStoreStatusText);
+        Assert.True(clean.CanSelectComponentStore);
+    }
+
+    [Fact]
+    public async Task AMeasurementWithNothingToReclaimCannotBeTicked()
+    {
+        engine.StoredMeasurement = Measurement(0, new DateTimeOffset(2026, 12, 17, 12, 0, 0, TimeSpan.Zero));
+
+        await clean.ScanCommand.ExecuteAsync(null);
+
+        Assert.True(clean.IsComponentStoreMeasured);
+        Assert.False(clean.CanSelectComponentStore);
     }
 
     [Fact]
     public async Task TickingTheComponentStoreAddsItToTheCleanAndSaysItCannotBeStopped()
     {
+        ComponentStoreMeasurement measurement = Measurement(3 * Gigabyte + Gigabyte / 2, new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
+        engine.StoredMeasurement = measurement;
         engine.NextScan = WithNewCategories(CreateScan());
         engine.NextRun = CreateRun(engine.NextScan.Plan);
         dialogs.Answer = true;
@@ -132,13 +175,14 @@ public sealed class CleanViewModelTests : IDisposable
         (string title, string message, string _, string _) = Assert.Single(dialogs.Asked);
         Assert.Equal("Clean 6 items?", title);
         Assert.EndsWith("Then Windows component cleanup runs. It takes several minutes and can't be stopped once started.", message, StringComparison.Ordinal);
-        Assert.Equal([true], engine.ComponentStoreChoices);
+        Assert.Same(measurement, Assert.Single(engine.ComponentStoreChoices));
         Assert.False(clean.IsComponentStoreSelected);
     }
 
     [Fact]
     public async Task OnlyTheComponentStoreCanStillBeCleanedWhenTicked()
     {
+        engine.StoredMeasurement = Measurement(Gigabyte, new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
         engine.NextScan = WithNewCategories(CreateScan(), false);
         await clean.ScanCommand.ExecuteAsync(null);
 
@@ -147,6 +191,62 @@ public sealed class CleanViewModelTests : IDisposable
         clean.IsComponentStoreSelected = true;
 
         Assert.True(clean.CleanNowCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task MeasureShowsTheWaitAndAFinishedMeasurementReplacesTheLastOne()
+    {
+        engine.StoredMeasurement = Measurement(Gigabyte, new DateTimeOffset(2026, 10, 2, 12, 0, 0, TimeSpan.Zero));
+        engine.NextMeasurement = Measurement(2 * Gigabyte, clock.GetUtcNow());
+        await clean.ScanCommand.ExecuteAsync(null);
+
+        await clean.MeasureComponentStoreCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, engine.MeasureCount);
+        Assert.True(clean.IsComponentStoreMeasured);
+        Assert.Equal("2.0 GB", clean.ComponentStoreSizeText);
+        Assert.Equal("Measured on 18 Dec 2026", clean.ComponentStoreStatusText);
+        Assert.Same(engine.NextMeasurement, engine.StoredMeasurement);
+    }
+
+    [Fact]
+    public async Task WhileMeasuringTheItemWaitsAndStopKeepsTheLastMeasurement()
+    {
+        engine.StoredMeasurement = Measurement(Gigabyte, new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
+        engine.HoldMeasureUntilCancelled = true;
+        await clean.ScanCommand.ExecuteAsync(null);
+        clean.IsComponentStoreSelected = true;
+
+        Task measuring = clean.MeasureComponentStoreCommand.ExecuteAsync(null);
+
+        Assert.True(clean.IsMeasuringComponentStore);
+        Assert.Equal("This takes about 10 minutes", clean.ComponentStoreStatusText);
+        Assert.False(clean.CanSelectComponentStore);
+        Assert.False(clean.IsComponentStoreSelected);
+        Assert.False(clean.CleanNowCommand.CanExecute(null));
+        Assert.False(clean.MeasureComponentStoreCommand.CanExecute(null));
+
+        clean.MeasureComponentStoreCancelCommand.Execute(null);
+        await measuring.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.True(clean.IsComponentStoreMeasured);
+        Assert.Equal("Measured on 10 Dec 2026", clean.ComponentStoreStatusText);
+        Assert.Equal("1.0 GB", clean.ComponentStoreSizeText);
+        Assert.True(clean.CanSelectComponentStore);
+        Assert.Equal(string.Empty, clean.ErrorText);
+    }
+
+    [Fact]
+    public async Task AFailedMeasurementSaysWhyAndKeepsTheLastState()
+    {
+        engine.MeasureFailure = new InvalidOperationException("DISM ended with code 5.");
+        await clean.ScanCommand.ExecuteAsync(null);
+
+        await clean.MeasureComponentStoreCommand.ExecuteAsync(null);
+
+        Assert.Equal("The component store could not be measured: DISM ended with code 5.", clean.ErrorText);
+        Assert.True(clean.IsComponentStoreNotMeasured);
+        Assert.Equal("Not measured yet", clean.ComponentStoreStatusText);
     }
 
     [Fact]
@@ -287,8 +387,8 @@ public sealed class CleanViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// Adds Windows' and another account's temporary files to the plan, and a component
-    /// store DISM says could shrink by 3.5 GB.
+    /// Adds Windows' and another account's temporary files to the plan. A scan never holds
+    /// the component store; it comes from the last measurement.
     /// </summary>
     private static CleanScanResult WithNewCategories(CleanScanResult scan, bool keepPlanItems = true)
     {
@@ -296,8 +396,7 @@ public sealed class CleanViewModelTests : IDisposable
         [
             .. scan.Report.Findings,
             Finding(StorageCategory.WindowsTemporaryFiles, WindowsTemp, Gigabyte / 20, StorageSafety.Safe, StorageExplanationKeys.WindowsTemp),
-            Finding(StorageCategory.OtherUsersTemporaryFiles, BobTemp, Gigabyte / 20, StorageSafety.Safe, StorageExplanationKeys.OtherUserTemp),
-            Finding(StorageCategory.ComponentStore, ComponentStore, 3 * Gigabyte + Gigabyte / 2, StorageSafety.Safe, StorageExplanationKeys.ComponentStore) with { Action = StorageAction.Compact }
+            Finding(StorageCategory.OtherUsersTemporaryFiles, BobTemp, Gigabyte / 20, StorageSafety.Safe, StorageExplanationKeys.OtherUserTemp)
         ];
         List<CleanPlanItem> items =
         [
@@ -307,6 +406,12 @@ public sealed class CleanViewModelTests : IDisposable
         items = keepPlanItems ? [.. scan.Plan.Items, .. items] : [];
         CleanPlan plan = new CleanPlan { Id = scan.Plan.Id, CreatedAt = scan.Plan.CreatedAt, Items = items, TotalSizeOnDisk = items.Sum(item => item.SizeOnDisk) };
         return new CleanScanResult { Request = scan.Request, Report = new StorageScanReport { Findings = findings }, Plan = plan };
+    }
+
+    private static ComponentStoreMeasurement Measurement(long size, DateTimeOffset measuredAt)
+    {
+        StorageFinding finding = Finding(StorageCategory.ComponentStore, ComponentStore, size, StorageSafety.Safe, StorageExplanationKeys.ComponentStore) with { Action = StorageAction.Compact };
+        return new ComponentStoreMeasurement { Finding = finding, MeasuredAt = measuredAt };
     }
 
     private static StorageFinding Finding(StorageCategory category, string path, long size, StorageSafety safety, string explanationKey)

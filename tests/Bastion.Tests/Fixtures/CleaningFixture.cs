@@ -95,6 +95,11 @@ public sealed class CleaningFixture : IDisposable
     /// from plays no part; tests may point it at a repository in the fixture.
     /// </summary>
     public IAutomaticExclusionSource AutomaticExclusions { get; set; } = new FixedAutomaticExclusions([]);
+
+    /// <summary>
+    /// Answers DISM's component store analysis with the recorded sample and remembers each run.
+    /// </summary>
+    public RecordedProcessRunner DismRunner { get; } = new RecordedProcessRunner(0, DismSamples.AnalyzeComponentStore);
     #endregion
 
     public CleaningFixture()
@@ -169,6 +174,7 @@ public sealed class CleaningFixture : IDisposable
         builder.Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Time));
         builder.Services.Replace(ServiceDescriptor.Singleton<IAppDataFolder>(AppData));
         machine.ReplaceAgentServices(builder.Services, Locations);
+        builder.Services.Replace(ServiceDescriptor.Singleton<IComponentStoreAnalyzer>(new DismComponentStoreAnalyzer(DismRunner)));
         builder.Services.Replace(ServiceDescriptor.Singleton<INuGetLocator>(NuGetLocator));
         builder.Services.Replace(ServiceDescriptor.Singleton(GitRepository));
         builder.Services.Replace(ServiceDescriptor.Singleton(AutomaticExclusions));

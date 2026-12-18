@@ -11,7 +11,8 @@ namespace Bastion.Tests.Storage;
 /// <summary>
 /// The whole storage scan, with every real detector pointed at a pretend machine in a
 /// temporary folder: what each category finds, how the protected-folder rule treats any
-/// finding, and how failures become issues.
+/// finding, and how failures become issues. The component store is analysed only when the
+/// request asks for it.
 /// </summary>
 public sealed class StorageScanWorkflowTests : IDisposable
 {
@@ -118,6 +119,23 @@ public sealed class StorageScanWorkflowTests : IDisposable
     }
 
     [Fact]
+    public async Task AnOrdinaryScanNeverRunsTheComponentStoreAnalysisAsync()
+    {
+        RecordedProcessRunner dism = new RecordedProcessRunner(0, DismSamples.AnalyzeComponentStore);
+        List<IStorageDetector> detectors = machine.CreateDetectors(dism);
+        CollectingProgress<StorageScanProgress> progress = new CollectingProgress<StorageScanProgress>();
+        StorageScanner scanner = new StorageScanner(detectors, new FixedLocationsProvider(machine.Locations), new FixedElevationService(true));
+
+        StorageScanReport report = await scanner.ScanAsync(new StorageScanRequest(), progress, TestContext.Current.CancellationToken);
+
+        Assert.Empty(dism.StartedPrograms);
+        Assert.Empty(FindingsOf(report, StorageCategory.ComponentStore));
+        Assert.DoesNotContain(report.Totals, total => total.Category == StorageCategory.ComponentStore);
+        Assert.Empty(report.Issues);
+        Assert.Equal(detectors.Count - 1, progress.Reports.Max(step => step.TotalCount));
+    }
+
+    [Fact]
     public async Task AnUnreadableTemporaryFolderAndAFailingDetectorBecomeIssuesAsync()
     {
         machine.Folder.DenyListing(@"Users\alice\AppData\Local\Temp");
@@ -125,7 +143,7 @@ public sealed class StorageScanWorkflowTests : IDisposable
         List<IStorageDetector> detectors = [broken, .. machine.CreateDetectors(null).Where(detector => detector.Category != StorageCategory.GameInstall)];
         CollectingProgress<StorageScanProgress> progress = new CollectingProgress<StorageScanProgress>();
 
-        StorageScanReport report = await new StorageScanner(detectors, new FixedLocationsProvider(machine.Locations), new FixedElevationService(false)).ScanAsync(new StorageScanRequest(), progress, TestContext.Current.CancellationToken);
+        StorageScanReport report = await new StorageScanner(detectors, new FixedLocationsProvider(machine.Locations), new FixedElevationService(false)).ScanAsync(new StorageScanRequest { MeasureComponentStore = true }, progress, TestContext.Current.CancellationToken);
 
         Assert.Contains(report.Issues, issue => issue.Category == StorageCategory.TemporaryFiles && issue.Message.Contains(@"alice\AppData\Local\Temp", StringComparison.Ordinal));
         Assert.Contains(report.Issues, issue => issue.Category == StorageCategory.GameInstall && issue.Message.Contains("simulated failure", StringComparison.Ordinal));
@@ -140,7 +158,7 @@ public sealed class StorageScanWorkflowTests : IDisposable
     private async Task<StorageScanReport> ScanAsync(List<IStorageDetector> detectors)
     {
         StorageScanner scanner = new StorageScanner(detectors, new FixedLocationsProvider(machine.Locations), new FixedElevationService(true));
-        return await scanner.ScanAsync(new StorageScanRequest(), null, TestContext.Current.CancellationToken);
+        return await scanner.ScanAsync(new StorageScanRequest { MeasureComponentStore = true }, null, TestContext.Current.CancellationToken);
     }
 
 

@@ -12,9 +12,9 @@ namespace Bastion.Agent.Commands;
 
 /// <summary>
 /// "scan storage [--build-root &lt;folder&gt;]... [--exclude &lt;path&gt;]...": runs every
-/// storage detector, leaves out findings inside excluded paths (given here or kept in the
-/// exclusion list), and prints the report as JSON on standard output, with progress on
-/// standard error. It only reads, so it runs without elevation too; the parts that need
+/// storage detector, the component store's DISM analysis included, leaves out findings
+/// inside excluded paths (given here or kept in the exclusion list), and prints the report
+/// as JSON on standard output, with progress on standard error. It only reads, so it runs without elevation too; the parts that need
 /// administrator rights then appear as issues in the report.
 /// </summary>
 public sealed class ScanCommand : IAgentCommand
@@ -87,7 +87,7 @@ public sealed class ScanCommand : IAgentCommand
             return AgentExitCode.UsageError;
 
         ExclusionList exclusions = await exclusionResolver.ResolveAsync(options.Exclusions, cancellationToken);
-        StorageScanRequest request = new StorageScanRequest { BuildRoots = options.BuildRoots, Exclusions = exclusions.Paths };
+        StorageScanRequest request = new StorageScanRequest { BuildRoots = options.BuildRoots, Exclusions = exclusions.Paths, MeasureComponentStore = true };
 
         if (!elevationService.IsProcessElevated())
             console.ErrorOutput.WriteLine(NotElevatedNote);
