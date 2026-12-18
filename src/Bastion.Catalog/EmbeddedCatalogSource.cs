@@ -14,7 +14,7 @@ namespace Bastion.Catalog;
 public sealed class EmbeddedCatalogSource : ICatalogSource
 {
     #region Constants
-    private const int SupportedSchemaVersion = 2;
+    private const int SupportedSchemaVersion = 3;
     #endregion
 
     #region Public Methods

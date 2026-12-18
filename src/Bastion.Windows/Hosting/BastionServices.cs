@@ -13,6 +13,7 @@ using Bastion.Windows.Startup;
 using Bastion.Windows.Storage;
 using Bastion.Windows.Storage.Detectors;
 using Bastion.Windows.Storage.Sources;
+using Bastion.Windows.Tweaks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -37,6 +38,15 @@ public static class BastionServices
     }
 
     /// <summary>
+    /// The account signed in to the desktop, from the shell's token. Per-user changes go to it.
+    /// </summary>
+    public static IServiceCollection AddDesktopUser(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IDesktopUser, ShellDesktopUser>();
+        return services;
+    }
+
+    /// <summary>
     /// The storage scan: one detector per category over replaceable sources.
     /// </summary>
     public static IServiceCollection AddBastionStorageScan(this IServiceCollection services)
@@ -44,7 +54,7 @@ public static class BastionServices
         services.TryAddSingleton<IElevationService, ElevationService>();
         services.AddSingleton<IDiskMap, DiskMap>();
         services.AddSingleton<FolderMeasurer>();
-        services.AddSingleton<IProcessRunner, ProcessRunner>();
+        services.TryAddSingleton<IProcessRunner, ProcessRunner>();
 
         // Git is looked up once, at start-up, on PATH only.
         string? gitPath = GitExecutableLocator.Find(Environment.GetEnvironmentVariable("PATH"));
@@ -54,7 +64,7 @@ public static class BastionServices
         services.AddSingleton<INuGetLocator, NuGetLocalsLocator>();
         services.AddSingleton<IComponentStoreAnalyzer, DismComponentStoreAnalyzer>();
         services.AddSingleton<IComponentStoreCleaner, DismComponentStoreCleaner>();
-        services.AddSingleton<ISystemFileSettings, WindowsSystemFileSettings>();
+        services.TryAddSingleton<ISystemFileSettings, WindowsSystemFileSettings>();
         services.AddSingleton<IVirtualMachineInventory, HypervisorInventory>();
         services.AddSingleton<IInstalledGameSource, SteamGameSource>();
         services.AddSingleton<IInstalledGameSource, EpicGameSource>();
@@ -117,11 +127,13 @@ public static class BastionServices
         services.TryAddSingleton(TimeProvider.System);
         services.AddTrustedData();
         services.TryAddSingleton<IElevationService, ElevationService>();
-        services.AddSingleton<IRegistryAccess, WindowsRegistryAccess>();
+        services.TryAddSingleton<IRegistryAccess, WindowsRegistryAccess>();
         services.TryAddSingleton<IFileDescriber, VersionInfoFileDescriber>();
         services.AddSingleton<IShortcutReader, ShellShortcutReader>();
-        services.AddSingleton<IScheduledTaskService, WindowsScheduledTaskService>();
-        services.AddSingleton(new StartupFolderPaths(Environment.GetFolderPath(Environment.SpecialFolder.Startup), Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup)));
+        services.TryAddSingleton<IScheduledTaskService, WindowsScheduledTaskService>();
+        services.AddDesktopUser();
+        // The user's Startup folder is the desktop user's, not the elevating account's.
+        services.AddSingleton(provider => new StartupFolderPaths(provider.GetRequiredService<IDesktopUser>().Find()?.StartupFolder ?? string.Empty, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup)));
         services.AddSingleton<IStartupSource, RegistryRunSource>();
         services.AddSingleton<IStartupSource, StartupFolderSource>();
         services.AddSingleton<IStartupSource, ScheduledTaskSource>();
@@ -145,6 +157,34 @@ public static class BastionServices
         services.AddSingleton<IServiceController, WindowsServiceController>();
         services.AddSingleton<IServiceJournal, ServiceJournal>();
         services.AddSingleton<ServiceManager>();
+        return services;
+    }
+
+    /// <summary>
+    /// Tweaks from the catalog: one handler per kind of change, the record of previous
+    /// values, the journal and the measurements tweaks show.
+    /// </summary>
+    public static IServiceCollection AddBastionTweaks(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddTrustedData();
+        services.AddDesktopUser();
+        services.TryAddSingleton<ICatalogSource, EmbeddedCatalogSource>();
+        services.TryAddSingleton<IProcessRunner, ProcessRunner>();
+        services.TryAddSingleton<IRegistryAccess, WindowsRegistryAccess>();
+        services.TryAddSingleton<IScheduledTaskService, WindowsScheduledTaskService>();
+        services.TryAddSingleton<ISystemFileSettings, WindowsSystemFileSettings>();
+        services.TryAddSingleton<IPowerSettings, WindowsPowerSettings>();
+        services.TryAddSingleton<IOptionalFeatures, DismOptionalFeatures>();
+        services.TryAddSingleton<IWindowsVersionSource, WindowsVersionSource>();
+        services.TryAddSingleton<ITweakMeasurements, SystemTweakMeasurements>();
+        services.AddSingleton<ITweakOperationHandler, RegistryTweakHandler>();
+        services.AddSingleton<ITweakOperationHandler, PowerSettingTweakHandler>();
+        services.AddSingleton<ITweakOperationHandler, ScheduledTaskTweakHandler>();
+        services.AddSingleton<ITweakOperationHandler, OptionalFeatureTweakHandler>();
+        services.AddSingleton<ITweakStateStore, TweakStateStore>();
+        services.AddSingleton<ITweakJournal, TweakJournal>();
+        services.AddSingleton<TweakManager>();
         return services;
     }
 

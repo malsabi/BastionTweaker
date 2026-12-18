@@ -13,5 +13,10 @@ public interface IScheduledTaskService
     /// <summary>
     /// Throws <see cref="UnauthorizedAccessException"/> without the rights to change it.
     /// </summary>
+    /// <summary>
+    /// Whether any task, by its full path, is enabled; null when it does not exist.
+    /// </summary>
+    public bool? IsTaskEnabled(string taskPath);
+
     public void SetEnabled(string taskPath, bool enabled);
 }

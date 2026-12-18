@@ -36,11 +36,20 @@ public sealed class WindowsScheduledTaskService : IScheduledTaskService
     private const int HighestRunLevel = 1;
     #endregion
 
+    #region Fields
+    private readonly IDesktopUser desktopUser;
+    #endregion
+
+    public WindowsScheduledTaskService(IDesktopUser desktopUser)
+    {
+        this.desktopUser = desktopUser;
+    }
+
     #region Public Methods
     public IReadOnlyList<ScheduledTaskInfo> GetTasks()
     {
         List<ScheduledTaskInfo> tasks = [];
-        CurrentUser user = CurrentUser.Get();
+        CurrentUser user = CurrentUser.Get(desktopUser.Find());
 
         try
         {
@@ -53,6 +62,20 @@ public sealed class WindowsScheduledTaskService : IScheduledTaskService
         }
 
         return tasks;
+    }
+
+    public bool? IsTaskEnabled(string taskPath)
+    {
+        try
+        {
+            dynamic service = Connect();
+            dynamic task = service.GetFolder(RootFolder).GetTask(taskPath);
+            return (bool)task.Enabled;
+        }
+        catch (COMException)
+        {
+            return null;
+        }
     }
 
     public void SetEnabled(string taskPath, bool enabled)
@@ -202,8 +225,8 @@ public sealed class WindowsScheduledTaskService : IScheduledTaskService
     #endregion
 
     /// <summary>
-    /// The signed-in account, matched by name, DOMAIN\name or SID. No account means
-    /// everyone, which also matches.
+    /// The account signed in to the desktop, matched by name, DOMAIN\name or SID. No
+    /// account means everyone, which also matches.
     /// </summary>
     private sealed class CurrentUser
     {
@@ -234,8 +257,14 @@ public sealed class WindowsScheduledTaskService : IScheduledTaskService
         #endregion
 
         #region Static Methods
-        public static CurrentUser Get()
+        public static CurrentUser Get(DesktopAccount? account)
         {
+            if (account != null)
+            {
+                int separator = account.Name.LastIndexOf('\\');
+                return new CurrentUser(separator >= 0 ? account.Name[(separator + 1)..] : account.Name, account.Sid);
+            }
+
             using WindowsIdentity identity = WindowsIdentity.GetCurrent();
             return new CurrentUser(Environment.UserName, identity.User?.Value);
         }

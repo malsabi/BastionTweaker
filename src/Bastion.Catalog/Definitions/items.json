@@ -1,6 +1,6 @@
 {
   "$schema": "../Schema/catalog.schema.json",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "items": [
     {
       "id": "storage.user-temp",

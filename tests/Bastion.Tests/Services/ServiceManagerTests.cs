@@ -60,6 +60,33 @@ public sealed class ServiceManagerTests : IDisposable
     }
 
     [Fact]
+    public async Task UndoNeverWritesAPreviousStartTypeOutsideTheKnownValuesAsync()
+    {
+        // A record changed by hand: the start type is a number, not one of the known values.
+        string journalFolder = folder.CreateFolder(@"journal\services");
+        File.WriteAllText(Path.Join(journalFolder, "20261218T144000000Z-tampered.json"), "{ \"id\": \"tampered\", \"serviceName\": \"ContosoSync\", \"displayName\": \"Contoso Sync\", \"kind\": \"startType\", \"wasStartType\": 7, \"startType\": \"manual\", \"changedAt\": \"2026-12-18T14:40:00+00:00\" }");
+
+        ServiceChangeOutcome undo = await manager.UndoAsync("tampered", TestContext.Current.CancellationToken);
+
+        Assert.NotEqual(ServiceChangeResult.Changed, undo.Result);
+        Assert.Equal(ServiceStartType.Automatic, host[SyncName].StartType);
+        Assert.Empty(host.Calls);
+    }
+
+    [Fact]
+    public async Task UndoReadsTheServiceFromTheMachineSoARecordNamingAWindowsServiceIsRefusedAsync()
+    {
+        ServiceChange tampered = new ServiceChange { Id = "tampered", ServiceName = SpoolerName, DisplayName = "Contoso Sync", Kind = ServiceChangeKind.StartType, WasStartType = ServiceStartType.Disabled, StartType = ServiceStartType.Automatic, ChangedAt = clock.GetUtcNow() };
+        journal.Write(tampered);
+
+        ServiceChangeOutcome undo = await manager.UndoAsync(tampered.Id, TestContext.Current.CancellationToken);
+
+        Assert.NotEqual(ServiceChangeResult.Changed, undo.Result);
+        Assert.Equal(ServiceStartType.Automatic, host[SpoolerName].StartType);
+        Assert.Empty(host.Calls);
+    }
+
+    [Fact]
     public async Task AServiceARunningServiceNeedsCannotBeTurnedOffOrStoppedAsync()
     {
         ServiceChangeOutcome off = await manager.SetStartTypeAsync(SyncName, ServiceStartType.Disabled, TestContext.Current.CancellationToken);

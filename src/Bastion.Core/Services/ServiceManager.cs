@@ -71,6 +71,12 @@ public sealed class ServiceManager
         if (change == null)
             return Task.FromResult(new ServiceChangeOutcome(ServiceChangeResult.NotFound, null));
 
+        // The record names the service and its previous state only. The service itself is
+        // read from the machine again below, and a previous state outside the known values
+        // is never written back.
+        if (!Enum.IsDefined(change.Kind) || !Enum.IsDefined(change.WasStartType))
+            return Task.FromResult(new ServiceChangeOutcome(ServiceChangeResult.Failed, null));
+
         return change.Kind switch
         {
             ServiceChangeKind.StartType => Task.Run(() => SetStartType(change.ServiceName, change.WasStartType, change.Id), cancellationToken),

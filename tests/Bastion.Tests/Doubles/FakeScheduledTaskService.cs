@@ -20,6 +20,11 @@ public sealed class FakeScheduledTaskService : IScheduledTaskService
         return Tasks.ToList();
     }
 
+    public bool? IsTaskEnabled(string taskPath)
+    {
+        return Tasks.FirstOrDefault(task => string.Equals(task.Path, taskPath, StringComparison.OrdinalIgnoreCase))?.IsEnabled;
+    }
+
     public void SetEnabled(string taskPath, bool enabled)
     {
         int index = Tasks.FindIndex(task => string.Equals(task.Path, taskPath, StringComparison.OrdinalIgnoreCase));

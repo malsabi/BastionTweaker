@@ -52,6 +52,44 @@ public sealed class FakeRegistry : IRegistryAccess
         WriteCount++;
         GetKey(root, keyPath)[valueName] = data.ToArray();
     }
+
+    public void SetValue(RegistryRoot root, string keyPath, string name, RegistryValueData value)
+    {
+        GetKey(root, keyPath)[name] = value;
+    }
+
+    public RegistryValueData? ReadValue(RegistryRoot root, string keyPath, string valueName)
+    {
+        if (!keys.TryGetValue(Join(root, keyPath), out Dictionary<string, object>? values) || !values.TryGetValue(valueName, out object? value))
+            return null;
+
+        return value switch
+        {
+            RegistryValueData data => data,
+            string text => new RegistryValueData(RegistryValueType.Text, text),
+            _ => new RegistryValueData(RegistryValueType.Other, string.Empty)
+        };
+    }
+
+    public void WriteValue(RegistryRoot root, string keyPath, string valueName, RegistryValueData value)
+    {
+        if (RefusedRoots.Contains(root))
+            throw new UnauthorizedAccessException($"Access to {root} is denied.");
+
+        WriteCount++;
+        GetKey(root, keyPath)[valueName] = value;
+    }
+
+    public void DeleteValue(RegistryRoot root, string keyPath, string valueName)
+    {
+        if (RefusedRoots.Contains(root))
+            throw new UnauthorizedAccessException($"Access to {root} is denied.");
+
+        WriteCount++;
+
+        if (keys.TryGetValue(Join(root, keyPath), out Dictionary<string, object>? values))
+            values.Remove(valueName);
+    }
     #endregion
 
     #region Private Methods

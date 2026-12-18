@@ -1870,4 +1870,92 @@
     <value>1 disk or checkpoint</value>
     <comment>Caption of the Virtual machines group when it holds one item.</comment>
   </data>
+  <data name="Tweak_GameBarRecording_Name" xml:space="preserve">
+    <value>Turn off Game Bar background recording</value>
+    <comment>Tweak name.</comment>
+  </data>
+  <data name="Tweak_GameBarRecording_Explanation" xml:space="preserve">
+    <value>Stops Windows from recording game play in the background.</value>
+    <comment>Tweak explanation.</comment>
+  </data>
+  <data name="Tweak_ReducedHibernation_Name" xml:space="preserve">
+    <value>Smaller hibernation file</value>
+    <comment>Tweak name.</comment>
+  </data>
+  <data name="Tweak_ReducedHibernation_Explanation" xml:space="preserve">
+    <value>Makes the hibernation file smaller and keeps Fast Startup.</value>
+    <comment>Tweak explanation, when the file size is unknown.</comment>
+  </data>
+  <data name="Tweak_FixedPageFile_Name" xml:space="preserve">
+    <value>Fixed page file size</value>
+    <comment>Tweak name.</comment>
+  </data>
+  <data name="Tweak_FixedPageFile_Explanation" xml:space="preserve">
+    <value>Sets the page file to one size so it never grows. Too small a size can close programs when memory runs out.</value>
+    <comment>Tweak explanation, when no peak use was measured.</comment>
+  </data>
+  <data name="Tweak_AdvertisingId_Name" xml:space="preserve">
+    <value>Turn off the advertising ID</value>
+    <comment>Tweak name.</comment>
+  </data>
+  <data name="Tweak_AdvertisingId_Explanation" xml:space="preserve">
+    <value>Apps can no longer use an ID to show you ads based on your activity.</value>
+    <comment>Tweak explanation.</comment>
+  </data>
+  <data name="Tweak_WebSearch_Name" xml:space="preserve">
+    <value>Turn off web results in Start search</value>
+    <comment>Tweak name.</comment>
+  </data>
+  <data name="Tweak_WebSearch_Explanation" xml:space="preserve">
+    <value>Start searches only this PC, not the web.</value>
+    <comment>Tweak explanation.</comment>
+  </data>
+  <data name="Tweak_DiagnosticData_Name" xml:space="preserve">
+    <value>Send only required diagnostic data</value>
+    <comment>Tweak name.</comment>
+  </data>
+  <data name="Tweak_DiagnosticData_Explanation" xml:space="preserve">
+    <value>Windows sends only the data it needs to stay secure and up to date.</value>
+    <comment>Tweak explanation.</comment>
+  </data>
+  <data name="Tweak_ActivityHistory_Name" xml:space="preserve">
+    <value>Turn off activity history</value>
+    <comment>Tweak name.</comment>
+  </data>
+  <data name="Tweak_ActivityHistory_Explanation" xml:space="preserve">
+    <value>Windows stops keeping a list of the apps and files you used.</value>
+    <comment>Tweak explanation.</comment>
+  </data>
+  <data name="Tweak_SuggestedApps_Name" xml:space="preserve">
+    <value>Turn off suggested apps and promotions</value>
+    <comment>Tweak name.</comment>
+  </data>
+  <data name="Tweak_SuggestedApps_Explanation" xml:space="preserve">
+    <value>No more suggested apps in Start, Settings and the lock screen.</value>
+    <comment>Tweak explanation.</comment>
+  </data>
+  <data name="Tweak_TipsNotifications_Name" xml:space="preserve">
+    <value>Turn off tips and suggestions notifications</value>
+    <comment>Tweak name.</comment>
+  </data>
+  <data name="Tweak_TipsNotifications_Explanation" xml:space="preserve">
+    <value>Windows stops sending notifications with tips about Windows.</value>
+    <comment>Tweak explanation.</comment>
+  </data>
+  <data name="Tweak_Widgets_Name" xml:space="preserve">
+    <value>Turn off Widgets</value>
+    <comment>Tweak name.</comment>
+  </data>
+  <data name="Tweak_Widgets_Explanation" xml:space="preserve">
+    <value>Removes the Widgets board and its button on the taskbar.</value>
+    <comment>Tweak explanation.</comment>
+  </data>
+  <data name="Tweak_FileExtensions_Name" xml:space="preserve">
+    <value>Show file name extensions</value>
+    <comment>Tweak name.</comment>
+  </data>
+  <data name="Tweak_FileExtensions_Explanation" xml:space="preserve">
+    <value>Shows endings like .exe and .pdf so you can tell files apart.</value>
+    <comment>Tweak explanation.</comment>
+  </data>
 </root>

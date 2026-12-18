@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security;
 using Bastion.Core.Enums;
 using Bastion.Core.Interfaces;
@@ -8,15 +9,29 @@ namespace Bastion.Windows.Startup;
 
 /// <summary>
 /// The registry in its 64-bit view, so the 32-bit Run key is read by its WOW6432Node
-/// path and never redirected.
+/// path and never redirected. The current user's root is HKEY_USERS\&lt;SID&gt; of the
+/// account signed in to the desktop, found from the shell's token, so per-user changes
+/// never land in the hive of the administrator who approved the elevation prompt.
 /// </summary>
 public sealed class WindowsRegistryAccess : IRegistryAccess
 {
+    #region Constants
+    private const char LineSeparator = '\n';
+    #endregion
+
+    #region Fields
+    private readonly IDesktopUser desktopUser;
+    #endregion
+
+    public WindowsRegistryAccess(IDesktopUser desktopUser)
+    {
+        this.desktopUser = desktopUser;
+    }
+
     #region Public Methods
     public IReadOnlyList<RegistryStringValue> ReadStrings(RegistryRoot root, string keyPath)
     {
-        using RegistryKey baseKey = OpenBase(root);
-        using RegistryKey? key = baseKey.OpenSubKey(keyPath);
+        using RegistryKey? key = OpenKey(root, keyPath, false);
 
         if (key == null)
             return [];
@@ -42,18 +57,84 @@ public sealed class WindowsRegistryAccess : IRegistryAccess
 
     public byte[]? ReadBinary(RegistryRoot root, string keyPath, string valueName)
     {
-        using RegistryKey baseKey = OpenBase(root);
-        using RegistryKey? key = baseKey.OpenSubKey(keyPath);
+        using RegistryKey? key = OpenKey(root, keyPath, false);
         return key?.GetValue(valueName) as byte[];
     }
 
     public void WriteBinary(RegistryRoot root, string keyPath, string valueName, byte[] data)
     {
+        Write(root, keyPath, key => key.SetValue(valueName, data, RegistryValueKind.Binary));
+    }
+
+    public RegistryValueData? ReadValue(RegistryRoot root, string keyPath, string valueName)
+    {
+        using RegistryKey? key = OpenKey(root, keyPath, false);
+
+        if (key == null || !key.GetValueNames().Contains(valueName, StringComparer.OrdinalIgnoreCase))
+            return null;
+
+        object? value = key.GetValue(valueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+
+        return key.GetValueKind(valueName) switch
+        {
+            RegistryValueKind.DWord when value is int number => new RegistryValueData(RegistryValueType.Dword, unchecked((uint)number).ToString(CultureInfo.InvariantCulture)),
+            RegistryValueKind.String when value is string text => new RegistryValueData(RegistryValueType.Text, text),
+            RegistryValueKind.MultiString when value is string[] lines => new RegistryValueData(RegistryValueType.MultiString, string.Join(LineSeparator, lines)),
+            _ => new RegistryValueData(RegistryValueType.Other, string.Empty)
+        };
+    }
+
+    public void WriteValue(RegistryRoot root, string keyPath, string valueName, RegistryValueData value)
+    {
+        (object data, RegistryValueKind kind) = value.Type switch
+        {
+            RegistryValueType.Dword => ((object)unchecked((int)uint.Parse(value.Text, NumberStyles.None, CultureInfo.InvariantCulture)), RegistryValueKind.DWord),
+            RegistryValueType.Text => (value.Text, RegistryValueKind.String),
+            RegistryValueType.MultiString => (value.Text.Split(LineSeparator), RegistryValueKind.MultiString),
+            _ => throw new ArgumentException("Only DWORD, string and multi-string values are written.", nameof(value))
+        };
+
+        Write(root, keyPath, key => key.SetValue(valueName, data, kind));
+    }
+
+    public void DeleteValue(RegistryRoot root, string keyPath, string valueName)
+    {
         try
         {
-            using RegistryKey baseKey = OpenBase(root);
-            using RegistryKey key = baseKey.CreateSubKey(keyPath, true);
-            key.SetValue(valueName, data, RegistryValueKind.Binary);
+            using RegistryKey? key = OpenKey(root, keyPath, true);
+            key?.DeleteValue(valueName, false);
+        }
+        catch (SecurityException exception)
+        {
+            throw new UnauthorizedAccessException(exception.Message, exception);
+        }
+    }
+    #endregion
+
+    #region Private Methods
+    /// <summary>
+    /// Reading the current user's keys without a desktop user finds nothing.
+    /// </summary>
+    private RegistryKey? OpenKey(RegistryRoot root, string keyPath, bool writable)
+    {
+        string? sid = root == RegistryRoot.CurrentUser ? desktopUser.Find()?.Sid : null;
+
+        if (root == RegistryRoot.CurrentUser && sid == null && !writable)
+            return null;
+
+        (RegistryHive hive, string path) = Resolve(root, keyPath, sid);
+        using RegistryKey baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+        return baseKey.OpenSubKey(path, writable);
+    }
+
+    private void Write(RegistryRoot root, string keyPath, Action<RegistryKey> write)
+    {
+        try
+        {
+            (RegistryHive hive, string path) = Resolve(root, keyPath, desktopUser.Find()?.Sid);
+            using RegistryKey baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+            using RegistryKey key = baseKey.CreateSubKey(path, true);
+            write(key);
         }
         catch (SecurityException exception)
         {
@@ -63,10 +144,19 @@ public sealed class WindowsRegistryAccess : IRegistryAccess
     #endregion
 
     #region Static Methods
-    private static RegistryKey OpenBase(RegistryRoot root)
+    /// <summary>
+    /// Where a key lives: the current user's keys are under HKEY_USERS\&lt;desktop SID&gt;.
+    /// Without a desktop user there is no current user to change, so it throws.
+    /// </summary>
+    public static (RegistryHive Hive, string Path) Resolve(RegistryRoot root, string keyPath, string? desktopSid)
     {
-        RegistryHive hive = root == RegistryRoot.CurrentUser ? RegistryHive.CurrentUser : RegistryHive.LocalMachine;
-        return RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+        if (root == RegistryRoot.LocalMachine)
+            return (RegistryHive.LocalMachine, keyPath);
+
+        if (string.IsNullOrEmpty(desktopSid) || !desktopSid.StartsWith("S-1-", StringComparison.Ordinal) || desktopSid.Contains('\\', StringComparison.Ordinal))
+            throw new UnauthorizedAccessException("No account is signed in to the desktop, so there are no per-user settings to change.");
+
+        return (RegistryHive.Users, desktopSid + "\\" + keyPath);
     }
     #endregion
 }

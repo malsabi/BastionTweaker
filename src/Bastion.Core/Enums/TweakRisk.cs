@@ -1,23 +1,17 @@
 namespace Bastion.Core.Enums;
 
 /// <summary>
-/// How much a tweak can disturb the system if it behaves unexpectedly.
-/// The app uses this to decide how loudly to warn before applying a tweak.
+/// The label a tweak carries on the Tweaks page.
 /// </summary>
 public enum TweakRisk
 {
     /// <summary>
-    /// Cosmetic or easily noticed and undone, such as a visual setting.
+    /// Well understood and fully reversible; "Recommended for this PC" applies these.
     /// </summary>
-    Low,
+    Safe,
 
     /// <summary>
-    /// Changes behaviour that other software may rely on, such as a service start type.
+    /// Fine for some PCs and not for others, so it is only ever applied by hand.
     /// </summary>
-    Medium,
-
-    /// <summary>
-    /// Touches security or stability features, such as virtualization-based security.
-    /// </summary>
-    High
+    YourChoice
 }

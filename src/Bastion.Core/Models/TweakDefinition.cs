@@ -3,48 +3,36 @@ using Bastion.Core.Enums;
 namespace Bastion.Core.Models;
 
 /// <summary>
-/// Describes one tweak as data: what it is called, what it does and how careful
-/// the user should be with it. The steps that apply and revert the tweak are added
-/// to this model when the first tweak is implemented.
+/// One tweak as data: its name and explanation (string keys), where it is listed, how it
+/// is labelled, where it applies and the changes it makes. Detecting, applying and undoing
+/// are the same for every tweak and work only from <see cref="Operations"/>.
 /// </summary>
 public sealed class TweakDefinition
 {
     #region Properties
     /// <summary>
-    /// Stable identifier in dotted lowercase form, such as "gaming.game-mode".
-    /// It never changes once published, because saved state refers to it.
+    /// Stable identifier in dotted lowercase form, such as "privacy.advertising-id". It
+    /// never changes once published, because saved state refers to it.
     /// </summary>
     public required string Id { get; init; }
 
-    /// <summary>
-    /// Short English name shown in lists.
-    /// </summary>
-    public required string Name { get; init; }
+    public required string NameKey { get; init; }
 
-    /// <summary>
-    /// One or two English sentences that explain the effect of the tweak.
-    /// </summary>
-    public required string Description { get; init; }
+    public required string ExplanationKey { get; init; }
 
-    /// <summary>
-    /// Category identifier used to group tweaks, such as "gaming" or "privacy".
-    /// </summary>
-    public required string Category { get; init; }
+    public TweakGroup Group { get; init; }
 
-    /// <summary>
-    /// How much the tweak can disturb the system.
-    /// </summary>
     public TweakRisk Risk { get; init; }
 
-    /// <summary>
-    /// True when applying or reverting the tweak needs administrator rights,
-    /// which means the work is handed to the agent.
-    /// </summary>
-    public bool RequiresElevation { get; init; }
+    public bool RequiresRestart { get; init; }
+
+    public TweakApplicability AppliesTo { get; set; } = new TweakApplicability();
 
     /// <summary>
-    /// True when the change takes effect only after a restart.
+    /// A measurement shown with the tweak, such as pageFile for the page file's peak use.
     /// </summary>
-    public bool RequiresRestart { get; init; }
+    public string? Measurement { get; init; }
+
+    public required IReadOnlyList<TweakOperation> Operations { get; init; }
     #endregion
 }

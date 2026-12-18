@@ -4,7 +4,9 @@ using Bastion.Core.Models;
 namespace Bastion.Core.Interfaces;
 
 /// <summary>
-/// The registry reads and writes startup entries need, in the 64-bit view.
+/// The registry reads and writes startup entries and tweaks need, in the 64-bit view.
+/// <see cref="RegistryRoot.CurrentUser"/> is the hive of the account signed in to the
+/// desktop, which is not always the account Bastion runs as.
 /// </summary>
 public interface IRegistryAccess
 {
@@ -21,4 +23,20 @@ public interface IRegistryAccess
     /// <see cref="UnauthorizedAccessException"/> without the rights to write.
     /// </summary>
     public void WriteBinary(RegistryRoot root, string keyPath, string valueName, byte[] data);
+
+    /// <summary>
+    /// A DWORD, string or multi-string value as text; another type reads as
+    /// <see cref="RegistryValueType.Other"/>. Null when the key or value is missing.
+    /// </summary>
+    public RegistryValueData? ReadValue(RegistryRoot root, string keyPath, string valueName);
+
+    /// <summary>
+    /// Writes a DWORD, string or multi-string value, creating the key when needed.
+    /// </summary>
+    public void WriteValue(RegistryRoot root, string keyPath, string valueName, RegistryValueData value);
+
+    /// <summary>
+    /// Removes a value; a missing key or value is left as it is.
+    /// </summary>
+    public void DeleteValue(RegistryRoot root, string keyPath, string valueName);
 }

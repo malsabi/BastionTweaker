@@ -13,7 +13,7 @@ namespace Bastion.Tests.Catalog;
 public sealed class CatalogWorkflowTests
 {
     #region Constants
-    private const string GameModeTweakId = "gaming.game-mode";
+    private const string FileExtensionsTweakId = "file-explorer.file-name-extensions";
     #endregion
 
     #region Static Fields
@@ -28,7 +28,7 @@ public sealed class CatalogWorkflowTests
 
         TweakCatalog catalog = await source.LoadAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(2, catalog.SchemaVersion);
+        Assert.Equal(3, catalog.SchemaVersion);
         Assert.NotEmpty(catalog.Tweaks);
         Assert.NotEmpty(catalog.Items);
         Assert.Contains(catalog.Recommendations, recommendation => recommendation.AppliesTo == CatalogTarget.Service);
@@ -37,9 +37,10 @@ public sealed class CatalogWorkflowTests
         List<string> identifiers = catalog.Tweaks.Select(tweak => tweak.Id).Concat(catalog.Items.Select(item => item.Id)).Concat(catalog.Recommendations.Select(recommendation => recommendation.Id)).ToList();
         Assert.Equal(identifiers.Count, identifiers.Distinct(StringComparer.Ordinal).Count());
 
-        TweakDefinition gameMode = Assert.Single(catalog.Tweaks, tweak => string.Equals(tweak.Id, GameModeTweakId, StringComparison.Ordinal));
-        Assert.Equal(TweakRisk.Low, gameMode.Risk);
-        Assert.False(gameMode.RequiresElevation);
+        TweakDefinition fileExtensions = Assert.Single(catalog.Tweaks, tweak => string.Equals(tweak.Id, FileExtensionsTweakId, StringComparison.Ordinal));
+        Assert.Equal((TweakRisk.Safe, TweakGroup.FileExplorer), (fileExtensions.Risk, fileExtensions.Group));
+        TweakOperation operation = Assert.Single(fileExtensions.Operations);
+        Assert.Equal((TweakOperationKind.RegistryValue, RegistryRoot.CurrentUser, RegistryValueType.Dword, "HideFileExt", "0"), (operation.Kind, operation.Root, operation.ValueType, operation.ValueName, operation.Applied));
     }
 
     [Theory]
@@ -58,8 +59,8 @@ public sealed class CatalogWorkflowTests
     {
         const string brokenDocument = """
             {
-              "schemaVersion": 2,
-              "tweaks": [ { "id": "gaming.broken", "name": "Broken", "risk": "extreme" } ]
+              "schemaVersion": 3,
+              "tweaks": [ { "id": "gaming.broken", "nameKey": "Tweak_Broken_Name", "risk": "extreme" } ]
             }
             """;
         using JsonDocument document = JsonDocument.Parse(brokenDocument);
@@ -74,7 +75,7 @@ public sealed class CatalogWorkflowTests
     {
         const string brokenDocument = """
             {
-              "schemaVersion": 2,
+              "schemaVersion": 3,
               "recommendations": [
                 { "id": "services.broken", "name": "Broken", "appliesTo": "service", "recommendation": "keep", "reason": "No way to match it." },
                 { "id": "services.unknown", "name": "Unknown", "appliesTo": "service", "serviceNames": [ "Unknown" ], "recommendation": "maybe", "reason": "Unknown value." }
