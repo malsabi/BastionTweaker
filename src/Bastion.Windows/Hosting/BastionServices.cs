@@ -14,6 +14,8 @@ using Bastion.Windows.Storage;
 using Bastion.Windows.Storage.Detectors;
 using Bastion.Windows.Storage.Sources;
 using Bastion.Windows.Tweaks;
+using Bastion.Windows.Unlock;
+using Bastion.Windows.Install;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -185,6 +187,24 @@ public static class BastionServices
         services.AddSingleton<ITweakStateStore, TweakStateStore>();
         services.AddSingleton<ITweakJournal, TweakJournal>();
         services.AddSingleton<TweakManager>();
+        return services;
+    }
+
+    /// <summary>
+    /// Unlock: finding holders, the refusal policy, deleting with the cleaner's deleter and
+    /// the queue the installed sign-in task empties.
+    /// </summary>
+    public static IServiceCollection AddBastionUnlock(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddTrustedData();
+        services.TryAddSingleton<IInstallLocation, InstallLocation>();
+        services.TryAddSingleton<IHolderFinder, WindowsHolderFinder>();
+        services.TryAddSingleton<IUnlockFileSystem, WindowsUnlockFileSystem>();
+        services.TryAddSingleton(provider => new UnlockPolicy(UnlockLocationsReader.Read(provider.GetRequiredService<IStorageLocationsProvider>(), provider.GetRequiredService<IInstallLocation>())));
+        services.TryAddSingleton<IPendingDeleteStore, PendingDeleteStore>();
+        services.TryAddSingleton<IUnlockJournal, UnlockJournal>();
+        services.TryAddSingleton<UnlockManager>();
         return services;
     }
 
