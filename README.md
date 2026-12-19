@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/logo.png" alt="Bastion Tweaker logo" width="96" height="96">
+  <img src="src/Bastion.App/Assets/Bastion.png" alt="Bastion Tweaker logo" width="96" height="96">
 </p>
 
 <h1 align="center">Bastion Tweaker</h1>
@@ -15,11 +15,6 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-green" alt="MIT licence"></a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
-  <img src="docs/images/home-light.png" alt="The Home page: drives, running processes, the last clean and suggestions">
-</picture>
-
 ## Features
 
 - **Clean.** Scans your drives in the background and sorts what it finds into **Safe to clean** and **Review**. One button cleans the safe part: build output, package caches and old temporary files. Component store cleanup is a separate item that you tick yourself. Anything marked Review is only shown, with a button to open its folder.
@@ -33,32 +28,8 @@
 - **Home.** Your drives, running processes and the last clean at a glance, plus suggestions that link to the page that makes the change.
 - Follows your Windows theme (light or dark) and accent colour, and works in high contrast.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/clean-dark.png">
-  <img src="docs/images/clean-light.png" alt="The Clean page after a scan: items that are safe to clean, the component store and items for review">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/startup-dark.png">
-  <img src="docs/images/startup-light.png" alt="The Startup page: apps that start at sign-in, grouped by where they start from, with a toggle each">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/services-dark.png">
-  <img src="docs/images/services-light.png" alt="The Services page: third-party services with recommendations, start types and Start or Stop">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/tweaks-dark.png">
-  <img src="docs/images/tweaks-light.png" alt="The Tweaks page: the reset banner, Recommended for this PC, and tweaks with risk labels and toggles">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/unlock-dark.png">
-  <img src="docs/images/unlock-light.png" alt="The Unlock page: the apps and service holding a file, with Close app, End process, Stop service and Delete">
-</picture>
-
-The screenshots show sample data: a fictional PC with a user named alex.
+<!-- screenshots:start -->
+<!-- screenshots:end -->
 
 ## Download
 
@@ -75,11 +46,6 @@ The screenshots show sample data: a fictional PC with a user named alex.
 
 Automatic scans need Bastion installed for all users. In **Settings**, select **Install** under Automatic scans. Bastion copies itself to `Program Files\Bastion Tweaker`, where only administrators can change it, checks every copied file against the list built into the app, and adds a Start menu shortcut and an entry in **Installed apps**. Uninstalling from there also removes the scheduled scans.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
-  <img src="docs/images/settings-light.png" alt="Settings: exclusions, build folders, and Automatic scans with the Install card">
-</picture>
-
 Bastion asks for administrator rights when it starts. Releases are not code-signed yet, so SmartScreen may warn you the first time. If it does, choose **More info**, then **Run anyway**.
 
 ## How to use
@@ -95,11 +61,6 @@ Bastion asks for administrator rights when it starts. Releases are not code-sign
 4. On **Tweaks**, turn a tweak on or off with its toggle, or select **Recommended for this PC** to apply all Safe tweaks at once.
 5. On **Unlock**, select **Browse file** or **Browse folder**. Close or end what holds it, then select **Delete**. If something can't be released, **Delete at next restart** removes the item the next time you sign in (installed copy only).
 6. **History** lists what you changed. Select **Undo** next to a startup, service or tweak change to reverse it.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/apps-dark.png">
-  <img src="docs/images/apps-light.png" alt="The Apps page: desktop and Store apps with icons, size, last use and Uninstall">
-</picture>
 
 ## Requirements
 
