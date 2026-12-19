@@ -1,4 +1,4 @@
-using System.Security.AccessControl;
+﻿using System.Security.AccessControl;
 using System.Security.Principal;
 using Bastion.Tests.Doubles;
 using Bastion.Tests.Fixtures;
@@ -17,62 +17,114 @@ public sealed class TrustedStorageWorkflowTests
     private static readonly SecurityIdentifier administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
     private static readonly SecurityIdentifier users = new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null);
     private static readonly SecurityIdentifier creatorOwner = new SecurityIdentifier(WellKnownSidType.CreatorOwnerSid, null);
+    private static readonly SecurityIdentifier guests = new SecurityIdentifier(WellKnownSidType.BuiltinGuestsSid, null);
     #endregion
 
     #region Public Methods
     [Fact]
     public void TheAccessListBastionCreatesLetsOnlyAdministratorsAndSystemWrite()
     {
-        DirectorySecurity security = AdministratorsOnlyPolicy.CreateSecurity();
+        SkipUnlessElevated();
+        using TemporaryFolder folder = new TemporaryFolder();
+
+        DirectorySecurity security = CreateRealFolder(folder, "data", _ => { });
 
         Assert.Null(AdministratorsOnlyPolicy.FindProblem(security));
         Assert.True(security.AreAccessRulesProtected);
         Assert.Equal(administrators, security.GetOwner(typeof(SecurityIdentifier)));
+        TrustedDataFolder.Verify(folder.PathOf("data"));
     }
 
     [Fact]
     public void AFolderUsersCanWriteToIsRefused()
     {
-        DirectorySecurity security = AdministratorsOnlyPolicy.CreateSecurity();
-        security.AddAccessRule(new FileSystemAccessRule(users, FileSystemRights.Modify, AccessControlType.Allow));
+        SkipUnlessElevated();
+        using TemporaryFolder folder = new TemporaryFolder();
 
-        Assert.NotNull(AdministratorsOnlyPolicy.FindProblem(security));
+        CreateRealFolder(folder, "data", security => security.AddAccessRule(new FileSystemAccessRule(users, FileSystemRights.Modify, AccessControlType.Allow)));
+
+        TrustedStorageException exception = Assert.Throws<TrustedStorageException>(() => TrustedDataFolder.Verify(folder.PathOf("data")));
+        Assert.Contains("can change it", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void AFolderWhereUsersMayOnlyAddFilesIsRefused()
     {
-        DirectorySecurity security = AdministratorsOnlyPolicy.CreateSecurity();
-        security.AddAccessRule(new FileSystemAccessRule(users, FileSystemRights.CreateFiles, AccessControlType.Allow));
+        SkipUnlessElevated();
+        using TemporaryFolder folder = new TemporaryFolder();
 
-        Assert.NotNull(AdministratorsOnlyPolicy.FindProblem(security));
+        CreateRealFolder(folder, "data", security => security.AddAccessRule(new FileSystemAccessRule(users, FileSystemRights.CreateFiles, AccessControlType.Allow)));
+
+        Assert.Throws<TrustedStorageException>(() => TrustedDataFolder.Verify(folder.PathOf("data")));
     }
 
     [Fact]
     public void AnEntryThatOnlyAppliesToNewFilesStillCounts()
     {
-        DirectorySecurity security = AdministratorsOnlyPolicy.CreateSecurity();
-        security.AddAccessRule(new FileSystemAccessRule(creatorOwner, FileSystemRights.FullControl, InheritanceFlags.ObjectInherit, PropagationFlags.InheritOnly, AccessControlType.Allow));
+        SkipUnlessElevated();
+        using TemporaryFolder folder = new TemporaryFolder();
 
-        Assert.NotNull(AdministratorsOnlyPolicy.FindProblem(security));
+        CreateRealFolder(folder, "data", security => security.AddAccessRule(new FileSystemAccessRule(creatorOwner, FileSystemRights.FullControl, InheritanceFlags.ObjectInherit, PropagationFlags.InheritOnly, AccessControlType.Allow)));
+
+        Assert.Throws<TrustedStorageException>(() => TrustedDataFolder.Verify(folder.PathOf("data")));
+    }
+
+    [Fact]
+    public void AWriteEntryInheritedFromTheParentFolderIsRefused()
+    {
+        SkipUnlessElevated();
+        using TemporaryFolder folder = new TemporaryFolder();
+        const InheritanceFlags inheritance = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+        CreateRealFolder(folder, "parent", security => security.AddAccessRule(new FileSystemAccessRule(users, FileSystemRights.Modify, inheritance, PropagationFlags.None, AccessControlType.Allow)));
+        string child = folder.CreateFolder(@"parent\child");
+        DirectoryInfo childFolder = new DirectoryInfo(child);
+        DirectorySecurity owned = childFolder.GetAccessControl(AccessControlSections.Owner);
+        owned.SetOwner(administrators);
+        childFolder.SetAccessControl(owned);
+
+        DirectorySecurity read = childFolder.GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
+
+        Assert.Contains(read.GetAccessRules(false, true, typeof(SecurityIdentifier)).OfType<FileSystemAccessRule>(), rule => users.Equals(rule.IdentityReference));
+        Assert.Throws<TrustedStorageException>(() => TrustedDataFolder.Verify(child));
     }
 
     [Fact]
     public void AFolderOwnedByAnotherAccountIsRefused()
     {
-        DirectorySecurity security = AdministratorsOnlyPolicy.CreateSecurity();
-        security.SetOwner(users);
+        using TemporaryFolder folder = new TemporaryFolder();
+        string own = folder.CreateFolder("data");
+        SecurityIdentifier me = WindowsIdentity.GetCurrent().User!;
+        DirectorySecurity read = new DirectoryInfo(own).GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
 
-        Assert.Contains("owned by", AdministratorsOnlyPolicy.FindProblem(security), StringComparison.Ordinal);
+        if (!me.Equals(read.GetOwner(typeof(SecurityIdentifier))))
+            Assert.Skip("An elevated run creates folders owned by the Administrators group.");
+
+        Assert.Contains("owned by", AdministratorsOnlyPolicy.FindProblem(read), StringComparison.Ordinal);
+        Assert.Throws<TrustedStorageException>(() => TrustedDataFolder.Verify(own));
+    }
+
+    [Fact]
+    public void ALinkIsRefusedWhereverItPoints()
+    {
+        using TemporaryFolder folder = new TemporaryFolder();
+        string target = folder.CreateFolder("target");
+        string link = folder.CreateJunction("linked", target);
+
+        TrustedStorageException exception = Assert.Throws<TrustedStorageException>(() => TrustedDataFolder.Verify(link));
+
+        Assert.Contains("link", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void ADenyEntryDoesNotMakeAFolderUntrusted()
     {
-        DirectorySecurity security = AdministratorsOnlyPolicy.CreateSecurity();
-        security.AddAccessRule(new FileSystemAccessRule(users, FileSystemRights.Write, AccessControlType.Deny));
+        SkipUnlessElevated();
+        using TemporaryFolder folder = new TemporaryFolder();
 
-        Assert.Null(AdministratorsOnlyPolicy.FindProblem(security));
+        DirectorySecurity security = CreateRealFolder(folder, "data", security => security.AddAccessRule(new FileSystemAccessRule(guests, FileSystemRights.Write, AccessControlType.Deny)));
+
+        Assert.Contains(security.GetAccessRules(true, true, typeof(SecurityIdentifier)).OfType<FileSystemAccessRule>(), rule => rule.AccessControlType == AccessControlType.Deny);
+        TrustedDataFolder.Verify(folder.PathOf("data"));
     }
 
     [Fact]
@@ -167,6 +219,27 @@ public sealed class TrustedStorageWorkflowTests
         Assert.True(File.Exists(folder.PathOf(@"Outside\secret.txt")));
         Assert.False(Directory.Exists(legacy));
         Assert.Equal(2, verified.Count);
+    }
+    #endregion
+
+    #region Private Methods
+    /// <summary>
+    /// Creates a real folder with Bastion's access list plus the given change, then reads
+    /// the owner and access list back from the disk, as the app does.
+    /// </summary>
+    private static DirectorySecurity CreateRealFolder(TemporaryFolder folder, string name, Action<DirectorySecurity> change)
+    {
+        DirectorySecurity wanted = AdministratorsOnlyPolicy.CreateSecurity();
+        change(wanted);
+        DirectoryInfo directory = new DirectoryInfo(folder.PathOf(name));
+        directory.Create(wanted);
+        return directory.GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
+    }
+
+    private static void SkipUnlessElevated()
+    {
+        if (!new ElevationService().IsProcessElevated())
+            Assert.Skip("Giving a folder to the Administrators group needs an elevated test run; CI and the end-to-end machine run it.");
     }
     #endregion
 }
