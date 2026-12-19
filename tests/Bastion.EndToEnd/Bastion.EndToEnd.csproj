@@ -7,6 +7,8 @@
     (startup markers, file holders, test services and a test uninstaller).
   -->
   <PropertyGroup>
+    <!-- A program run inside a test machine, never by dotnet test. -->
+    <IsTestProject>false</IsTestProject>
     <OutputType>WinExe</OutputType>
     <TargetFramework>$(BastionWindowsTargetFramework)</TargetFramework>
     <TargetPlatformMinVersion>$(BastionMinimumWindowsVersion)</TargetPlatformMinVersion>

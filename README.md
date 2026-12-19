@@ -36,13 +36,7 @@
 1. Open the [Releases](https://github.com/malsabi/BastionTweaker/releases) page and download the zip for your PC:
    - `BastionTweaker-<version>-win-x64.zip` for most PCs (Intel and AMD).
    - `BastionTweaker-<version>-win-arm64.zip` for ARM PCs, such as those with a Snapdragon processor.
-2. Check the download against `SHA256SUMS.txt` from the same release:
-
-   ```powershell
-   Get-FileHash .\BastionTweaker-<version>-win-x64.zip -Algorithm SHA256
-   ```
-
-3. Extract the zip to a folder of your choice and run `Bastion.exe`. The zip runs as it is, wherever you put it.
+2. Extract the zip to a folder of your choice and run `Bastion.exe`. The zip runs as it is, wherever you put it.
 
 Automatic scans need Bastion installed for all users. In **Settings**, select **Install** under Automatic scans. Bastion copies itself to `Program Files\Bastion Tweaker`, where only administrators can change it, checks every copied file against the list built into the app, and adds a Start menu shortcut and an entry in **Installed apps**. Uninstalling from there also removes the scheduled scans.
 
@@ -65,8 +59,6 @@ Bastion asks for administrator rights when it starts. Releases are not code-sign
 ## Requirements
 
 - Windows 11 (version 21H2, build 22000, or later), x64 or ARM64.
-- Administrator rights.
-- Nothing else: the .NET runtime and the Windows App SDK come inside the zip.
 
 ## Safety
 
@@ -89,14 +81,6 @@ cd BastionTweaker
 dotnet build Bastion.sln -c Debug -p:Platform=x64
 dotnet test Bastion.sln -c Debug -p:Platform=x64
 ```
-
-To see every page without your own data, start the app with sample data:
-
-```powershell
-.\Bastion.exe --sample-data
-```
-
-It shows a fictional PC, keeps its settings in a temporary folder that is removed when the window closes, and changes nothing on your PC.
 
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers the project layout, the command-line agent, publishing, the release workflow and the coding conventions.
 

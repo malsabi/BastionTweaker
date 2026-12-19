@@ -21,7 +21,8 @@ change Windows on purpose and run only on a disposable virtual machine: see
 [docs/TESTING.md](docs/TESTING.md). The layout of the code and the coding style are in
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-To look at the app without touching your own data, start it with `--sample-data`.
+To look at every page without touching your own data, see "Build, test and run" in
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Commit messages
 
