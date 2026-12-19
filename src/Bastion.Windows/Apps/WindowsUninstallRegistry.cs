@@ -6,14 +6,19 @@ using Microsoft.Win32;
 namespace Bastion.Windows.Apps;
 
 /// <summary>
-/// Reads the Uninstall keys of HKLM in the 64-bit and 32-bit views and of HKCU. Keys
-/// that can't be read are skipped.
+/// Reads the Uninstall keys of HKLM in the 64-bit and 32-bit views and of the account signed
+/// in to the desktop (not the account Bastion runs as). Keys that can't be read are skipped.
 /// </summary>
 public sealed class WindowsUninstallRegistry : IUninstallRegistry
 {
-    #region Constants
-    private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+    #region Fields
+    private readonly IDesktopUser desktopUser;
     #endregion
+
+    public WindowsUninstallRegistry(IDesktopUser desktopUser)
+    {
+        this.desktopUser = desktopUser;
+    }
 
     #region Public Methods
     public IReadOnlyList<UninstallEntry> ReadAll()
@@ -21,7 +26,13 @@ public sealed class WindowsUninstallRegistry : IUninstallRegistry
         List<UninstallEntry> entries = [];
         Read(RegistryHive.LocalMachine, RegistryView.Registry64, UninstallScope.Machine64, entries);
         Read(RegistryHive.LocalMachine, RegistryView.Registry32, UninstallScope.Machine32, entries);
-        Read(RegistryHive.CurrentUser, RegistryView.Default, UninstallScope.User, entries);
+
+        using (RegistryKey? user = DesktopUserUninstallKey.Open(desktopUser.Find()?.Sid))
+        {
+            if (user != null)
+                Read(user, UninstallScope.User, entries);
+        }
+
         return entries;
     }
     #endregion
@@ -32,11 +43,21 @@ public sealed class WindowsUninstallRegistry : IUninstallRegistry
         try
         {
             using RegistryKey root = RegistryKey.OpenBaseKey(hive, view);
-            using RegistryKey? uninstall = root.OpenSubKey(UninstallKey);
+            using RegistryKey? uninstall = root.OpenSubKey(DesktopUserUninstallKey.UninstallKeyPath);
 
-            if (uninstall == null)
-                return;
+            if (uninstall != null)
+                Read(uninstall, scope, entries);
+        }
+        catch (Exception exception) when (exception is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            return;
+        }
+    }
 
+    private static void Read(RegistryKey uninstall, UninstallScope scope, List<UninstallEntry> entries)
+    {
+        try
+        {
             foreach (string name in uninstall.GetSubKeyNames())
             {
                 UninstallEntry? entry = ReadEntry(uninstall, name, scope);

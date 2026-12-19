@@ -1,5 +1,6 @@
 using Bastion.Core.Interfaces;
 using Bastion.Core.Models;
+using Bastion.Windows.Apps;
 using Microsoft.Win32;
 
 namespace Bastion.Windows.Storage.Sources;
@@ -8,7 +9,8 @@ namespace Bastion.Windows.Storage.Sources;
 /// Lists games from the Installed apps entries in the registry: entries Steam creates
 /// ("Steam App" keys) and entries whose publisher is a known game publisher. Launchers
 /// that register their games this way include Battle.net, Riot Client, EA app, Ubisoft
-/// Connect and GOG Galaxy. Small installs are filtered out later by size.
+/// Connect and GOG Galaxy. Per-user entries come from the account signed in to the desktop.
+/// Small installs are filtered out later by size.
 /// </summary>
 public sealed class UninstallRegistryGameSource : IInstalledGameSource
 {
@@ -30,10 +32,18 @@ public sealed class UninstallRegistryGameSource : IInstalledGameSource
     private static readonly (RegistryHive Hive, RegistryView View)[] uninstallRoots =
     [
         (RegistryHive.LocalMachine, RegistryView.Registry64),
-        (RegistryHive.LocalMachine, RegistryView.Registry32),
-        (RegistryHive.CurrentUser, RegistryView.Registry64)
+        (RegistryHive.LocalMachine, RegistryView.Registry32)
     ];
     #endregion
+
+    #region Fields
+    private readonly IDesktopUser desktopUser;
+    #endregion
+
+    public UninstallRegistryGameSource(IDesktopUser desktopUser)
+    {
+        this.desktopUser = desktopUser;
+    }
 
     #region Public Methods
     public IReadOnlyList<InstalledGame> GetGames(StorageLocations locations)
@@ -45,17 +55,14 @@ public sealed class UninstallRegistryGameSource : IInstalledGameSource
             using RegistryKey baseKey = RegistryKey.OpenBaseKey(hive, view);
             using RegistryKey? uninstallKey = baseKey.OpenSubKey(UninstallKeyPath);
 
-            if (uninstallKey == null)
-                continue;
+            if (uninstallKey != null)
+                AddGames(uninstallKey, games);
+        }
 
-            foreach (string entryName in uninstallKey.GetSubKeyNames())
-            {
-                using RegistryKey? entry = uninstallKey.OpenSubKey(entryName);
-                InstalledGame? game = entry == null ? null : ReadEntry(entryName, entry);
-
-                if (game != null)
-                    games.Add(game);
-            }
+        using (RegistryKey? user = DesktopUserUninstallKey.Open(desktopUser.Find()?.Sid))
+        {
+            if (user != null)
+                AddGames(user, games);
         }
 
         return games;
@@ -63,6 +70,18 @@ public sealed class UninstallRegistryGameSource : IInstalledGameSource
     #endregion
 
     #region Static Methods
+    private static void AddGames(RegistryKey uninstallKey, List<InstalledGame> games)
+    {
+        foreach (string entryName in uninstallKey.GetSubKeyNames())
+        {
+            using RegistryKey? entry = uninstallKey.OpenSubKey(entryName);
+            InstalledGame? game = entry == null ? null : ReadEntry(entryName, entry);
+
+            if (game != null)
+                games.Add(game);
+        }
+    }
+
     private static InstalledGame? ReadEntry(string entryName, RegistryKey entry)
     {
         string? installPath = entry.GetValue("InstallLocation") as string;
