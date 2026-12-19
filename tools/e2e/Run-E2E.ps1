@@ -29,7 +29,7 @@ $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Build', "`"$Build`"", '-Root', "`"$Root`"")
     if ($Fast) { $arguments += '-Fast' }
-    if ($Only) { $arguments += '-Only'; $arguments += ($Only -join ',') }
+    if ($Only) { $arguments += '-Only'; $arguments += "`"$($Only -join ',')`"" }
     Start-Process powershell.exe -Verb RunAs -ArgumentList $arguments
     exit 0
 }

@@ -28,6 +28,8 @@
 [CmdletBinding()]
 param(
     [string]$VMName,
+    [string]$GuestUser,
+    [switch]$VerifySignIn,
     [switch]$Fast,
     [string[]]$Only,
     [switch]$SkipBuild,
@@ -54,12 +56,13 @@ function Stop-Run([string]$message, [int]$code) {
 }
 
 # --- Settings -------------------------------------------------------------------------
-$settings = [ordered]@{ vmName = ''; guestRoot = 'C:\BastionE2E'; watch = $true; areas = @() }
+$settings = [ordered]@{ vmName = ''; guestUser = ''; guestRoot = 'C:\BastionE2E'; watch = $true; areas = @() }
 if (Test-Path $settingsPath) {
     $saved = Get-Content $settingsPath -Raw | ConvertFrom-Json
     foreach ($name in @($settings.Keys)) { if ($null -ne $saved.$name) { $settings[$name] = $saved.$name } }
 }
 if ($VMName) { $settings.vmName = $VMName }
+if ($GuestUser) { $settings.guestUser = $GuestUser }
 if (-not $settings.vmName) {
     if ($Elevated) { Stop-Run 'No virtual machine name.' 2 }
     $settings.vmName = Read-Host 'Name of the Hyper-V virtual machine to test on'
@@ -69,20 +72,54 @@ $name = $settings.vmName
 $root = $settings.guestRoot
 if ($Only) { $settings.areas = $Only }
 
+if (-not $Elevated) { Set-Content -Path $logPath -Value '' -Encoding UTF8 }
+
+# --- Credential: asked once, kept encrypted for this Windows account -------------------
+if (Test-Path $credentialPath) {
+    $credential = Import-Clixml $credentialPath
+}
+else {
+    Write-Log 'Asking for the test machine''s sign-in (standard Windows prompt).'
+    $promptArguments = @{}
+    if ($settings.guestUser) { $promptArguments.UserName = $settings.guestUser }
+    $credential = Get-Credential @promptArguments -Message "Sign-in for the test virtual machine. A local account: its name. A Microsoft account: MicrosoftAccount\you@example.com. The account needs a password; a PIN alone is not enough. It is kept in .e2e, encrypted for your Windows account."
+    if (-not $credential) { Stop-Run 'No sign-in was given.' 2 }
+    # Saved only once the test machine has accepted it (below), or for the elevated copy.
+    $unsavedCredential = $true
+}
+
 # --- Rights: run elevated only when Hyper-V refuses this account -----------------------
 if (-not $Elevated) {
-    Set-Content -Path $logPath -Value '' -Encoding UTF8
     $canManage = $true
-    try { Get-VM -Name $name -ErrorAction Stop | Out-Null }
+    try {
+        $probe = Get-VM -Name $name -ErrorAction Stop
+        # PowerShell Direct can be refused even where Get-VM works.
+        if ($probe.State -eq 'Running') { Invoke-Command -VMName $name -Credential $credential -ScriptBlock { 'ready' } -ErrorAction Stop | Out-Null }
+    }
     catch [Microsoft.HyperV.PowerShell.VirtualizationException] { $canManage = $false }
-    catch { if ("$_" -match 'permission|access|authoriz') { $canManage = $false } else { throw } }
+    catch {
+        if ("$_" -match 'credential|password|user name|logon failure') {
+            Write-Log "The test machine answered: $($_.Exception.Message)"
+            if ($unsavedCredential) { Stop-Run 'The test machine refused that sign-in; it was not saved. Run again to enter it anew. Nothing was changed.' 2 }
+            Stop-Run 'The test machine refused the saved sign-in. Delete .e2e\guest-credential.xml and run again to enter it anew. Nothing was changed.' 2
+        }
+        if ("$_" -match 'permission|access|authoriz|elevat|administrator') { $canManage = $false } else { throw }
+    }
+
+    if ($unsavedCredential) { $credential | Export-Clixml $credentialPath; $unsavedCredential = $false }
+
+    if ($VerifySignIn) {
+        if ($probe.State -ne 'Running') { Stop-Run "The virtual machine is $($probe.State); start it to check the sign-in. Nothing was changed." 2 }
+        Write-Log 'The test machine accepted the sign-in; it is saved in .e2e, encrypted for your Windows account. Nothing else was done.'
+        exit 0
+    }
 
     if (-not $canManage) {
         Write-Log 'Hyper-V needs administrator rights here: Windows will ask once to run this script elevated.'
         $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-VMName', "`"$name`"", '-Elevated')
         if ($Fast) { $arguments += '-Fast' }
         if ($SkipBuild) { $arguments += '-SkipBuild' }
-        if ($Only) { $arguments += '-Only'; $arguments += ($Only -join ',') }
+        if ($Only) { $arguments += '-Only'; $arguments += "`"$($Only -join ',')`"" }
         try {
             $process = Start-Process powershell.exe -Verb RunAs -ArgumentList $arguments -PassThru -WindowStyle Minimized
         }
@@ -92,17 +129,6 @@ if (-not $Elevated) {
         $process.WaitForExit()
         exit $process.ExitCode
     }
-}
-
-# --- Credential: asked once, kept encrypted for this Windows account -------------------
-if (Test-Path $credentialPath) {
-    $credential = Import-Clixml $credentialPath
-}
-else {
-    Write-Log 'Asking for the test machine''s sign-in (standard Windows prompt).'
-    $credential = Get-Credential -Message "Sign-in for the test virtual machine. It is kept in .e2e, encrypted for your Windows account, and used only for this machine's test runs."
-    if (-not $credential) { Stop-Run 'No sign-in was given.' 2 }
-    $credential | Export-Clixml $credentialPath
 }
 
 # --- The virtual machine as it is now ----------------------------------------------------
@@ -133,6 +159,7 @@ function Wait-Guest([int]$minutes) {
         }
         catch {
             if ("$_" -match 'credential|password|user name|logon failure') { throw 'The test machine refused the saved sign-in. Delete .e2e\guest-credential.xml and run again to enter it anew.' }
+            if ("$_" -match 'permission|access is denied|elevat') { throw "PowerShell Direct was refused: $_" }
         }
         Start-Sleep -Seconds 5
     }
@@ -229,6 +256,14 @@ try {
             if ($status.state -eq 'done') { Write-Log 'The run finished.'; break }
 
             if ($status.state -eq 'waiting') {
+                # Marked first, so a status read before the runner resumes is not acted on twice.
+                Invoke-Command -VMName $name -Credential $credential -ArgumentList $root -ScriptBlock {
+                    param($guestRoot)
+                    $path = Join-Path $guestRoot 'results\status.json'
+                    $current = Get-Content $path -Raw | ConvertFrom-Json
+                    $current.state = 'resuming'
+                    $current | ConvertTo-Json | Set-Content -Path $path -Encoding UTF8
+                }
                 if ($status.request -eq 'restart') { Restart-Guest }
                 elseif ($status.request -eq 'signout') { Exit-GuestSession; Start-Sleep -Seconds 30; Wait-Guest 10 }
                 $lastLine = ''
