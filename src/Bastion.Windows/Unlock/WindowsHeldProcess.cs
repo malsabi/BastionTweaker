@@ -195,7 +195,7 @@ internal sealed class WindowsHeldProcess : IHeldProcess
         return new string(buffer, 0, (int)length);
     }
 
-    private static long ReadStartTime(SafeFileHandle process)
+    internal static long ReadStartTime(SafeFileHandle process)
     {
         if (!PInvoke.GetProcessTimes(process, out global::System.Runtime.InteropServices.ComTypes.FILETIME creation, out _, out _, out _))
             return 0;

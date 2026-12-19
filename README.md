@@ -22,7 +22,7 @@
 - **Services.** Shows third-party services with a recommendation for each: Keep, Safe to turn off, Start when needed or Your choice. You can change a service's start type, start it or stop it. Windows' own services are listed read-only.
 - **Apps.** Lists desktop and Microsoft Store apps with their real icons, size, install date and last use. Each one uninstalls with its own uninstaller. Apps you no longer use are marked **Suggested to remove**.
 - **Tweaks.** Well-understood, reversible Windows settings in four groups: Performance, Privacy, Annoyances and File Explorer. Each one has a plain explanation, a risk label (Safe or Your choice) and a toggle, and says when a restart is needed. **Recommended for this PC** applies every Safe tweak after showing you the list. When a Windows update puts a tweak back, a banner offers to apply it again. Bastion never offers anything that turns off Windows Security, Windows Update, memory integrity, User Account Control or the firewall.
-- **Unlock.** Choose a file or folder that won't delete and Bastion shows what is holding it: apps, background processes and services, each with its icon and process number. Close the app, end the process (after a warning about unsaved work) or stop the service, then delete. Bastion refuses for Windows folders, Program Files, protected folders, drive roots, the antivirus and programs Windows needs to keep running.
+- **Locked files.** Choose a file or folder that won't delete and Bastion shows what is holding it, usually within a second or two: apps, background processes and services, each with its icon and process number. Close the app, end the process (after a warning about unsaved work) or stop the service, then move it to your Recycle Bin or delete it permanently. Bastion refuses for Windows folders, Program Files, protected folders, drive roots, the antivirus and programs Windows needs to keep running.
 - **Automatic scans.** Once Bastion is installed for all users from Settings, it can scan when you sign in and every week, and tell you what it found in a notification. It deletes nothing unless you turn on **Clean safe items automatically**.
 - **History.** Every change from every page, newest first. Startup, service and tweak changes can be undone from here.
 - **Home.** Your drives, running processes and the last clean at a glance, plus suggestions that link to the page that makes the change.
@@ -59,7 +59,7 @@ Bastion asks for administrator rights when it starts. Releases are not code-sign
 
    Bastion asks again before you change something it recommends keeping.
 4. On **Tweaks**, turn a tweak on or off with its toggle, or select **Recommended for this PC** to apply all Safe tweaks at once.
-5. On **Unlock**, select **Browse file** or **Browse folder**. Close or end what holds it, then select **Delete**. If something can't be released, **Delete at next restart** removes the item the next time you sign in (installed copy only).
+5. On **Locked files**, select **Browse file** or **Browse folder**. Close or end what holds it, then select **Move to Recycle Bin**, or **Delete permanently** if it can't go there. If something can't be released, **Delete at next restart** removes the item the next time you sign in (installed copy only).
 6. **History** lists what you changed. Select **Undo** next to a startup, service or tweak change to reverse it.
 
 ## Requirements
@@ -71,7 +71,7 @@ Bastion asks for administrator rights when it starts. Releases are not code-sign
 ## Safety
 
 - Nothing changes until you press a button, and every change is written to a journal under `%ProgramData%\Bastion Tweaker` first. Only administrators and SYSTEM can change that folder; Bastion checks this every time it starts and refuses to use the folder otherwise.
-- Startup, service and tweak changes can be undone. Cleans, uninstalls and Unlock deletions cannot, so Bastion asks before each.
+- Startup, service and tweak changes can be undone. Cleans, uninstalls and permanent deletions from Locked files cannot, so Bastion asks before each.
 - Before a tweak is applied, the previous value is recorded. Undo writes it back only after checking its type and range, and always to the place the built-in catalog names.
 - Bastion never changes Windows' own services and never deletes anything marked Review or protected. It refuses to turn off a service while a running service depends on it.
 - Bastion never changes security or antivirus settings and never adds antivirus exclusions.

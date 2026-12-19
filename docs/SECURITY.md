@@ -18,7 +18,7 @@ and undo the ones that can be undone.
 | Services | Changes the start type of, starts or stops third-party services. Windows' own services are read-only. Bastion refuses to set a service to Off while a running service depends on it. | Yes: start type and running state. |
 | Apps | Starts the app's own uninstaller, or removes a Microsoft Store app for your account only. Bastion never deletes an app's files itself. | No. Reinstall the app. |
 | Tweaks | Writes the registry values or power settings the built-in tweak catalog names, after recording the previous value. Settings for you go to the signed-in user's registry hive, found from the Windows shell, not to the administrator account that approved the prompt. | Yes. Undo writes the recorded value back after checking its type and range. |
-| Unlock | Asks an app to close, ends a process after a warning, or stops a service through the service manager. Deletes the file or folder with the cleaner's deleter and its rules. "Delete at next restart" is a request Bastion keeps in its own data folder; the installed sign-in task deletes the item with the same rules. | No. |
+| Locked files | Asks an app to close, ends a process after a warning, or stops a service through the service manager. Moves the file or folder to your Recycle Bin with your own rights (not administrator rights), or deletes it permanently with the cleaner's deleter and its rules. "Delete at next restart" is a request Bastion keeps in its own data folder; the installed sign-in task deletes the item with the same rules. | No. |
 | Install | Copies Bastion to `Program Files\Bastion Tweaker` with an access list that lets only administrators and SYSTEM change it, checks every copied file against the SHA-256 list built into the app, then adds a Start menu shortcut, an Installed apps entry and, when you turn them on, the scheduled scans. | Yes: uninstall from Installed apps, which also removes the scheduled scans. |
 
 ### Bastion's own data
@@ -35,9 +35,9 @@ service name or task path always comes from the catalog built into Bastion or fr
 fresh read of the machine, never from the record. The catalogs are embedded in the app,
 not loaded from files next to it.
 
-### Unlock refusals
+### Locked files refusals
 
-Unlock refuses, with the reason, for anything inside the Windows folder or Program Files,
+Locked files refuses, with the reason, for anything inside the Windows folder or Program Files,
 the protected folders the cleaner never touches, the root of a drive, Bastion's own
 folders, programs Windows needs to keep running, the antivirus and Bastion itself. The
 check runs on the final path after following links, so a link that leads into one of

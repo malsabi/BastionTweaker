@@ -144,6 +144,7 @@ public sealed partial class HistoryViewModel : ObservableObject
             HistoryState.Undone => formatter.GetString(StringKeys.HistoryUndone),
             HistoryState.ChangedLater => formatter.GetString(StringKeys.HistoryChangedLater),
             HistoryState.CantBeUndone => formatter.GetString(StringKeys.HistoryCantBeUndone),
+            HistoryState.InRecycleBin => formatter.GetString(StringKeys.HistoryInRecycleBin),
             _ => string.Empty
         };
         return new HistoryRowViewModel(entry, glyph, title, detail, TimeOf(entry.At), entry.State == HistoryState.CanUndo, state, UndoAsync);
@@ -200,6 +201,7 @@ public sealed partial class HistoryViewModel : ObservableObject
             UnlockChangeKind.StoppedService => StringKeys.HistoryUnlockStoppedService,
             UnlockChangeKind.Deleted => StringKeys.HistoryUnlockDeleted,
             UnlockChangeKind.DeleteScheduled => StringKeys.HistoryUnlockDeleteScheduled,
+            UnlockChangeKind.MovedToRecycleBin => StringKeys.HistoryUnlockRecycled,
             _ => StringKeys.HistoryUnlockDeletedAtSignIn
         };
         return formatter.Format(key, IsDeletion(change.Kind) ? ItemName(change.Subject) : change.Subject);
@@ -330,7 +332,7 @@ public sealed partial class HistoryViewModel : ObservableObject
     #region Static Methods
     private static bool IsDeletion(UnlockChangeKind kind)
     {
-        return kind is UnlockChangeKind.Deleted or UnlockChangeKind.DeleteScheduled or UnlockChangeKind.DeletedAtSignIn;
+        return kind is UnlockChangeKind.Deleted or UnlockChangeKind.DeleteScheduled or UnlockChangeKind.DeletedAtSignIn or UnlockChangeKind.MovedToRecycleBin;
     }
 
     private static string ItemName(string path)

@@ -442,5 +442,13 @@ public static class StringKeys
     public const string AppTrustedStorageTitle = "App_TrustedStorageTitle";
     public const string AppTrustedStorageText = "App_TrustedStorageText";
     public const string SampleInstallRefused = "Sample_InstallRefused";
+    public const string UnlockRecycled = "Unlock_Recycled";
+    public const string UnlockNoRecycleBin = "Unlock_NoRecycleBin";
+    public const string UnlockNoRecycleRights = "Unlock_NoRecycleRights";
+    public const string UnlockIncompleteText = "Unlock_IncompleteText";
+    public const string UnlockIncompleteTextFolder = "Unlock_IncompleteTextFolder";
+    public const string UnlockFailedText = "Unlock_FailedText";
+    public const string HistoryUnlockRecycled = "History_UnlockRecycled";
+    public const string HistoryInRecycleBin = "History_InRecycleBin";
     #endregion
 }

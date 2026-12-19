@@ -234,12 +234,25 @@ on the Tweaks item and in the page's banner. `TweakSafetyPolicy` refuses any def
 that touches Windows Security, Windows Update, memory integrity, User Account Control or
 the firewall, whatever the catalog says; a test checks the seed list against it.
 
-### Unlock
+### Locked files
 
-Holders are found with the Restart Manager first and then by listing open handles
-(limited to 15 seconds) for anything it misses. Each holder's process is opened when it
-is listed and that handle is kept; actions check the image path and start time through
-it and never look the number up again. Deleting uses the cleaner's deleter. "Delete at
+The page is called Locked files; its code keeps the older name Unlock (`UnlockManager`,
+`UnlockViewModel`).
+
+Holders are found by a helper process, `Bastion.Agent --find-holders <path> [--folder]`,
+which writes one JSON line per finding. It first opens the item the way a delete would
+(delete access, no sharing, without following links or recalling cloud files); if that
+works nothing holds it and the answer comes at once. Otherwise it asks the Restart Manager
+and then lists open handles, asking each for its path on a worker thread with a 250 ms
+limit, because a folder watched for changes doesn't answer until it changes. The app
+ends the helper after 8 seconds, or after 2 seconds without a line, and shows "couldn't
+finish checking" with whatever was found. The whole lookup is limited to 10 seconds.
+
+Each holder's process is opened when its line arrives and that handle is kept; actions
+check the image path and start time through it and never look the number up again.
+"Move to Recycle Bin" runs `Bastion.Agent --recycle <path>` with the signed-in user's
+own rights and cancels the move if the shell would delete permanently instead. "Delete
+permanently" uses the cleaner's deleter. "Delete at
 next restart" is stored under `%ProgramData%\Bastion Tweaker\unlock` and carried out by
 the installed sign-in task, with the policy checked again.
 

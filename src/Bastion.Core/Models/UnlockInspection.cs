@@ -1,3 +1,4 @@
+using Bastion.Core.Enums;
 using Bastion.Core.Interfaces;
 
 namespace Bastion.Core.Models;
@@ -19,6 +20,12 @@ public sealed class UnlockInspection : IDisposable
     public UnlockRefusal? Refusal { get; init; }
 
     public IReadOnlyList<IHeldProcess> Holders { get; init; } = [];
+
+    /// <summary>
+    /// Whether the search for holders finished; when it did not, the holders are the ones
+    /// found before it stopped.
+    /// </summary>
+    public HolderSearchStatus SearchStatus { get; init; }
     #endregion
 
     #region Public Methods

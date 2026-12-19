@@ -1,3 +1,5 @@
+using Bastion.Core.Enums;
+
 namespace Bastion.Core.Interfaces;
 
 /// <summary>
@@ -18,4 +20,10 @@ public interface IUnlockFileSystem
     /// Deletes the path; returns null when it is gone, or why something was left.
     /// </summary>
     public string? Delete(string path);
+
+    /// <summary>
+    /// Moves the path to the signed-in user's Recycle Bin with that user's own rights, never
+    /// with administrator rights. When it can't go to the Recycle Bin nothing is deleted.
+    /// </summary>
+    public Task<RecycleResult> MoveToRecycleBinAsync(string path, CancellationToken cancellationToken);
 }

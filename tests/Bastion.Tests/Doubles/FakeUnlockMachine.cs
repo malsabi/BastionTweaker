@@ -1,4 +1,6 @@
+using Bastion.Core.Enums;
 using Bastion.Core.Interfaces;
+using Bastion.Core.Models;
 
 namespace Bastion.Tests.Doubles;
 
@@ -16,6 +18,28 @@ public sealed class FakeUnlockMachine : IHolderFinder, IUnlockFileSystem, IInsta
     public List<IHeldProcess> Holders { get; } = [];
 
     public List<string> Deleted { get; } = [];
+
+    public List<string> Recycled { get; } = [];
+
+    /// <summary>
+    /// How the next Recycle Bin move goes.
+    /// </summary>
+    public RecycleResult RecycleResult { get; set; } = RecycleResult.Moved;
+
+    /// <summary>
+    /// How far the holder search gets.
+    /// </summary>
+    public HolderSearchStatus SearchStatus { get; set; } = HolderSearchStatus.Complete;
+
+    /// <summary>
+    /// When set, the holder search waits for it and never finishes on its own.
+    /// </summary>
+    public TaskCompletionSource<HolderSearch>? PendingSearch { get; set; }
+
+    /// <summary>
+    /// When set, the holder search throws it.
+    /// </summary>
+    public Exception? SearchFailure { get; set; }
 
     public int FindCount { get; private set; }
 
@@ -39,10 +63,17 @@ public sealed class FakeUnlockMachine : IHolderFinder, IUnlockFileSystem, IInsta
     #endregion
 
     #region Public Methods
-    public Task<IReadOnlyList<IHeldProcess>> FindAsync(string finalPath, bool isFolder, CancellationToken cancellationToken)
+    public Task<HolderSearch> FindAsync(string finalPath, bool isFolder, CancellationToken cancellationToken)
     {
         FindCount++;
-        return Task.FromResult<IReadOnlyList<IHeldProcess>>(Holders.ToList());
+
+        if (SearchFailure != null)
+            throw SearchFailure;
+
+        if (PendingSearch != null)
+            return PendingSearch.Task;
+
+        return Task.FromResult(new HolderSearch(Holders.ToList(), SearchStatus));
     }
 
     public string? ResolveFinalPath(string path)
@@ -60,6 +91,17 @@ public sealed class FakeUnlockMachine : IHolderFinder, IUnlockFileSystem, IInsta
         Deleted.Add(path);
         FinalPaths.Remove(path);
         return null;
+    }
+
+    public Task<RecycleResult> MoveToRecycleBinAsync(string path, CancellationToken cancellationToken)
+    {
+        if (RecycleResult == RecycleResult.Moved)
+        {
+            Recycled.Add(path);
+            FinalPaths.Remove(path);
+        }
+
+        return Task.FromResult(RecycleResult);
     }
 
     public bool IsInstalled()

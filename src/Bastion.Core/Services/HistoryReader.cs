@@ -113,7 +113,7 @@ public sealed class HistoryReader
     private IEnumerable<HistoryEntry> ReadUnlock()
     {
         return unlockJournal.ReadAll()
-            .Select(change => new HistoryEntry { Id = change.Id, Category = HistoryCategory.Unlock, At = change.ChangedAt, State = HistoryState.CantBeUndone, Unlock = change });
+            .Select(change => new HistoryEntry { Id = change.Id, Category = HistoryCategory.Unlock, At = change.ChangedAt, State = change.Kind == UnlockChangeKind.MovedToRecycleBin ? HistoryState.InRecycleBin : HistoryState.CantBeUndone, Unlock = change });
     }
     #endregion
 

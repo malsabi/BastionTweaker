@@ -1,10 +1,11 @@
 using Bastion.Core.Enums;
 using Bastion.Core.Interfaces;
+using Bastion.Core.Models;
 
 namespace Bastion.App.SampleData;
 
 /// <summary>
-/// Unlock on the fictional PC: the sample report is held by an app and a service until
+/// Locked files on the fictional PC: the sample report is held by an app and a service until
 /// they are closed. Paths are taken as they are and deleting only forgets them.
 /// </summary>
 public sealed class SampleUnlockMachine : IHolderFinder, IUnlockFileSystem
@@ -31,13 +32,13 @@ public sealed class SampleUnlockMachine : IHolderFinder, IUnlockFileSystem
     }
 
     #region Public Methods
-    public Task<IReadOnlyList<IHeldProcess>> FindAsync(string finalPath, bool isFolder, CancellationToken cancellationToken)
+    public Task<HolderSearch> FindAsync(string finalPath, bool isFolder, CancellationToken cancellationToken)
     {
         if (!string.Equals(finalPath, HeldFile, StringComparison.OrdinalIgnoreCase))
-            return Task.FromResult<IReadOnlyList<IHeldProcess>>([]);
+            return Task.FromResult(new HolderSearch([], HolderSearchStatus.Complete));
 
         IReadOnlyList<IHeldProcess> running = holders.Where(holder => !holder.HasExited).ToList();
-        return Task.FromResult(running);
+        return Task.FromResult(new HolderSearch(running, HolderSearchStatus.Complete));
     }
 
     public string? ResolveFinalPath(string path)
@@ -61,6 +62,16 @@ public sealed class SampleUnlockMachine : IHolderFinder, IUnlockFileSystem
         }
 
         return null;
+    }
+
+    public Task<RecycleResult> MoveToRecycleBinAsync(string path, CancellationToken cancellationToken)
+    {
+        lock (gate)
+        {
+            deleted.Add(path);
+        }
+
+        return Task.FromResult(RecycleResult.Moved);
     }
     #endregion
 }

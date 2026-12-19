@@ -9,5 +9,10 @@ public enum HistoryState
     CanUndo,
     CantBeUndone,
     Undone,
-    ChangedLater
+    ChangedLater,
+
+    /// <summary>
+    /// Moved to the Recycle Bin, where the user can restore it; Bastion offers no undo.
+    /// </summary>
+    InRecycleBin
 }

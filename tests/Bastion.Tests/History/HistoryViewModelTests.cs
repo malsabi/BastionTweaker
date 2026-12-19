@@ -120,7 +120,7 @@ public sealed class HistoryViewModelTests : IDisposable
         await history.LoadAsync();
 
         HistoryRowViewModel deleted = Row("Deleted report.tmp");
-        Assert.Equal(("Unlock · C:\\Users\\alex\\Downloads\\report.tmp", false, "Can't be undone"), (deleted.DetailText, deleted.CanUndo, deleted.StateText));
+        Assert.Equal(("Locked files · C:\\Users\\alex\\Downloads\\report.tmp", false, "Can't be undone"), (deleted.DetailText, deleted.CanUndo, deleted.StateText));
         Assert.Equal(("Tweaks", true), (Row(extensionsTitle).DetailText, Row(extensionsTitle).CanUndo));
 
         await Row(extensionsTitle).UndoCommand.ExecuteAsync(null);

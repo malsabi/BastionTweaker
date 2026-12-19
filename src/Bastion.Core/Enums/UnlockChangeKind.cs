@@ -12,5 +12,7 @@ public enum UnlockChangeKind
 
     DeleteScheduled,
 
-    DeletedAtSignIn
+    DeletedAtSignIn,
+
+    MovedToRecycleBin
 }

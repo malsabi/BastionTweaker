@@ -11,7 +11,7 @@ using Bastion.Windows.Unlock;
 namespace Bastion.Tests.Presentation;
 
 /// <summary>
-/// The Unlock page's four states in the design's words: nothing chosen, nothing holding
+/// The Locked files page's states in the design's words: nothing chosen, nothing holding
 /// it, held (apps and services apart) and refused with the reason. "Delete at next
 /// restart" needs Bastion installed and says so, and "End process" asks first, naming the
 /// app, before anything is ended.
@@ -27,15 +27,17 @@ public sealed class UnlockViewModelTests : IDisposable
     private readonly TemporaryFolder folder = new TemporaryFolder();
     private readonly FakeUnlockMachine machine = new FakeUnlockMachine();
     private readonly ScriptedDialogService dialogs = new ScriptedDialogService();
+    private readonly UnlockLocations locations;
+    private readonly FixedAppDataFolder appData;
+    private readonly FixedTimeProvider clock;
     private readonly UnlockViewModel unlock;
     #endregion
 
     public UnlockViewModelTests()
     {
-        FixedAppDataFolder appData = new FixedAppDataFolder(folder.Root);
-        FixedTimeProvider clock = new FixedTimeProvider(new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero));
-        FakeServiceHost serviceHost = new FakeServiceHost(new ServiceInfo { Name = "FabrikamSync", DisplayName = "Fabrikam Sync Service", StartType = ServiceStartType.Automatic, State = ServiceState.Running });
-        UnlockLocations locations = new UnlockLocations
+        appData = new FixedAppDataFolder(folder.Root);
+        clock = new FixedTimeProvider(new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero));
+        locations = new UnlockLocations
         {
             WindowsDirectory = @"C:\Windows",
             ProgramFilesFolders = [@"C:\Program Files"],
@@ -44,8 +46,7 @@ public sealed class UnlockViewModelTests : IDisposable
             BastionProcessId = 4242,
             AntivirusFolders = []
         };
-        UnlockManager manager = new UnlockManager(machine, machine, new UnlockPolicy(locations), new ServiceManager(serviceHost, serviceHost, new ServiceJournal(appData), clock), new PendingDeleteStore(appData), new UnlockJournal(appData), machine, clock);
-        unlock = new UnlockViewModel(manager, new ScriptedFolderPicker(), dialogs, new ResourceFileStrings());
+        unlock = CreatePage(UnlockManager.DefaultLookupLimit);
         machine.FinalPaths[Video] = Video;
         machine.FinalPaths[HostsFile] = HostsFile;
     }
@@ -72,7 +73,7 @@ public sealed class UnlockViewModelTests : IDisposable
         await unlock.InspectAsync(HostsFile);
 
         Assert.Equal(UnlockPageState.Refused, unlock.State);
-        Assert.Equal("Bastion won't unlock this file", unlock.RefusalTitle);
+        Assert.Equal("Bastion leaves this file alone", unlock.RefusalTitle);
         Assert.StartsWith("It is inside the Windows folder.", unlock.RefusalText, StringComparison.Ordinal);
         Assert.False(unlock.ShowsDeleteCard);
     }
@@ -94,7 +95,7 @@ public sealed class UnlockViewModelTests : IDisposable
         await unlock.InspectAsync(Video);
 
         Assert.True(unlock.CanDeleteAtRestart);
-        Assert.Equal("Close the programs above first, or delete it at the next restart. Deleting can't be undone.", unlock.DeleteDetail);
+        Assert.Equal("Close the programs above first, or delete it at the next restart.", unlock.DeleteDetail);
     }
 
     [Fact]
@@ -115,6 +116,107 @@ public sealed class UnlockViewModelTests : IDisposable
         await unlock.EndProcessCommand.ExecuteAsync(row);
 
         Assert.Equal(["terminate"], editor.Actions);
+    }
+
+    /// <summary>
+    /// The bug in 0.3.0: a lookup that never ended left the page checking for ever.
+    /// </summary>
+    [Fact]
+    public async Task ALookupThatNeverEndsSaysBastionCouldNotFinishCheckingAndStillOffersDeleteAsync()
+    {
+        machine.PendingSearch = new TaskCompletionSource<HolderSearch>();
+        using UnlockViewModel page = CreatePage(TimeSpan.FromMilliseconds(300));
+
+        await page.InspectAsync(Video).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.Equal(UnlockPageState.Incomplete, page.State);
+        Assert.True(page.ShowsIncomplete);
+        Assert.Equal("Finding what holds this file took too long. Choose the file again to retry, or try to delete it.", page.IncompleteText);
+        Assert.True(page.ShowsDeleteCard);
+        Assert.True(page.CanDelete);
+    }
+
+    [Fact]
+    public async Task ALookupThatFailsSaysSoInsteadOfCheckingForEverAsync()
+    {
+        machine.SearchFailure = new IOException("The helper could not start.");
+
+        await unlock.InspectAsync(Video);
+
+        Assert.Equal(UnlockPageState.Incomplete, unlock.State);
+        Assert.Equal("Bastion couldn't look for what holds it. Choose it again to retry, or try to delete it.", unlock.IncompleteText);
+        Assert.True(unlock.CanDelete);
+    }
+
+    [Fact]
+    public async Task AnIncompleteSearchThatFoundHoldersShowsThemWithTheWarningAsync()
+    {
+        machine.SearchStatus = HolderSearchStatus.Incomplete;
+        machine.Holders.Add(new FakeHeldProcess());
+
+        await unlock.InspectAsync(Video);
+
+        Assert.Equal(UnlockPageState.Held, unlock.State);
+        Assert.True(unlock.ShowsIncomplete);
+        Assert.Equal(["Fabrikam Video Editor"], unlock.Apps.Select(row => row.Name));
+    }
+
+    [Fact]
+    public async Task MoveToRecycleBinAsksNothingAndSaysWhereTheItemWentAsync()
+    {
+        await unlock.InspectAsync(Video);
+
+        await unlock.MoveToRecycleBinCommand.ExecuteAsync(null);
+
+        Assert.Equal([Video], machine.Recycled);
+        Assert.Empty(machine.Deleted);
+        Assert.Empty(dialogs.Asked);
+        Assert.Equal("Fabrikam launch.mp4 is in your Recycle Bin.", unlock.DoneText);
+        Assert.Equal(UnlockPageState.NothingChosen, unlock.State);
+    }
+
+    [Theory]
+    [InlineData(RecycleResult.NoRights, "You don't have the rights to move Fabrikam launch.mp4 to your Recycle Bin. Select Delete permanently to delete it for good.")]
+    [InlineData(RecycleResult.NoRecycleBin, "Fabrikam launch.mp4 can't go to the Recycle Bin on this drive. Select Delete permanently to delete it for good.")]
+    public async Task WhenTheRecycleBinCantTakeItNothingIsDeletedAndDeletePermanentlyIsOfferedAsync(RecycleResult result, string message)
+    {
+        machine.RecycleResult = result;
+        await unlock.InspectAsync(Video);
+
+        await unlock.MoveToRecycleBinCommand.ExecuteAsync(null);
+
+        Assert.Empty(machine.Recycled);
+        Assert.Empty(machine.Deleted);
+        Assert.Equal(message, unlock.MessageText);
+        Assert.Equal(UnlockPageState.NothingHolding, unlock.State);
+        Assert.True(unlock.CanDelete);
+    }
+
+    [Fact]
+    public async Task DeletePermanentlyAsksFirstAndUsesTheDeleterAsync()
+    {
+        await unlock.InspectAsync(Video);
+        dialogs.Answer = false;
+
+        await unlock.DeletePermanentlyCommand.ExecuteAsync(null);
+
+        Assert.Equal("Delete Fabrikam launch.mp4 permanently?", Assert.Single(dialogs.Asked).Title);
+        Assert.Empty(machine.Deleted);
+
+        dialogs.Answer = true;
+        await unlock.DeletePermanentlyCommand.ExecuteAsync(null);
+
+        Assert.Equal([Video], machine.Deleted);
+        Assert.Equal("Fabrikam launch.mp4 was deleted permanently.", unlock.DoneText);
+    }
+    #endregion
+
+    #region Private Methods
+    private UnlockViewModel CreatePage(TimeSpan lookupLimit)
+    {
+        FakeServiceHost serviceHost = new FakeServiceHost(new ServiceInfo { Name = "FabrikamSync", DisplayName = "Fabrikam Sync Service", StartType = ServiceStartType.Automatic, State = ServiceState.Running });
+        UnlockManager manager = new UnlockManager(machine, machine, new UnlockPolicy(locations), new ServiceManager(serviceHost, serviceHost, new ServiceJournal(appData), clock), new PendingDeleteStore(appData), new UnlockJournal(appData), machine, clock) { LookupLimit = lookupLimit };
+        return new UnlockViewModel(manager, new ScriptedFolderPicker(), dialogs, new ResourceFileStrings());
     }
     #endregion
 

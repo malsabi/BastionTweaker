@@ -50,3 +50,9 @@ GetCurrentProcessId
 IsProcessCritical
 WaitForSingleObject
 MessageBox
+IFileOperation
+FileOperation
+IFileOperationProgressSink
+SHCreateItemFromParsingName
+IShellItem
+FILEOPERATION_FLAGS

@@ -1963,8 +1963,8 @@
     <comment>Navigation item.</comment>
   </data>
   <data name="NavUnlock.Content" xml:space="preserve">
-    <value>Unlock</value>
-    <comment>Navigation item.</comment>
+    <value>Locked files</value>
+    <comment>Navigation item for the Locked files page</comment>
   </data>
   <data name="TweaksTitle.Text" xml:space="preserve">
     <value>Tweaks</value>
@@ -2099,8 +2099,8 @@
     <comment>{0} is the tweak's name.</comment>
   </data>
   <data name="UnlockTitle.Text" xml:space="preserve">
-    <value>Unlock</value>
-    <comment>Unlock page title.</comment>
+    <value>Locked files</value>
+    <comment>Title of the Locked files page</comment>
   </data>
   <data name="UnlockSubtitle.Text" xml:space="preserve">
     <value>Find out which programs are holding a file or folder, close them, then delete it.</value>
@@ -2154,10 +2154,6 @@
     <value>Stop service</value>
     <comment>Stops the service through Windows.</comment>
   </data>
-  <data name="UnlockDeleteButton.Content" xml:space="preserve">
-    <value>Delete</value>
-    <comment>Deletes the chosen file or folder.</comment>
-  </data>
   <data name="UnlockDeleteAtRestartButton.Content" xml:space="preserve">
     <value>Delete at next restart</value>
     <comment>Queues the deletion for the next sign-in.</comment>
@@ -2167,12 +2163,12 @@
     <comment>Title when the path does not exist.</comment>
   </data>
   <data name="Unlock_RefusedTitle" xml:space="preserve">
-    <value>Bastion won't unlock this file</value>
-    <comment>Refusal title.</comment>
+    <value>Bastion leaves this file alone</value>
+    <comment>Locked files: title when a file is refused</comment>
   </data>
   <data name="Unlock_RefusedTitleFolder" xml:space="preserve">
-    <value>Bastion won't unlock this folder</value>
-    <comment>Refusal title for a folder.</comment>
+    <value>Bastion leaves this folder alone</value>
+    <comment>Locked files: title when a folder is refused</comment>
   </data>
   <data name="Unlock_RefusedNotFound" xml:space="preserve">
     <value>Nothing is there now. Check the path and choose it again.</value>
@@ -2275,16 +2271,16 @@
     <comment>Delete card title. {0} is the file or folder name.</comment>
   </data>
   <data name="Unlock_DeleteDetail" xml:space="preserve">
-    <value>Deleting can't be undone.</value>
-    <comment>Delete card text.</comment>
+    <value>It goes to your Recycle Bin, where you can restore it. Deleting permanently can't be undone.</value>
+    <comment>Locked files: delete card detail when nothing holds the item</comment>
   </data>
   <data name="Unlock_DeleteHeldDetail" xml:space="preserve">
-    <value>Close the programs above first, or delete it at the next restart. Deleting can't be undone.</value>
-    <comment>Delete card text while held.</comment>
+    <value>Close the programs above first, or delete it at the next restart.</value>
+    <comment>Locked files: delete card detail while held, Bastion installed</comment>
   </data>
   <data name="Unlock_DeleteHeldNotInstalledDetail" xml:space="preserve">
-    <value>Close the programs above first. Deleting at the next restart needs Bastion installed for all users, from Settings. Deleting can't be undone.</value>
-    <comment>Delete card text while held, Bastion not installed.</comment>
+    <value>Close the programs above first. Deleting at the next restart needs Bastion installed for all users, from Settings.</value>
+    <comment>Locked files: delete card detail while held, not installed</comment>
   </data>
   <data name="Unlock_EndTitle" xml:space="preserve">
     <value>End {0}?</value>
@@ -2321,16 +2317,16 @@ Try Close app first: it lets the app ask you to save.</value>
     <comment>Dialog button.</comment>
   </data>
   <data name="Unlock_DeleteConfirmTitle" xml:space="preserve">
-    <value>Delete {0}?</value>
-    <comment>Dialog title.</comment>
+    <value>Delete {0} permanently?</value>
+    <comment>Locked files: permanent delete confirmation title. {0} is the item name</comment>
   </data>
   <data name="Unlock_DeleteConfirmMessage" xml:space="preserve">
-    <value>{0} will be deleted for good. Deleting can't be undone.</value>
-    <comment>Dialog text.</comment>
+    <value>{0} will be deleted for good. It won't go to the Recycle Bin, and this can't be undone.</value>
+    <comment>Locked files: permanent delete confirmation. {0} is the item name</comment>
   </data>
   <data name="Unlock_DeleteConfirm" xml:space="preserve">
-    <value>Delete</value>
-    <comment>Dialog button.</comment>
+    <value>Delete permanently</value>
+    <comment>Locked files: permanent delete confirmation button</comment>
   </data>
   <data name="Unlock_RestartConfirmTitle" xml:space="preserve">
     <value>Delete {0} at the next restart?</value>
@@ -2345,8 +2341,8 @@ Try Close app first: it lets the app ask you to save.</value>
     <comment>Dialog button.</comment>
   </data>
   <data name="Unlock_Deleted" xml:space="preserve">
-    <value>{0} was deleted.</value>
-    <comment>Success message.</comment>
+    <value>{0} was deleted permanently.</value>
+    <comment>Locked files: after a permanent delete. {0} is the item name</comment>
   </data>
   <data name="Unlock_Scheduled" xml:space="preserve">
     <value>{0} will be deleted the next time you sign in.</value>
@@ -2485,12 +2481,12 @@ Try Close app first: it lets the app ask you to save.</value>
     <comment>History title. {0} is the file or folder name, deleted when the user signed in after a restart.</comment>
   </data>
   <data name="History_UnlockDetail" xml:space="preserve">
-    <value>Unlock · {0}</value>
-    <comment>History detail of an Unlock action. {0} is the program's or the item's full path.</comment>
+    <value>Locked files · {0}</value>
+    <comment>History detail for a Locked files change. {0} is a path or program</comment>
   </data>
   <data name="History_UnlockDetailNoPath" xml:space="preserve">
-    <value>Unlock</value>
-    <comment>History detail of an Unlock action with no path to show.</comment>
+    <value>Locked files</value>
+    <comment>History detail for a Locked files change without a path</comment>
   </data>
   <data name="App_TrustedStorageTitle" xml:space="preserve">
     <value>Bastion Tweaker can't start</value>
@@ -2505,5 +2501,49 @@ Reason: {1}</value>
   <data name="Sample_InstallRefused" xml:space="preserve">
     <value>Sample data mode doesn't install anything. Start Bastion without --sample-data to install it.</value>
     <comment>Shown when Install is pressed while the app shows sample data. --sample-data is the start-up switch; keep it as it is.</comment>
+  </data>
+  <data name="UnlockRecycleButton.Content" xml:space="preserve">
+    <value>Move to Recycle Bin</value>
+    <comment>Locked files: main delete button</comment>
+  </data>
+  <data name="UnlockDeletePermanentlyButton.Content" xml:space="preserve">
+    <value>Delete permanently</value>
+    <comment>Locked files: second delete button</comment>
+  </data>
+  <data name="Unlock_Recycled" xml:space="preserve">
+    <value>{0} is in your Recycle Bin.</value>
+    <comment>Locked files: after moving to the Recycle Bin. {0} is the item name</comment>
+  </data>
+  <data name="Unlock_NoRecycleBin" xml:space="preserve">
+    <value>{0} can't go to the Recycle Bin on this drive. Select Delete permanently to delete it for good.</value>
+    <comment>Locked files: the drive has no Recycle Bin or the item is too large. {0} is the item name</comment>
+  </data>
+  <data name="Unlock_NoRecycleRights" xml:space="preserve">
+    <value>You don't have the rights to move {0} to your Recycle Bin. Select Delete permanently to delete it for good.</value>
+    <comment>Locked files: the signed-in user may not move the item. {0} is the item name</comment>
+  </data>
+  <data name="UnlockIncompleteBar.Title" xml:space="preserve">
+    <value>Bastion couldn't finish checking</value>
+    <comment>Locked files: title when the search for holders ran out of time or failed</comment>
+  </data>
+  <data name="Unlock_IncompleteText" xml:space="preserve">
+    <value>Finding what holds this file took too long. Choose the file again to retry, or try to delete it.</value>
+    <comment>Locked files: the search for holders of a file ran out of time</comment>
+  </data>
+  <data name="Unlock_IncompleteTextFolder" xml:space="preserve">
+    <value>Finding what holds this folder took too long. Choose the folder again to retry, or try to delete it.</value>
+    <comment>Locked files: the search for holders of a folder ran out of time</comment>
+  </data>
+  <data name="Unlock_FailedText" xml:space="preserve">
+    <value>Bastion couldn't look for what holds it. Choose it again to retry, or try to delete it.</value>
+    <comment>Locked files: the search for holders could not run</comment>
+  </data>
+  <data name="History_UnlockRecycled" xml:space="preserve">
+    <value>Moved {0} to the Recycle Bin</value>
+    <comment>History title. {0} is the item name</comment>
+  </data>
+  <data name="History_InRecycleBin" xml:space="preserve">
+    <value>In the Recycle Bin</value>
+    <comment>History state of an item moved to the Recycle Bin</comment>
   </data>
 </root>

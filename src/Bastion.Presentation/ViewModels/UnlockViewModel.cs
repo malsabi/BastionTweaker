@@ -12,8 +12,12 @@ using CommunityToolkit.Mvvm.Input;
 namespace Bastion.Presentation.ViewModels;
 
 /// <summary>
-/// The Unlock page: choose a file or folder, see which apps and services hold it, close
-/// or end them, then delete it now or at the next restart.
+/// The Locked files page: choose a file or folder, see which apps and services hold it, close
+/// or end them, then move it to the Recycle Bin, delete it permanently or delete it at the
+/// next restart.
+///
+/// Looking for holders always ends with an answer the page can show: nothing holding,
+/// held, refused, or "couldn't finish checking" when the search ran out of time or failed.
 ///
 /// Every action goes through <see cref="UnlockManager"/>, which judges the final path
 /// again and, for a process, checks it is still the one listed and still not one Windows,
@@ -71,6 +75,12 @@ public sealed partial class UnlockViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial string AppsDetail { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool ShowsIncomplete { get; set; }
+
+    [ObservableProperty]
+    public partial string IncompleteText { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string DeleteTitle { get; set; } = string.Empty;
@@ -151,7 +161,7 @@ public sealed partial class UnlockViewModel : ObservableObject, IDisposable
     {
         get
         {
-            return State is UnlockPageState.NothingHolding or UnlockPageState.Held;
+            return State is UnlockPageState.NothingHolding or UnlockPageState.Held or UnlockPageState.Incomplete;
         }
     }
 
@@ -198,7 +208,25 @@ public sealed partial class UnlockViewModel : ObservableObject, IDisposable
         }
 
         State = UnlockPageState.Checking;
-        UnlockInspection result = await Task.Run(() => manager.InspectAsync(path.Trim().Trim('"'), CancellationToken.None));
+        UnlockInspection result;
+
+        try
+        {
+            result = await Task.Run(() => manager.InspectAsync(path.Trim().Trim('"'), CancellationToken.None));
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // Whatever went wrong, the page says so instead of checking for ever.
+            DeleteTitle = formatter.Format(StringKeys.UnlockDeleteTitle, Path.GetFileName(Path.TrimEndingDirectorySeparator(path.Trim().Trim('"'))));
+            DeleteDetail = formatter.GetString(StringKeys.UnlockDeleteDetail);
+            IncompleteText = formatter.GetString(StringKeys.UnlockFailedText);
+            ShowsIncomplete = true;
+            CanDelete = true;
+            CanDeleteAtRestart = false;
+            State = UnlockPageState.Incomplete;
+            return;
+        }
+
         inspection = result;
         Show(result);
     }
@@ -222,6 +250,10 @@ public sealed partial class UnlockViewModel : ObservableObject, IDisposable
             return;
         }
 
+        IncompleteText = result.SearchStatus == HolderSearchStatus.Failed
+            ? formatter.GetString(StringKeys.UnlockFailedText)
+            : formatter.GetString(result.IsFolder ? StringKeys.UnlockIncompleteTextFolder : StringKeys.UnlockIncompleteText);
+        ShowsIncomplete = result.SearchStatus != HolderSearchStatus.Complete;
         string processFormat = formatter.GetString(StringKeys.UnlockProcess);
         List<HolderRowViewModel> holders = result.Holders.Select(holder => new HolderRowViewModel(holder, string.Format(System.Globalization.CultureInfo.CurrentCulture, processFormat, holder.ProcessId), KindText(holder.Kind)) { CloseAppCommand = CloseAppCommand, EndProcessCommand = EndProcessCommand, StopServiceCommand = StopServiceCommand }).ToList();
         Apps.Clear();
@@ -247,7 +279,7 @@ public sealed partial class UnlockViewModel : ObservableObject, IDisposable
         {
             NothingHoldingTitle = formatter.GetString(result.IsFolder ? StringKeys.UnlockNothingHoldingFolder : StringKeys.UnlockNothingHoldingFile);
             DeleteDetail = formatter.GetString(StringKeys.UnlockDeleteDetail);
-            State = UnlockPageState.NothingHolding;
+            State = ShowsIncomplete ? UnlockPageState.Incomplete : UnlockPageState.NothingHolding;
             return;
         }
 
@@ -267,6 +299,7 @@ public sealed partial class UnlockViewModel : ObservableObject, IDisposable
 
     private void ReleaseInspection()
     {
+        ShowsIncomplete = false;
         Apps.Clear();
         Services.Clear();
         HasApps = false;
@@ -290,6 +323,14 @@ public sealed partial class UnlockViewModel : ObservableObject, IDisposable
         else if (outcome.Result == UnlockActionResult.StillRunning)
         {
             MessageText = formatter.Format(StringKeys.UnlockStillRunning, name);
+        }
+        else if (outcome.Result == UnlockActionResult.NoRecycleBin)
+        {
+            MessageText = formatter.Format(StringKeys.UnlockNoRecycleBin, name);
+        }
+        else if (outcome.Result == UnlockActionResult.NoRights)
+        {
+            MessageText = formatter.Format(StringKeys.UnlockNoRecycleRights, name);
         }
         else if (outcome.Result == UnlockActionResult.Failed)
         {
@@ -367,8 +408,37 @@ public sealed partial class UnlockViewModel : ObservableObject, IDisposable
         await AfterActionAsync(outcome, row.Name);
     }
 
+    /// <summary>
+    /// Moves the item to the signed-in user's Recycle Bin. It can be restored from there, so
+    /// there is no confirmation.
+    /// </summary>
     [RelayCommand]
-    private async Task DeleteAsync()
+    private async Task MoveToRecycleBinAsync()
+    {
+        string path = PathText;
+        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+        IsBusy = true;
+        MessageText = string.Empty;
+        ReleaseInspection();
+        UnlockOutcome outcome = await Task.Run(() => manager.MoveToRecycleBinAsync(path, CancellationToken.None));
+        IsBusy = false;
+
+        if (outcome.Result == UnlockActionResult.Done)
+        {
+            DoneText = formatter.Format(StringKeys.UnlockRecycled, name);
+            PathText = string.Empty;
+            State = UnlockPageState.NothingChosen;
+            return;
+        }
+
+        await AfterActionAsync(outcome, name);
+    }
+
+    /// <summary>
+    /// Deletes the item for good with the cleaner's deleter, after a confirmation.
+    /// </summary>
+    [RelayCommand]
+    private async Task DeletePermanentlyAsync()
     {
         string path = PathText;
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));

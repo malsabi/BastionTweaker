@@ -200,7 +200,7 @@ public static class BastionServices
         services.TryAddSingleton(TimeProvider.System);
         services.AddTrustedData();
         services.TryAddSingleton<IInstallLocation, InstallLocation>();
-        services.TryAddSingleton<IHolderFinder, WindowsHolderFinder>();
+        services.TryAddSingleton<IHolderFinder>(_ => new WindowsHolderFinder());
         services.TryAddSingleton<IUnlockFileSystem, WindowsUnlockFileSystem>();
         services.TryAddSingleton(provider => new UnlockPolicy(UnlockLocationsReader.Read(provider.GetRequiredService<IStorageLocationsProvider>(), provider.GetRequiredService<IInstallLocation>())));
         services.TryAddSingleton<IPendingDeleteStore, PendingDeleteStore>();

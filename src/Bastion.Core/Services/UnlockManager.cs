@@ -6,8 +6,12 @@ namespace Bastion.Core.Services;
 
 /// <summary>
 /// Finds what holds a file or folder and acts on it: asks an app to close, ends a process
-/// after the user confirmed, stops a service through the service manager, deletes the path
-/// or queues it for deletion at the next sign-in.
+/// after the user confirmed, stops a service through the service manager, moves the path to
+/// the Recycle Bin, deletes it permanently or queues it for deletion at the next sign-in.
+///
+/// Looking for holders always ends: the finder has its own time limits, and the whole
+/// lookup is given <see cref="LookupLimit"/> on top. A lookup that fails or runs out of time
+/// is reported as such, never left waiting.
 ///
 /// Every path rule is judged on the final path Windows resolves, and judged again just
 /// before deleting. Every process rule (critical process, antivirus, Bastion) is judged
@@ -19,6 +23,11 @@ public sealed class UnlockManager
     #region Static Fields
     private static readonly TimeSpan closeWait = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan endWait = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// The most a whole lookup may take, path checks included.
+    /// </summary>
+    public static readonly TimeSpan DefaultLookupLimit = TimeSpan.FromSeconds(10);
     #endregion
 
     #region Fields
@@ -33,6 +42,11 @@ public sealed class UnlockManager
     #endregion
 
     #region Properties
+    /// <summary>
+    /// The most a whole lookup may take; tests shorten it.
+    /// </summary>
+    public TimeSpan LookupLimit { get; init; } = DefaultLookupLimit;
+
     /// <summary>
     /// Deleting at the next restart needs the installed sign-in task.
     /// </summary>
@@ -60,20 +74,22 @@ public sealed class UnlockManager
     #region Public Methods
     public async Task<UnlockInspection> InspectAsync(string path, CancellationToken cancellationToken)
     {
-        string fullPath = Path.GetFullPath(path);
-        string? finalPath = fileSystem.ResolveFinalPath(fullPath);
+        Task<UnlockInspection> lookup = Task.Run(() => LookAsync(path, cancellationToken), cancellationToken);
 
-        if (finalPath == null)
-            return new UnlockInspection { Path = fullPath, FinalPath = fullPath, Refusal = new UnlockRefusal(UnlockRefusalReason.NotFound, fullPath) };
-
-        bool isFolder = fileSystem.IsFolder(finalPath);
-        UnlockRefusal? refusal = policy.CheckPath(fullPath, finalPath);
-
-        if (refusal != null)
-            return new UnlockInspection { Path = fullPath, FinalPath = finalPath, IsFolder = isFolder, Refusal = refusal };
-
-        IReadOnlyList<IHeldProcess> holders = await finder.FindAsync(finalPath, isFolder, cancellationToken);
-        return new UnlockInspection { Path = fullPath, FinalPath = finalPath, IsFolder = isFolder, Holders = holders };
+        try
+        {
+            return await lookup.WaitAsync(LookupLimit, timeProvider, cancellationToken);
+        }
+        catch (TimeoutException)
+        {
+            // The lookup is left to finish on its own; whatever it opened is released then.
+            _ = lookup.ContinueWith(late => late.Result.Dispose(), CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+            return Unchecked(path, HolderSearchStatus.Incomplete);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return Unchecked(path, HolderSearchStatus.Failed);
+        }
     }
 
     /// <summary>
@@ -179,6 +195,36 @@ public sealed class UnlockManager
     }
 
     /// <summary>
+    /// Moves the path to the signed-in user's Recycle Bin after judging it once more. The move
+    /// runs with that user's own rights, so a path swapped for a link can't borrow Bastion's
+    /// administrator rights; when it can't go to the Recycle Bin nothing is deleted and the
+    /// caller may offer a permanent delete instead.
+    /// </summary>
+    public async Task<UnlockOutcome> MoveToRecycleBinAsync(string path, CancellationToken cancellationToken)
+    {
+        UnlockRefusal? refusal = CheckPathNow(path);
+
+        if (refusal != null)
+            return new UnlockOutcome(UnlockActionResult.Refused, refusal, null);
+
+        string fullPath = Path.GetFullPath(path);
+        RecycleResult result = await fileSystem.MoveToRecycleBinAsync(fullPath, cancellationToken);
+
+        switch (result)
+        {
+            case RecycleResult.Moved:
+                Journal(UnlockChangeKind.MovedToRecycleBin, fullPath, null);
+                return new UnlockOutcome(UnlockActionResult.Done, null, null);
+            case RecycleResult.NoRecycleBin:
+                return new UnlockOutcome(UnlockActionResult.NoRecycleBin, null, null);
+            case RecycleResult.NoRights:
+                return new UnlockOutcome(UnlockActionResult.NoRights, null, null);
+            default:
+                return new UnlockOutcome(UnlockActionResult.Failed, null, null);
+        }
+    }
+
+    /// <summary>
     /// Queues the path in Bastion's trusted data folder for the installed sign-in task. Not
     /// offered when Bastion is not installed.
     /// </summary>
@@ -230,6 +276,44 @@ public sealed class UnlockManager
     #endregion
 
     #region Private Methods
+    private async Task<UnlockInspection> LookAsync(string path, CancellationToken cancellationToken)
+    {
+        string fullPath = Path.GetFullPath(path);
+        string? finalPath = fileSystem.ResolveFinalPath(fullPath);
+
+        if (finalPath == null)
+            return new UnlockInspection { Path = fullPath, FinalPath = fullPath, Refusal = new UnlockRefusal(UnlockRefusalReason.NotFound, fullPath) };
+
+        bool isFolder = fileSystem.IsFolder(finalPath);
+        UnlockRefusal? refusal = policy.CheckPath(fullPath, finalPath);
+
+        if (refusal != null)
+            return new UnlockInspection { Path = fullPath, FinalPath = finalPath, IsFolder = isFolder, Refusal = refusal };
+
+        HolderSearch search = await finder.FindAsync(finalPath, isFolder, cancellationToken);
+        return new UnlockInspection { Path = fullPath, FinalPath = finalPath, IsFolder = isFolder, Holders = search.Holders, SearchStatus = search.Status };
+    }
+
+    /// <summary>
+    /// An inspection whose holders are unknown. Deleting is still offered; every rule is
+    /// judged again when the user deletes.
+    /// </summary>
+    private UnlockInspection Unchecked(string path, HolderSearchStatus status)
+    {
+        string fullPath;
+
+        try
+        {
+            fullPath = Path.GetFullPath(path);
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return new UnlockInspection { Path = path, FinalPath = path, Refusal = new UnlockRefusal(UnlockRefusalReason.NotFound, path) };
+        }
+
+        return new UnlockInspection { Path = fullPath, FinalPath = fullPath, IsFolder = fileSystem.IsFolder(fullPath), SearchStatus = status };
+    }
+
     private UnlockRefusal? CheckPathNow(string path)
     {
         string fullPath = Path.GetFullPath(path);

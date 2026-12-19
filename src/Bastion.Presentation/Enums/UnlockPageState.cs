@@ -1,7 +1,7 @@
 namespace Bastion.Presentation.Enums;
 
 /// <summary>
-/// What the Unlock page shows, as the Figma Unlock frames do.
+/// What the Locked files page shows, as the Figma Locked files frames do.
 /// </summary>
 public enum UnlockPageState
 {
@@ -9,5 +9,11 @@ public enum UnlockPageState
     Checking,
     NothingHolding,
     Held,
-    Refused
+    Refused,
+
+    /// <summary>
+    /// The search for holders ran out of time or failed and found nothing; deleting is
+    /// still offered.
+    /// </summary>
+    Incomplete
 }
