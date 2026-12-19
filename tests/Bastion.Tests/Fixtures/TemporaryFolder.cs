@@ -14,6 +14,7 @@ public sealed class TemporaryFolder : IDisposable
     #region Constants
     private const int DeleteAttempts = 10;
     private const int DeleteRetryDelayMilliseconds = 100;
+    private const int CreateAttempts = 10;
     #endregion
 
     #region Fields
@@ -28,7 +29,22 @@ public sealed class TemporaryFolder : IDisposable
     public TemporaryFolder()
     {
         Root = Path.Join(Path.GetTempPath(), "bastion-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Root);
+
+        // Another test that finishes may remove the shared, empty parent folder while this
+        // one is created: the parent is gone, or still being removed, which Windows reports
+        // as access denied. Creating again a moment later recreates both.
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.CreateDirectory(Root);
+                return;
+            }
+            catch (Exception exception) when (exception is DirectoryNotFoundException or UnauthorizedAccessException && attempt < CreateAttempts)
+            {
+                Thread.Sleep(attempt * 10);
+            }
+        }
     }
 
     #region Public Methods
@@ -184,6 +200,10 @@ public sealed class TemporaryFolder : IDisposable
         catch (IOException)
         {
             // Another test's folder appeared meanwhile; that test removes the parent.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Another test is removing or using the parent at this moment.
         }
     }
     #endregion
