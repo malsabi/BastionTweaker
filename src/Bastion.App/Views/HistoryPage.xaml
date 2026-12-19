@@ -16,7 +16,7 @@
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <AutoSuggestBox x:Uid="HistorySearch" Width="320" QueryIcon="Find" Text="{x:Bind ViewModel.SearchText, Mode=TwoWay}" />
+        <AutoSuggestBox x:Uid="HistorySearch" AutomationProperties.AutomationId="HistorySearch" Width="320" QueryIcon="Find" Text="{x:Bind ViewModel.SearchText, Mode=TwoWay}" />
         <ProgressRing Grid.Column="1" Width="20" Height="20" HorizontalAlignment="Left" IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
         <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.CountText, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
       </Grid>

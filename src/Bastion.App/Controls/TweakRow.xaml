@@ -35,6 +35,7 @@
           VerticalAlignment="Center"
           IsOn="{x:Bind Item.IsOn, Mode=TwoWay}"
           IsEnabled="{x:Bind Item.CanToggle, Mode=OneWay}"
+          AutomationProperties.AutomationId="TweakToggle"
           AutomationProperties.Name="{x:Bind Item.Name, Mode=OneWay}" />
     </Grid>
   </Border>

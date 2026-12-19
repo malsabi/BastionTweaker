@@ -33,7 +33,7 @@
         <controls:StatCard Grid.Column="1" Item="{x:Bind ViewModel.LastClean}" />
       </Grid>
 
-      <Button x:Uid="HomeScanNow" MinWidth="120" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ScanNowCommand}" />
+      <Button x:Uid="HomeScanNow" AutomationProperties.AutomationId="HomeScanNow" MinWidth="120" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ScanNowCommand}" />
 
       <!-- Figma: Suggestions card (51:2658). Lines with a count of zero are hidden. -->
       <StackPanel
@@ -57,7 +57,7 @@
           </Grid.ColumnDefinitions>
           <FontIcon Glyph="&#xE9F5;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
           <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.ServicesSuggestion, Mode=OneWay}" VerticalAlignment="Center" TextWrapping="Wrap" />
-          <HyperlinkButton x:Uid="HomeReviewServices" Grid.Column="2" Command="{x:Bind ViewModel.ReviewServicesCommand}" />
+          <HyperlinkButton x:Uid="HomeReviewServices" AutomationProperties.AutomationId="HomeReviewServices" Grid.Column="2" Command="{x:Bind ViewModel.ReviewServicesCommand}" />
         </Grid>
         <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.HasAppsSuggestion, Mode=OneWay}">
           <Grid.ColumnDefinitions>
@@ -67,7 +67,7 @@
           </Grid.ColumnDefinitions>
           <FontIcon Glyph="&#xE71D;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
           <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.AppsSuggestion, Mode=OneWay}" VerticalAlignment="Center" TextWrapping="Wrap" />
-          <HyperlinkButton x:Uid="HomeReviewApps" Grid.Column="2" Command="{x:Bind ViewModel.ReviewAppsCommand}" />
+          <HyperlinkButton x:Uid="HomeReviewApps" AutomationProperties.AutomationId="HomeReviewApps" Grid.Column="2" Command="{x:Bind ViewModel.ReviewAppsCommand}" />
         </Grid>
         <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.HasStartupSuggestion, Mode=OneWay}">
           <Grid.ColumnDefinitions>
@@ -77,7 +77,7 @@
           </Grid.ColumnDefinitions>
           <FontIcon Glyph="&#xE945;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
           <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.StartupSuggestion, Mode=OneWay}" VerticalAlignment="Center" TextWrapping="Wrap" />
-          <HyperlinkButton x:Uid="HomeReviewStartup" Grid.Column="2" Command="{x:Bind ViewModel.ReviewStartupCommand}" />
+          <HyperlinkButton x:Uid="HomeReviewStartup" AutomationProperties.AutomationId="HomeReviewStartup" Grid.Column="2" Command="{x:Bind ViewModel.ReviewStartupCommand}" />
         </Grid>
       </StackPanel>
     </StackPanel>

@@ -22,9 +22,9 @@
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <TextBox x:Uid="UnlockPathBox" Text="{x:Bind ViewModel.PathText, Mode=TwoWay}" KeyDown="OnPathKeyDown" IsSpellCheckEnabled="False" />
-      <Button x:Uid="UnlockBrowseFileButton" Grid.Column="1" MinWidth="96" Command="{x:Bind ViewModel.BrowseFileCommand}" />
-      <Button x:Uid="UnlockBrowseFolderButton" Grid.Column="2" MinWidth="96" Command="{x:Bind ViewModel.BrowseFolderCommand}" />
+      <TextBox x:Uid="UnlockPathBox" AutomationProperties.AutomationId="LockedPath" Text="{x:Bind ViewModel.PathText, Mode=TwoWay}" KeyDown="OnPathKeyDown" IsSpellCheckEnabled="False" />
+      <Button x:Uid="UnlockBrowseFileButton" AutomationProperties.AutomationId="LockedBrowseFile" Grid.Column="1" MinWidth="96" Command="{x:Bind ViewModel.BrowseFileCommand}" />
+      <Button x:Uid="UnlockBrowseFolderButton" AutomationProperties.AutomationId="LockedBrowseFolder" Grid.Column="2" MinWidth="96" Command="{x:Bind ViewModel.BrowseFolderCommand}" />
     </Grid>
     <ScrollViewer Grid.Row="3">
       <StackPanel Spacing="20">

@@ -24,7 +24,7 @@
         <TextBlock Text="{x:Bind Item.DetailText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
       </StackPanel>
       <TextBlock Grid.Column="2" Text="{x:Bind Item.TimeText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
-      <Button x:Uid="HistoryUndo" Grid.Column="3" HorizontalAlignment="Stretch" VerticalAlignment="Center" Command="{x:Bind Item.UndoCommand, Mode=OneWay}" Visibility="{x:Bind Item.CanUndo, Mode=OneWay}" AutomationProperties.Name="{x:Bind Item.Title, Mode=OneWay}" />
+      <Button x:Uid="HistoryUndo" AutomationProperties.AutomationId="HistoryUndo" Grid.Column="3" HorizontalAlignment="Stretch" VerticalAlignment="Center" Command="{x:Bind Item.UndoCommand, Mode=OneWay}" Visibility="{x:Bind Item.CanUndo, Mode=OneWay}" AutomationProperties.Name="{x:Bind Item.Title, Mode=OneWay}" />
       <TextBlock Grid.Column="3" Text="{x:Bind Item.StateText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" TextAlignment="Right" TextWrapping="Wrap" Visibility="{x:Bind Item.HasStateText, Mode=OneWay}" />
     </Grid>
   </Border>

@@ -26,7 +26,7 @@
           <toolkit:SettingsCard.HeaderIcon>
             <FontIcon Glyph="&#xE733;" />
           </toolkit:SettingsCard.HeaderIcon>
-          <Button x:Uid="SettingsAddExclusion" MinWidth="120" Command="{x:Bind ViewModel.AddExclusionCommand}" />
+          <Button x:Uid="SettingsAddExclusion" AutomationProperties.AutomationId="SettingsAddExclusion" MinWidth="120" Command="{x:Bind ViewModel.AddExclusionCommand}" />
         </toolkit:SettingsCard>
         <ItemsRepeater ItemsSource="{x:Bind ViewModel.Exclusions}" ItemTemplate="{StaticResource PathRowTemplate}">
           <ItemsRepeater.Layout>
@@ -37,7 +37,7 @@
           <toolkit:SettingsCard.HeaderIcon>
             <FontIcon Glyph="&#xE8B7;" />
           </toolkit:SettingsCard.HeaderIcon>
-          <Button x:Uid="SettingsAddBuildFolder" MinWidth="120" Command="{x:Bind ViewModel.AddBuildFolderCommand}" />
+          <Button x:Uid="SettingsAddBuildFolder" AutomationProperties.AutomationId="SettingsAddBuildFolder" MinWidth="120" Command="{x:Bind ViewModel.AddBuildFolderCommand}" />
         </toolkit:SettingsCard>
         <ItemsRepeater ItemsSource="{x:Bind ViewModel.BuildFolders}" ItemTemplate="{StaticResource PathRowTemplate}">
           <ItemsRepeater.Layout>
@@ -54,7 +54,7 @@
           </toolkit:SettingsCard.HeaderIcon>
           <StackPanel Orientation="Horizontal" Spacing="12">
             <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.IsInstalling, Mode=OneWay}" />
-            <Button x:Uid="SettingsInstallButton" MinWidth="120" Visibility="{x:Bind ViewModel.CanInstall, Mode=OneWay}" Command="{x:Bind ViewModel.InstallCommand}" />
+            <Button x:Uid="SettingsInstallButton" AutomationProperties.AutomationId="SettingsInstall" MinWidth="120" Visibility="{x:Bind ViewModel.CanInstall, Mode=OneWay}" Command="{x:Bind ViewModel.InstallCommand}" />
           </StackPanel>
         </toolkit:SettingsCard>
         <!-- Figma: only the switch is dimmed until Bastion runs from the installed folder. -->
@@ -62,19 +62,19 @@
           <toolkit:SettingsCard.HeaderIcon>
             <FontIcon Glyph="&#xE77B;" />
           </toolkit:SettingsCard.HeaderIcon>
-          <ToggleSwitch IsOn="{x:Bind ViewModel.ScanAtSignIn, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanChangeAutoScans, Mode=OneWay}" />
+          <ToggleSwitch AutomationProperties.AutomationId="SettingsScanAtSignIn" IsOn="{x:Bind ViewModel.ScanAtSignIn, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanChangeAutoScans, Mode=OneWay}" />
         </toolkit:SettingsCard>
         <toolkit:SettingsCard x:Uid="SettingsScanWeekly">
           <toolkit:SettingsCard.HeaderIcon>
             <FontIcon Glyph="&#xE787;" />
           </toolkit:SettingsCard.HeaderIcon>
-          <ToggleSwitch IsOn="{x:Bind ViewModel.ScanWeekly, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanChangeAutoScans, Mode=OneWay}" />
+          <ToggleSwitch AutomationProperties.AutomationId="SettingsScanWeekly" IsOn="{x:Bind ViewModel.ScanWeekly, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanChangeAutoScans, Mode=OneWay}" />
         </toolkit:SettingsCard>
         <toolkit:SettingsCard x:Uid="SettingsCleanSafeItems">
           <toolkit:SettingsCard.HeaderIcon>
             <FontIcon Glyph="&#xEA99;" />
           </toolkit:SettingsCard.HeaderIcon>
-          <ToggleSwitch IsOn="{x:Bind ViewModel.CleanSafeItems, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanChangeAutoScans, Mode=OneWay}" />
+          <ToggleSwitch AutomationProperties.AutomationId="SettingsCleanSafeItems" IsOn="{x:Bind ViewModel.CleanSafeItems, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanChangeAutoScans, Mode=OneWay}" />
         </toolkit:SettingsCard>
       </StackPanel>
 

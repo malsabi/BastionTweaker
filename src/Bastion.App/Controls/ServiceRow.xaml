@@ -38,6 +38,7 @@
           ItemsSource="{x:Bind Item.StartTypeOptions, Mode=OneWay}"
           SelectedIndex="{x:Bind Item.StartTypeIndex, Mode=TwoWay}"
           Visibility="{x:Bind IsEditable, Mode=OneWay}"
+          AutomationProperties.AutomationId="ServiceStartType"
           AutomationProperties.Name="{x:Bind Item.Name, Mode=OneWay}" />
       <TextBlock Grid.Column="4" Text="{x:Bind Item.StartTypeText, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" VerticalAlignment="Center" Visibility="{x:Bind IsReadOnly, Mode=OneWay}" />
       <Button
@@ -46,7 +47,9 @@
           VerticalAlignment="Center"
           Content="{x:Bind Item.ActionText, Mode=OneWay}"
           Command="{x:Bind Item.StartOrStopCommand, Mode=OneWay}"
-          Visibility="{x:Bind IsEditable, Mode=OneWay}" />
+          Visibility="{x:Bind IsEditable, Mode=OneWay}"
+          AutomationProperties.AutomationId="ServiceStartStop"
+          AutomationProperties.HelpText="{x:Bind Item.Name, Mode=OneWay}" />
     </Grid>
   </Border>
 </UserControl>

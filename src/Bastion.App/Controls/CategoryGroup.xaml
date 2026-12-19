@@ -10,7 +10,9 @@
       HorizontalAlignment="Stretch"
       HorizontalContentAlignment="Stretch"
       Padding="0"
-      IsExpanded="{x:Bind Item.IsExpanded, Mode=TwoWay}">
+      IsExpanded="{x:Bind Item.IsExpanded, Mode=TwoWay}"
+      AutomationProperties.AutomationId="CategoryGroup"
+      AutomationProperties.Name="{x:Bind Item.Name, Mode=OneWay}">
     <Expander.Header>
       <Grid Padding="0,14,0,14" ColumnSpacing="16">
         <Grid.ColumnDefinitions>

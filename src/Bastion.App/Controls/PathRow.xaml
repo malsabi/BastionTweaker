@@ -9,6 +9,6 @@
     <toolkit:SettingsCard.Header>
       <TextBlock Text="{x:Bind Item.Text, Mode=OneWay}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Item.Path, Mode=OneWay}" />
     </toolkit:SettingsCard.Header>
-    <Button x:Uid="SettingsRemoveFolder" MinWidth="120" Command="{x:Bind Item.RemoveCommand, Mode=OneWay}" Visibility="{x:Bind Item.CanRemove, Mode=OneWay}" />
+    <Button x:Uid="SettingsRemoveFolder" AutomationProperties.AutomationId="SettingsRemoveFolder" AutomationProperties.HelpText="{x:Bind Item.Path, Mode=OneWay}" MinWidth="120" Command="{x:Bind Item.RemoveCommand, Mode=OneWay}" Visibility="{x:Bind Item.CanRemove, Mode=OneWay}" />
   </toolkit:SettingsCard>
 </UserControl>

@@ -40,9 +40,9 @@
       <TextBlock Grid.Column="2" Text="{x:Bind Item.ProcessText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
       <TextBlock Grid.Column="3" Text="{x:Bind Item.KindText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
       <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
-        <Button x:Uid="UnlockCloseAppButton" MinWidth="80" Visibility="{x:Bind Item.CanCloseApp, Mode=OneWay}" Command="{x:Bind Item.CloseAppCommand, Mode=OneWay}" CommandParameter="{x:Bind Item, Mode=OneWay}" />
-        <Button x:Uid="UnlockEndProcessButton" MinWidth="96" Visibility="{x:Bind Item.CanEndProcess, Mode=OneWay}" Command="{x:Bind Item.EndProcessCommand, Mode=OneWay}" CommandParameter="{x:Bind Item, Mode=OneWay}" />
-        <Button x:Uid="UnlockStopServiceButton" MinWidth="96" Visibility="{x:Bind Item.IsService, Mode=OneWay}" Command="{x:Bind Item.StopServiceCommand, Mode=OneWay}" CommandParameter="{x:Bind Item, Mode=OneWay}" />
+        <Button x:Uid="UnlockCloseAppButton" AutomationProperties.AutomationId="HolderCloseApp" AutomationProperties.HelpText="{x:Bind Item.Name, Mode=OneWay}" MinWidth="80" Visibility="{x:Bind Item.CanCloseApp, Mode=OneWay}" Command="{x:Bind Item.CloseAppCommand, Mode=OneWay}" CommandParameter="{x:Bind Item, Mode=OneWay}" />
+        <Button x:Uid="UnlockEndProcessButton" AutomationProperties.AutomationId="HolderEndProcess" AutomationProperties.HelpText="{x:Bind Item.Name, Mode=OneWay}" MinWidth="96" Visibility="{x:Bind Item.CanEndProcess, Mode=OneWay}" Command="{x:Bind Item.EndProcessCommand, Mode=OneWay}" CommandParameter="{x:Bind Item, Mode=OneWay}" />
+        <Button x:Uid="UnlockStopServiceButton" AutomationProperties.AutomationId="HolderStopService" AutomationProperties.HelpText="{x:Bind Item.Name, Mode=OneWay}" MinWidth="96" Visibility="{x:Bind Item.IsService, Mode=OneWay}" Command="{x:Bind Item.StopServiceCommand, Mode=OneWay}" CommandParameter="{x:Bind Item, Mode=OneWay}" />
       </StackPanel>
     </Grid>
   </Border>

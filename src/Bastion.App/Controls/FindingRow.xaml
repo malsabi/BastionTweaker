@@ -21,6 +21,6 @@
     </StackPanel>
     <TextBlock Grid.Column="1" Text="{x:Bind Item.Reason, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Item.Reason, Mode=OneWay}" />
     <TextBlock Grid.Column="2" Text="{x:Bind Item.SizeText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
-    <Button x:Uid="FindingRowOpenFolder" Grid.Column="3" MinWidth="120" Command="{x:Bind Item.OpenFolderCommand, Mode=OneWay}" />
+    <Button x:Uid="FindingRowOpenFolder" AutomationProperties.AutomationId="FindingOpenFolder" AutomationProperties.HelpText="{x:Bind Item.Name, Mode=OneWay}" Grid.Column="3" MinWidth="120" Command="{x:Bind Item.OpenFolderCommand, Mode=OneWay}" />
   </Grid>
 </UserControl>

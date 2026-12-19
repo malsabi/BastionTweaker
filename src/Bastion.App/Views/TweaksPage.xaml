@@ -18,7 +18,7 @@
           Visibility="{x:Bind ViewModel.HasReset, Mode=OneWay}"
           CloseButtonCommand="{x:Bind ViewModel.DismissResetCommand}">
         <InfoBar.ActionButton>
-          <Button x:Uid="TweaksApplyAgainButton" MinWidth="120" Command="{x:Bind ViewModel.ApplyAgainCommand}" />
+          <Button x:Uid="TweaksApplyAgainButton" AutomationProperties.AutomationId="TweaksApplyAgain" MinWidth="120" Command="{x:Bind ViewModel.ApplyAgainCommand}" />
         </InfoBar.ActionButton>
       </InfoBar>
       <Grid ColumnSpacing="16">
@@ -29,7 +29,7 @@
         </Grid.ColumnDefinitions>
         <TextBlock x:Uid="TweaksSubtitle" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
         <ProgressRing Grid.Column="1" Width="20" Height="20" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
-        <Button x:Uid="TweaksRecommendedButton" Grid.Column="2" MinWidth="120" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ApplyRecommendedCommand}" />
+        <Button x:Uid="TweaksRecommendedButton" AutomationProperties.AutomationId="TweaksRecommended" Grid.Column="2" MinWidth="120" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ApplyRecommendedCommand}" />
       </Grid>
       <InfoBar Severity="Error" IsClosable="False" IsOpen="{x:Bind ViewModel.HasMessage, Mode=OneWay}" Message="{x:Bind ViewModel.MessageText, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasMessage, Mode=OneWay}" />
       <ProgressRing Width="32" Height="32" HorizontalAlignment="Left" IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />

@@ -21,7 +21,7 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <AutoSuggestBox x:Uid="ServicesSearch" Width="320" QueryIcon="Find" Text="{x:Bind ViewModel.SearchText, Mode=TwoWay}" />
+          <AutoSuggestBox x:Uid="ServicesSearch" AutomationProperties.AutomationId="ServicesSearch" Width="320" QueryIcon="Find" Text="{x:Bind ViewModel.SearchText, Mode=TwoWay}" />
           <ProgressRing Grid.Column="1" Width="20" Height="20" HorizontalAlignment="Left" IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
           <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.CountText, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" VerticalAlignment="Center" />
         </Grid>
@@ -139,8 +139,8 @@
         <FontIcon Glyph="&#xE70F;" FontSize="16" VerticalAlignment="Center" />
         <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.ChangesText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
         <TextBlock x:Uid="ServicesChangesHint" Grid.Column="2" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-        <Button x:Uid="ServicesDiscard" Grid.Column="3" MinWidth="96" Command="{x:Bind ViewModel.DiscardCommand}" />
-        <Button x:Uid="ServicesApply" Grid.Column="4" MinWidth="96" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ApplyCommand}" />
+        <Button x:Uid="ServicesDiscard" AutomationProperties.AutomationId="ServicesDiscard" Grid.Column="3" MinWidth="96" Command="{x:Bind ViewModel.DiscardCommand}" />
+        <Button x:Uid="ServicesApply" AutomationProperties.AutomationId="ServicesApply" Grid.Column="4" MinWidth="96" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ApplyCommand}" />
       </Grid>
     </Border>
   </Grid>
