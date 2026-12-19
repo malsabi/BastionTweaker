@@ -52,6 +52,14 @@ jobs:
           ./tools/publish.ps1 -Platform x64 -Rid win-x64 -Output "publish/BastionTweaker-$version-win-x64"
           ./tools/publish.ps1 -Platform ARM64 -Rid win-arm64 -Output "publish/BastionTweaker-$version-win-arm64"
 
+      # Pictures of every page in light and dark, from the sample data mode, attached to the
+      # release; the README links to the latest release's copies. Pictures are never committed.
+      - name: Screenshots
+        shell: pwsh
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          ./tools/capture-screenshots.ps1 -App "publish/BastionTweaker-$version-win-x64/Bastion.exe" -Output dist/screenshots
+
       # Code signing goes here, after publishing and before zipping, once a certificate is
       # available. Signing changes the files, so it has to happen inside tools/publish.ps1,
       # before the file list is written. Store the certificate as a repository secret and sign Bastion.exe and
@@ -89,7 +97,8 @@ jobs:
           $tag = 'v${{ steps.version.outputs.version }}'
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add Directory.Build.props CHANGELOG.md
+          ./tools/update-readme-screenshots.ps1 -Readme README.md -Repository '${{ github.repository }}'
+          git add Directory.Build.props CHANGELOG.md README.md
           git commit -m "chore(release): $tag"
           git tag -a $tag -m "Bastion Tweaker $tag"
           git push origin HEAD:main
@@ -101,4 +110,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = 'v${{ steps.version.outputs.version }}'
-          gh release create $tag (Get-ChildItem dist/*.zip).FullName dist/SHA256SUMS.txt --repo '${{ github.repository }}' --title "Bastion Tweaker $tag" --notes-file dist/release-notes.md --verify-tag
+          gh release create $tag (Get-ChildItem dist/*.zip).FullName dist/SHA256SUMS.txt (Get-ChildItem dist/screenshots/*.png).FullName --repo '${{ github.repository }}' --title "Bastion Tweaker $tag" --notes-file dist/release-notes.md --verify-tag

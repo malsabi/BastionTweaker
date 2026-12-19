@@ -30,7 +30,7 @@
       <FontIcon Glyph="&#xEA99;" FontSize="32" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
       <TextBlock x:Uid="CleanEmptyTitle" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
       <TextBlock x:Uid="CleanEmptyBody" MaxWidth="480" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextAlignment="Center" HorizontalAlignment="Center" />
-      <Button x:Uid="CleanScanButton" MinWidth="120" HorizontalAlignment="Center" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ScanCommand}" />
+      <Button x:Uid="CleanScanButton" AutomationProperties.AutomationId="CleanScan" MinWidth="120" HorizontalAlignment="Center" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ScanCommand}" />
       <TextBlock Text="{x:Bind ViewModel.LastScanText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
     </StackPanel>
 
@@ -57,7 +57,7 @@
                 <TextBlock Text="{x:Bind ViewModel.ProgressTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                 <TextBlock Text="{x:Bind ViewModel.ProgressDetail, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
               </StackPanel>
-              <Button x:Uid="CleanCancelButton" Grid.Column="2" MinWidth="120" VerticalAlignment="Center" Command="{x:Bind ViewModel.ScanCancelCommand}" Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
+              <Button x:Uid="CleanCancelButton" AutomationProperties.AutomationId="CleanCancel" Grid.Column="2" MinWidth="120" VerticalAlignment="Center" Command="{x:Bind ViewModel.ScanCancelCommand}" Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
             </Grid>
             <!-- The kit's progress bar sits in a 32 pixel slot. -->
             <ProgressBar Margin="0,14" Maximum="100" Value="{x:Bind ViewModel.ProgressValue, Mode=OneWay}" IsIndeterminate="{x:Bind ViewModel.IsProgressIndeterminate, Mode=OneWay}" />
@@ -77,7 +77,7 @@
               <TextBlock x:Uid="CleanSafeHeading" Style="{StaticResource SubtitleTextBlockStyle}" />
               <TextBlock Text="{x:Bind ViewModel.SafeSummaryText, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
-            <Button x:Uid="CleanNowButton" Grid.Column="1" MinWidth="120" VerticalAlignment="Center" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.CleanNowCommand}" />
+            <Button x:Uid="CleanNowButton" AutomationProperties.AutomationId="CleanNow" Grid.Column="1" MinWidth="120" VerticalAlignment="Center" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.CleanNowCommand}" />
           </Grid>
           <StackPanel Spacing="8">
             <ItemsRepeater ItemsSource="{x:Bind ViewModel.SafeGroups}" ItemTemplate="{StaticResource CategoryGroupTemplate}">
@@ -151,7 +151,7 @@
               <StackLayout Spacing="8" />
             </ItemsRepeater.Layout>
           </ItemsRepeater>
-          <Button x:Uid="CleanScanAgainButton" MinWidth="120" Command="{x:Bind ViewModel.ScanCommand}" />
+          <Button x:Uid="CleanScanAgainButton" AutomationProperties.AutomationId="CleanScanAgain" MinWidth="120" Command="{x:Bind ViewModel.ScanCommand}" />
         </StackPanel>
       </StackPanel>
     </ScrollViewer>

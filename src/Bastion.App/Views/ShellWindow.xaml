@@ -20,7 +20,7 @@
       </TitleBar.IconSource>
     </TitleBar>
 
-    <!-- Figma: Navigation pane (kit Side Nav List Items): Home, Clean, Startup, Services, Apps, Tweaks, Unlock and History; Settings at the bottom. -->
+    <!-- Figma: Navigation pane (kit Side Nav List Items): Home, Clean, Startup, Services, Apps, Tweaks, Locked files and History; Settings at the bottom. The automation ids are used by the screenshot capture and the end-to-end tests. -->
     <NavigationView
         x:Name="ShellNavigationView"
         x:Uid="ShellNavigationView"
@@ -32,32 +32,32 @@
         IsSettingsVisible="True"
         SelectionChanged="OnNavigationSelectionChanged">
       <NavigationView.MenuItems>
-        <NavigationViewItem x:Uid="NavHome" Tag="Home">
+        <NavigationViewItem x:Uid="NavHome" Tag="Home" AutomationProperties.AutomationId="NavHome">
           <NavigationViewItem.Icon>
             <FontIcon Glyph="&#xE80F;" />
           </NavigationViewItem.Icon>
         </NavigationViewItem>
-        <NavigationViewItem x:Uid="NavClean" Tag="Clean">
+        <NavigationViewItem x:Uid="NavClean" Tag="Clean" AutomationProperties.AutomationId="NavClean">
           <NavigationViewItem.Icon>
             <FontIcon Glyph="&#xEA99;" />
           </NavigationViewItem.Icon>
         </NavigationViewItem>
-        <NavigationViewItem x:Uid="NavStartup" Tag="Startup">
+        <NavigationViewItem x:Uid="NavStartup" Tag="Startup" AutomationProperties.AutomationId="NavStartup">
           <NavigationViewItem.Icon>
             <FontIcon Glyph="&#xE945;" />
           </NavigationViewItem.Icon>
         </NavigationViewItem>
-        <NavigationViewItem x:Uid="NavServices" Tag="Services">
+        <NavigationViewItem x:Uid="NavServices" Tag="Services" AutomationProperties.AutomationId="NavServices">
           <NavigationViewItem.Icon>
             <FontIcon Glyph="&#xE9F5;" />
           </NavigationViewItem.Icon>
         </NavigationViewItem>
-        <NavigationViewItem x:Uid="NavApps" Tag="Apps">
+        <NavigationViewItem x:Uid="NavApps" Tag="Apps" AutomationProperties.AutomationId="NavApps">
           <NavigationViewItem.Icon>
             <FontIcon Glyph="&#xE71D;" />
           </NavigationViewItem.Icon>
         </NavigationViewItem>
-        <NavigationViewItem x:Uid="NavTweaks" Tag="Tweaks">
+        <NavigationViewItem x:Uid="NavTweaks" Tag="Tweaks" AutomationProperties.AutomationId="NavTweaks">
           <NavigationViewItem.Icon>
             <FontIcon Glyph="&#xE9E9;" />
           </NavigationViewItem.Icon>
@@ -66,12 +66,12 @@
             <InfoBadge Value="{x:Bind ViewModel.ResetTweakCount, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasResetTweaks, Mode=OneWay}" />
           </NavigationViewItem.InfoBadge>
         </NavigationViewItem>
-        <NavigationViewItem x:Uid="NavUnlock" Tag="Unlock">
+        <NavigationViewItem x:Uid="NavUnlock" Tag="Unlock" AutomationProperties.AutomationId="NavUnlock">
           <NavigationViewItem.Icon>
             <FontIcon Glyph="&#xE785;" />
           </NavigationViewItem.Icon>
         </NavigationViewItem>
-        <NavigationViewItem x:Uid="NavHistory" Tag="History">
+        <NavigationViewItem x:Uid="NavHistory" Tag="History" AutomationProperties.AutomationId="NavHistory">
           <NavigationViewItem.Icon>
             <FontIcon Glyph="&#xE81C;" />
           </NavigationViewItem.Icon>

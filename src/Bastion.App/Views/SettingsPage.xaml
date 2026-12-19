@@ -92,9 +92,9 @@
             BorderThickness="1"
             CornerRadius="{ThemeResource OverlayCornerRadius}">
           <StackPanel Orientation="Horizontal" Spacing="24">
-            <RadioButton x:Name="SystemThemeOption" x:Uid="SettingsThemeSystem" MinWidth="110" GroupName="Theme" Tag="0" Checked="OnThemeOptionChecked" />
-            <RadioButton x:Name="LightThemeOption" x:Uid="SettingsThemeLight" MinWidth="110" GroupName="Theme" Tag="1" Checked="OnThemeOptionChecked" />
-            <RadioButton x:Name="DarkThemeOption" x:Uid="SettingsThemeDark" MinWidth="110" GroupName="Theme" Tag="2" Checked="OnThemeOptionChecked" />
+            <RadioButton x:Name="SystemThemeOption" x:Uid="SettingsThemeSystem" AutomationProperties.AutomationId="ThemeSystem" MinWidth="110" GroupName="Theme" Tag="0" Checked="OnThemeOptionChecked" />
+            <RadioButton x:Name="LightThemeOption" x:Uid="SettingsThemeLight" AutomationProperties.AutomationId="ThemeLight" MinWidth="110" GroupName="Theme" Tag="1" Checked="OnThemeOptionChecked" />
+            <RadioButton x:Name="DarkThemeOption" x:Uid="SettingsThemeDark" AutomationProperties.AutomationId="ThemeDark" MinWidth="110" GroupName="Theme" Tag="2" Checked="OnThemeOptionChecked" />
           </StackPanel>
         </Border>
       </StackPanel>

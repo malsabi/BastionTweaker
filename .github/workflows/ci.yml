@@ -7,6 +7,8 @@ on:
     branches: ['**']
   pull_request:
     branches: [main]
+  # Run by hand to preview the release pictures without releasing anything.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -58,3 +60,28 @@ jobs:
           name: test-results
           path: TestResults
           if-no-files-found: ignore
+
+  screenshots:
+    name: Screenshots (sample data)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Publish x64
+        shell: pwsh
+        run: ./tools/publish.ps1 -Platform x64 -Rid win-x64 -Output publish/BastionTweaker-win-x64
+
+      - name: Capture
+        shell: pwsh
+        run: ./tools/capture-screenshots.ps1 -App publish/BastionTweaker-win-x64/Bastion.exe -Output screenshots
+
+      - name: Upload pictures
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: screenshots

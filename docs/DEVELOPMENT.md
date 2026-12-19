@@ -46,7 +46,7 @@ To see every page without your own data, run the app with `--sample-data`. It re
 every source that reads or changes the machine with an in-memory fictional PC (Contoso,
 Fabrikam, a user named alex), keeps its data in a temporary folder that is removed when
 the window closes, and needs no administrator rights: from a non-elevated prompt, set
-`__COMPAT_LAYER=RunAsInvoker` before starting it. The README screenshots are taken in
+`__COMPAT_LAYER=RunAsInvoker` before starting it. The release pictures are taken in
 this mode.
 
 No test changes the machine it runs on. Registry, services, scheduled tasks, apps and the
@@ -281,11 +281,19 @@ hand on `main`. It has `contents: write` as its only permission.
    the version to `Directory.Build.props`, adds the release to `CHANGELOG.md` and writes
    the notes under New, Improved and Fixed.
 3. Publishes the app and agent for x64 and ARM64. A commented signing step sits here.
-4. Zips each folder as `BastionTweaker-<version>-win-<arch>.zip` and writes
+4. `tools/capture-screenshots.ps1` starts the x64 app with `--sample-data` and saves
+   every page in light and dark as `<page>-<theme>.png`, from Bastion's own window only.
+5. Zips each folder as `BastionTweaker-<version>-win-<arch>.zip` and writes
    `SHA256SUMS.txt`.
-5. Commits the version and changelog as `chore(release): vX.Y.Z`, tags `vX.Y.Z` and
-   pushes both.
-6. Creates the GitHub release with the zips, the checksums and the notes.
+6. `tools/update-readme-screenshots.ps1` fills the block between the
+   `screenshots:start` and `screenshots:end` markers in the README with links to
+   `releases/latest/download/<page>-<theme>.png`. Commits the version, changelog and
+   README as `chore(release): vX.Y.Z`, tags `vX.Y.Z` and pushes both.
+7. Creates the GitHub release with the zips, the checksums, the pictures and the notes.
+
+Pictures of the app are never committed; `tools/check-repo.ps1` fails CI if one is. To
+preview the pictures without releasing, run the **CI** workflow by hand: its
+Screenshots job uploads them as a workflow artifact.
 
 To see what the next release would be without changing anything:
 
@@ -293,7 +301,8 @@ To see what the next release would be without changing anything:
 dotnet run --project tools/Bastion.Release -p:Platform=x64 -- next
 ```
 
-CI (`.github/workflows/ci.yml`) builds x64 and ARM64 and runs the tests on every push.
+CI (`.github/workflows/ci.yml`) checks the repository contents, builds x64 and ARM64 and
+runs the tests on every push and pull request.
 
 ## Conventions
 
