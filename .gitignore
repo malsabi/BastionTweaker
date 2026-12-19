@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# End-to-end test settings, credentials and run results stay on the machine that ran them
+.e2e/
+
 # User-specific files
 *.rsuser
 *.suo
